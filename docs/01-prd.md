@@ -136,7 +136,7 @@ The case form follows the proven ZP structure (Form → Basic → Pay & Service 
 **PP-12-4** Life certificate via the provider flow (face authentication handled by the provider's app or SDK; we receive the certificate).
 **PP-12-5** Requests and grievances.
 **PP-12-6** Retiring employee: case tracker (stage, office holding it, days), document status, benefit estimate (clearly labelled as an estimate).
-**PP-12-7** Marathi default, large text, high contrast, works on low-end Android.
+**PP-12-7** English default with a Marathi switch (D-15), large text, high contrast, works on low-end Android.
 
 ## E13 — Reports and dashboards
 **PP-13-1** Operational registers: inward, pendency by stage and ageing, returned cases and reasons, approvals, sanctions, PPO register, monthly payable, failed payments, recoveries, LC status, requests.

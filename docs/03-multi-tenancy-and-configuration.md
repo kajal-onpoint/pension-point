@@ -1,7 +1,7 @@
 # 03 — Multi-tenancy and Configuration
 
 ## 1. Tenancy model
-- **Tenant** = one organisation running its own pension office: a municipal corporation now, possibly a department later. Branded "<CODE> – Pension Point".
+- **Tenant** = one Maharashtra local body running its own pension office: a municipal corporation now; a municipal council, nagar panchayat or zilla parishad later. Maharashtra only (D-14). Branded "<CODE> – Pension Point".
 - **One platform, shared schema, row-level isolation** (ADR-002): every tenant-owned row has `tenant_id`. Postgres RLS policies use `current_setting('app.tenant_id')`. The API sets it per request inside a transaction (`SET LOCAL`).
 - **Deployment flexibility:** the same build can run as (a) the shared multi-tenant cloud (default), or (b) a dedicated single-tenant deployment for a corporation whose policy requires its own data centre. Code must never assume a single deployment model; tenant context is always explicit.
 - **Object storage:** keys are prefixed `tenants/{tenant_id}/…`. Optional per-tenant encryption key.
@@ -9,12 +9,17 @@
 
 ## 2. Configuration layers (inheritance)
 ```
-State baseline (e.g. maharashtra-mcs-1982)      ← maintained by onPoint; versioned
-   └── Tenant configuration (TMC, KMC, …)       ← maintained by Tenant Admin (or onPoint as admin)
-          └── Effective-dated revisions          ← rules, rates, workflows, templates all versioned
+Maharashtra baseline (maharashtra-mcs-1982)     ← the only baseline; maintained by onPoint; versioned; each revision cites its GR
+   └── Body-type preset                          ← corporation / council / nagar panchayat / zilla parishad defaults (no rule values)
+          └── Tenant configuration (TMC, KMC, …) ← GR adoptions with their own dates, local resolutions, workflows, templates
+                 └── Effective-dated revisions   ← rules, rates, workflows, templates all versioned
 ```
+See ADR-005.
 - When resolving a value, use the tenant override if present, else the baseline. **All resolution is by effective date.**
 - When a baseline is updated (e.g. a new DR GR), tenants see "Baseline update available" with a diff and **adopt** it explicitly (maker-checker). For statewide GRs onPoint may pre-stage the update; the tenant still activates it.
+- **GR adoption date.** A tenant adopts a GR with its own effective date (default: the GR's date), or declines it with a written reason. Local bodies often adopt a DR or pay commission GR later by General Body resolution. Resolution by event date and all arrears use the tenant's adopted date.
+- **Impact simulation.** Before an adoption or override is activated, a dry-run roll shows the pensioners affected, the arrears total and the largest changes. It writes nothing.
+- **Body-type presets** give a new tenant default workflows, payment route (own fund through a bank, or treasury for ZPs with the MTR-44A bill), bill template, payment file format, checklists and number patterns. Presets never hold rule values.
 
 ## 3. Who configures what
 | Area | Platform Super Admin (onPoint) | Tenant Admin |
@@ -35,7 +40,7 @@ State baseline (e.g. maharashtra-mcs-1982)      ← maintained by onPoint; versi
 ## 4. Configuration catalogue (what is configurable)
 
 ### 4.1 Corporation profile
-`code`, `name_en`, `name_mr`, `type` (MUNICIPAL_CORPORATION | MUNICIPAL_COUNCIL | DEPARTMENT | OTHER), district, address EN/MR, phone, email, website, logo, letterhead header/footer (EN/MR), primary/accent colours, default language, financial year start month, timezone (Asia/Kolkata), DDO code, treasury/sub-treasury name and code, head of account (demand no., major/minor/sub/detailed/sub-detailed heads, scheme code), PAN/TAN for TDS, go-live date.
+`code`, `name_en`, `name_mr`, `type` (MUNICIPAL_CORPORATION | MUNICIPAL_COUNCIL | NAGAR_PANCHAYAT | ZILLA_PARISHAD | OTHER), `payment_route` (OWN_FUND_BANK | TREASURY), district, address EN/MR, phone, email, website, logo, letterhead header/footer (EN/MR), primary/accent colours, default language (`en` unless the tenant asks otherwise, D-15), financial year start month, timezone (Asia/Kolkata), DDO code, treasury/sub-treasury name and code, head of account (demand no., major/minor/sub/detailed/sub-detailed heads, scheme code), PAN/TAN for TDS, go-live date.
 
 ### 4.2 Organisation
 - **Departments** (code, name EN/MR, parent, active).
@@ -85,7 +90,7 @@ SMS gateway (DLT template IDs), email, LC provider (mock/real), treasury (manual
 - **Config export/import (PP-2-14):** JSON bundle of a tenant's non-PII config. Used to clone TMC's setup as KMC's starting point, and for UAT → Prod promotion.
 
 ## 6. Onboarding a new corporation (target ≤ 10 working days of configuration)
-1. Platform admin creates the tenant (code, names, subdomain, logo) and selects the baseline `maharashtra-mcs-1982`.
+1. Platform admin creates the tenant (code, names, subdomain, logo), picks its body type, which applies that preset, on the baseline `maharashtra-mcs-1982`.
 2. Optionally imports a config bundle from a similar tenant (e.g. clone TMC).
 3. Corporation profile, signatories, head of account.
 4. Import departments, wards, designations (Excel templates).

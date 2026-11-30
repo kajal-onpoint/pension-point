@@ -7,10 +7,12 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 
 | Table | Key columns |
 |---|---|
-| `tenants` | code (unique), name_en, name_mr, type, district, status (SETUP/UAT/LIVE/SUSPENDED), baseline_id, go_live_date, branding jsonb |
+| `tenants` | code (unique), name_en, name_mr, type (body type, see `body_type_presets`), preset_version, district, status (SETUP/UAT/LIVE/SUSPENDED), baseline_id, go_live_date, branding jsonb |
 | `tenant_domains` | owner_tenant_id, hostname (unique), is_primary (read through the SECURITY DEFINER function `resolve_tenant(hostname)`, because it runs before tenant context exists) |
-| `baselines` | code (e.g. maharashtra-mcs-1982), version, description |
-| `baseline_rule_revisions` | baseline_id, rule_key, value jsonb, gr_ref, gr_date, effective_from, effective_to, status |
+| `baselines` | code (only maharashtra-mcs-1982, D-14), version, description |
+| `government_resolutions` | gr_no, gr_date, subject_en/mr, issuing_department, statewide_effective_from, document storage_key (ADR-005) |
+| `body_type_presets` | body_type (MUNICIPAL_CORPORATION/MUNICIPAL_COUNCIL/NAGAR_PANCHAYAT/ZILLA_PARISHAD), version, defaults jsonb (workflows, payment_route, bill template, payment file format, checklists, number patterns; never rule values) |
+| `baseline_rule_revisions` | baseline_id, rule_key, value jsonb, government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status |
 | `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit |
 | `platform_users` | onPoint staff; MFA mandatory |
 | `support_sessions` | platform_user_id, owner_tenant_id, reason, started_at, expires_at |
@@ -19,7 +21,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 ## 2. Tenant configuration
 | Table | Key columns |
 |---|---|
-| `tenant_profile` | address, letterhead, ddo_code, treasury, head_of_account jsonb, tan, fy_start_month, default_lang |
+| `tenant_profile` | address, letterhead, ddo_code, treasury, head_of_account jsonb, tan, fy_start_month, default_lang (default `en`, D-15), payment_route (OWN_FUND_BANK/TREASURY) |
 | `signatories` | designation_id, display_name_en/mr, role_in_docs (PPO_SIGNER, BILL_DDO…), effective_from/to |
 | `departments` | code, name_en/mr, parent_id, active |
 | `offices` (wards/zones) | code, name_en/mr, type, parent_id |
@@ -34,6 +36,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `number_series` | doc_type, pattern, reset_policy, current_value (row-locked increment) |
 | `templates` | doc_type, lang, version, body (Handlebars), status, approved_by |
 | `rule_revisions` | rule_key, category (nullable; NULL = all categories), value jsonb, gr_ref, gr_date, effective_from, effective_to, status, maker_id, checker_id, notes, attachments, **used bool** |
+| `gr_adoptions` | government_resolution_id, decision (ADOPTED/DECLINED), effective_from (tenant's date; default the GR's), resolution_ref, reason (required when DECLINED), impact_summary jsonb, maker_id, checker_id, status |
 | `rate_tables` | table_key (COMMUTATION_FACTOR, ADDL_PENSION_SLABS, DEATH_GRATUITY_SLABS, BREAK_TYPES), revision_id, rows jsonb (rows carry no dates of their own; a change replaces the whole table with a new revision) |
 | `workflow_definitions` | process_type, version, definition jsonb, status (DRAFT/PUBLISHED/RETIRED), maker_id, checker_id |
 | `cycle_settings` | open_day, cutoff_day, lump_sum_routing, treasury_mode, bank_file_format, lc_due_month, lc_grace_months, lc_exempt_first_months, auto_detach (the only home for these; they are not rule revisions) |
@@ -55,7 +58,9 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 |---|---|
 | `employees` | employee_no, sevaarth_id, name_en/mr, gender, dob, doj, confirmation_date, designation_id, department_id, office_id, pay_commission_id, pay_level_id, basic_pay, group, scheme (OPS/NPS/RNPS), mobile, email, address jsonb, aadhaar_last4, aadhaar_token_ref, pan_enc, status |
 | `ppos` | ppo_no, case_id, issued_document_id, status (one PPO; its beneficiaries change over time, e.g. a family pensioner after death) |
-| `pensioners` | pensioner_no, ppo_id, beneficiary_seq (1 = original pensioner, 2+ = later beneficiaries under the same PPO), case_id, employee_id, beneficiary_type (SELF/FAMILY), name_en/mr, dob, gender, category, status (ACTIVE/DETACHED/SUSPENDED/STOPPED/CONVERTED/TRANSFERRED_OUT), commencement_date, stop_date, stop_reason, mobile, address jsonb |
+| `pensioners` | pensioner_no, ppo_id, beneficiary_seq (1 = original pensioner, 2+ = later beneficiaries under the same PPO), case_id, employee_id, beneficiary_type (SELF/FAMILY), share_fraction (default 1; split when more than one spouse is eligible, Q-07), name_en/mr, dob, gender, category, status (ACTIVE/DETACHED/SUSPENDED/STOPPED/CONVERTED/TRANSFERRED_OUT), commencement_date, stop_date, stop_reason, mobile, address jsonb |
+| `liability_shares` | ppo_id, party_type (TENANT/STATE/OTHER_BODY), party_name, share_fraction or service_period, basis_ref, effective_from (proposed; Q-29) |
+| `departmental_proceedings` | employee_id, case_id, kind (DEPARTMENTAL/JUDICIAL), order_ref, started_on, concluded_on, outcome, gratuity_withheld bool, pension_cut_fraction (proposed; Q-32) |
 | `pensioner_bank_accounts` | pensioner_id, ifsc, bank, branch, account_no_enc, account_last4, holder_name, effective_from, effective_to, verified_by |
 | `pension_entitlements` | pensioner_id, basic_pension, family_pension_enhanced, enhanced_until, family_pension_ordinary, effective_from, effective_to, source (CASE/REVISION/MIGRATION), calc_snapshot_id |
 | `commutations` | pensioner_id, slot (1/2/3), portion, factor, lump_sum, cpo_no, payment_date, reduction_start, restoration_date |

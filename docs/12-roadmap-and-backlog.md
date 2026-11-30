@@ -10,7 +10,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☐ |
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
-| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-004); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |
+| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-005); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |
 | 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ☐ |
 | 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
 
@@ -71,6 +71,25 @@ Real LC provider; treasury API (direct credit to pensioners); bank API / penny-d
 
 ## Phase 4 — Assistive AI (only after governance approval)
 OCR extraction in shadow mode → assisted confirmation; mismatch flags; anomaly flags (duplicate bank accounts, unusual month-on-month changes); bilingual helpdesk on approved content. Follows `08 §9`.
+
+## Proposed additions (domain brainstorm, 30 Nov 2026; see ADR-005)
+Not yet scheduled into a phase number. Priority P0 = do before the slice it extends, P3 = only after the tenant confirms the case occurs.
+| Priority | Slice | Extends | Status |
+|---|---|---|---|
+| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ☐ |
+| P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☐ |
+| P0 | GR register (`government_resolutions`) linked to rule revisions | 1.7 | ☐ |
+| P1 | GR adoption per tenant (own effective date, decline with reason) + impact simulation dry-run | 1.7 | ☐ |
+| P1 | Family eligibility rules (JSONLogic) and beneficiary shares | 1.6, 1.10 | ☐ |
+| P1 | Departmental proceedings record; final gratuity blocked while open | 1.10 | ☐ |
+| P1 | Death before PPO (arrears to heirs) and next-beneficiary transfer | 2.11 | ☐ |
+| P1 | Corrective re-run: impact list and arrears/recovery after a wrong revision | 2.2 | ☐ |
+| P2 | Bulk pension revision engine (pay commission, minimum pension GR) | 3.4 | ☐ |
+| P2 | Provisional pension and interest on delay | 3.4 | ☐ |
+| P2 | Liability shares across bodies (state government, other local bodies, teachers) | 3.4 | ☐ |
+| P2 | ZP treasury preset (MTR-44A bill, treasury hand-off) | 2.7, 2.8 | ☐ |
+| P3 | Missing-person, OPS restoration and re-employment case types | 1.10 | ☐ |
+| P3 | Third tenant of a different body type (a council or ZP) to prove the presets | 3.5 | ☐ |
 
 ## Definition of Done (every story)
 - Acceptance criteria met; unit tests (≥90% coverage for rules-engine and workflow-engine); API e2e for the happy path plus permission denial plus cross-tenant denial.
