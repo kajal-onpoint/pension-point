@@ -9,7 +9,7 @@ One hosted environment for the whole build phase (Product Owner, 30 Nov 2026): n
 | Web (`apps/web`) | Vercel project `pension-point-web`, functions in `iad1` (next to the API) | `apps/web/vercel.json` |
 | API (`apps/api`) | Railway service `@pp/api`, public domain `ppapi-production-4891bdad.up.railway.app` | Railpack. Build `pnpm turbo run build --filter=@pp/api`, start `pnpm --filter @pp/api start`, health check `/api/v1/health`, `PORT=8080` |
 | Worker (`apps/worker`) | Railway service `@pp/worker`, private only | Railpack. Build `pnpm turbo run build --filter=@pp/worker`, start `pnpm --filter @pp/worker start` |
-| Migrations | Railway service `db-migrate`, private, runs once per deploy then exits | Start `pnpm db:roles && pnpm db:migrate && pnpm db:roles --check`, restart policy Never, redeploys when `/db/**` or `/scripts/db-*.ts` change |
+| Migrations | Railway service `db-migrate`, private, runs once per deploy then exits | Start `pnpm db:roles && pnpm db:migrate && pnpm db:seed && pnpm db:roles --check`, restart policy Never, redeploys when `/db/**`, `/seed/**`, `/scripts/db-*.ts` or `/packages/shared/src/**` change. The seed only creates missing rows, so re-running it on every deploy is safe |
 | Postgres 16 | Railway `Postgres` (no public TCP proxy) | Railway template |
 | Redis | Railway `Redis`, private | Railway template |
 | Object storage | Not yet. Add a Railway Bucket when the first upload feature lands | |
@@ -22,7 +22,7 @@ Railway project: `adaptable-tranquility`, environment `production`, region US Ea
 
 - Two database credentials. The **owner** (`DATABASE_URL = ${{Postgres.DATABASE_URL}}`) exists only on `db-migrate`. The API and worker get only `APP_DATABASE_URL` for `app_user`.
 - The `app_user` password is generated once and stored only as `APP_DB_PASSWORD` on `db-migrate`. The API and worker reference it; nobody needs to copy it.
-- `pnpm db:roles` creates or updates `app_user` as `NOSUPERUSER NOBYPASSRLS`, then fails if `app_user` is, or is a member of, any superuser or BYPASSRLS role. `db-migrate` runs it before and after every migration.
+- `pnpm db:roles` creates or updates `app_user` as `NOSUPERUSER NOBYPASSRLS`, then fails if `app_user` is, or is a member of, any superuser or BYPASSRLS role, or holds a grant it must never have (UPDATE/DELETE/TRUNCATE on `audit_events`, any direct access to `platform_audit_events`, `tenants`, `tenant_domains`). It sets default privileges only; per-table grants and revokes live in the migrations, so re-running it never reopens an append-only table. `db-migrate` runs it before and after every migration.
 - Never set `DATABASE_URL` on `@pp/api` or `@pp/worker`.
 
 ## Variables

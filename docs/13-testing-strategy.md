@@ -18,6 +18,8 @@
 3. **Job context test:** every BullMQ job without `tenantId` fails fast.
 4. **Config isolation:** publishing a workflow in TMC does not affect KMC.
 
+Tests 1 and 2 live in `apps/api/src/tenancy/*.db.test.ts` and run against a real migrated Postgres (a CI service container; Testcontainers is not needed). Locally: `docker compose up -d && pnpm db:migrate`, then set `TEST_DATABASE_URL` (owner) and `TEST_APP_DATABASE_URL` (app_user) before `pnpm test`. Without them the DB suites are skipped with a notice; in CI they are required. Each new tenant-owned module adds its list/get endpoints to the HTTP isolation test.
+
 ## 4. Workflow tests (from 04 §8)
 Happy path; return to initiator and resubmit to the returning stage; return to a middle stage; conditional stage skipped and logged; no eligible assignee → unassigned queue; delegation acts "for"; separation of duties blocks the same actor; reject allowed only at configured stages; checklist required; version pinning and migration rules.
 

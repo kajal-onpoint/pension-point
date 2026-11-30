@@ -42,3 +42,11 @@ export const REVISION_STATUSES = [
   "REJECTED",
 ] as const;
 export type RevisionStatus = (typeof REVISION_STATUSES)[number];
+export const AUDIT_ACTOR_TYPES = [
+  "USER",
+  "PLATFORM_USER",
+  "PENSIONER",
+  "SYSTEM",
+  "ANONYMOUS",
+] as const;
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
