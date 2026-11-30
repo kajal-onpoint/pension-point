@@ -1,0 +1,17 @@
+import { cookies, headers } from "next/headers";
+import { getRequestConfig } from "next-intl/server";
+import { resolveTenant } from "../lib/tenant";
+import { isLanguage, LOCALE_COOKIE } from "./locale";
+
+/**
+ * Locale comes from the user's choice (cookie), else the tenant's default language. The
+ * subdomain already identifies the tenant, so locale is not part of the URL.
+ */
+export default getRequestConfig(async () => {
+  const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
+  const locale = isLanguage(saved)
+    ? saved
+    : resolveTenant((await headers()).get("host")).defaultLang;
+  const messages = (await import(`../messages/${locale}.json`)).default;
+  return { locale, messages, timeZone: "Asia/Kolkata" };
+});

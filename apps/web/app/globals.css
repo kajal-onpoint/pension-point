@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@pp/ui/styles.css";
+
+/* Generate utilities used inside the shared component package. */
+@source "../../../packages/ui/src";

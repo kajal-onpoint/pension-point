@@ -10,7 +10,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☐ |
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
-| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ☐ |
+| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-004); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |
 | 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ☐ |
 | 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
 

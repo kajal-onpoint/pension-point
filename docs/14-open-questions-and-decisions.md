@@ -47,6 +47,7 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-23 | Income tax: who computes TDS today; Form 16 issuer | Tax | Accounts | 2.4 |
 | Q-24 | Data retention period for pension files and audit logs | Compliance | TMC | — |
 | Q-25 | In ZP's first bill for a new pensioner (golden row RL-05), the commutation lump sum is paid but CVP1 is not deducted that month. When does the reduced pension start relative to the lump-sum payment: the payment month or the month after? | Rules | Accounts | 2.2 |
+| Q-26 | Amount in words in Marathi on orders and bills: exact wording conventions (e.g. "रुपये … फक्त", paise wording). `amountInWords` is English-only until confirmed | Documents | TMC Accounts | 1.13 |
 
 ## C. Risks
 | Risk | Mitigation |
