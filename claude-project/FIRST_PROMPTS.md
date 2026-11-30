@@ -10,10 +10,10 @@
 > Implement 0.2. Tenant resolution by subdomain with a header fallback; a TenantTx interceptor that opens a transaction and does SET LOCAL app.tenant_id; a migration helper that adds tenant_id plus RLS policies; the app DB role without BYPASSRLS. Write the RLS coverage test and the TMC-vs-KMC isolation test from docs/13 §3 first, then make them pass.
 
 ## 4. Phase 0.3–0.5 — Audit, auth, access
-> Implement 0.3 (append-only audit), 0.4 (staff auth with argon2id + TOTP MFA + lockout) and 0.5 (roles, permissions, postings with scope, delegation, guards). Use the permission catalogue in docs/08 §3. Include e2e tests for permission denial and cross-tenant denial.
+> Implement 0.3 (append-only audit), 0.4 (staff auth with argon2id + TOTP MFA + lockout) and 0.5 (roles, permissions, postings with scope, delegation, guards). Create the full permission catalogue in packages/shared/permissions.ts, starting from docs/08 §3. Include e2e tests for permission denial and cross-tenant denial.
 
 ## 5. Phase 0.6–0.8 — Shell, platform admin, seeds
-> Implement 0.6 (web shell with tenant branding from seed/tenants/*.json, en/mr i18n, DRAFT watermark), 0.7 (platform admin creates a tenant from a baseline) and 0.8 (seed loader for seed/tenants and seed/rules). After seeding I should be able to log in at tmc.localhost and kmc.localhost and see different branding and menus.
+> Implement 0.6 (web shell with tenant branding from seed/tenants/*.json, en/mr i18n, DRAFT watermark), 0.7 (seed loader for seed/rules and seed/tenants) and 0.8 (platform admin creates a tenant from a baseline). After seeding I should be able to log in at tmc.localhost and kmc.localhost and see different branding and menus.
 
 ## 6. Phase 1A — Engines first
 > Implement 1.4 (packages/workflow-engine) and 1.6 (packages/rules-engine) as pure TypeScript with decimal.js. Load seed/calc-golden-cases.json in tests; every case must pass, including the blocked cases. Implement the workflow tests listed in docs/04 §8. No API or UI in this step.

@@ -34,7 +34,7 @@
 | `imports` | Excel/CSV import pipeline with mapping and validation |
 | `audit` | Append-only writer and viewer |
 
-## 3. Pure packages (no framework, no I/O, 100% unit-tested)
+## 3. Pure packages (no framework, no I/O; ≥90% line coverage and every golden case passing)
 - **`rules-engine`**: `calculateCase(input, ruleSet) → {outputs, steps[]}` and `calculateRollLine(pensionerState, month, ruleSet, adjustments) → {components, reasons}`. Deterministic. Money in `Decimal`. Each step = `{key, label_en, label_mr, formula, inputs, params:{key, value, revisionId, grRef}, result}`. Golden tests from `seed/calc-golden-cases.json`.
 - **`workflow-engine`**: `evaluate(definition, instance, actor, action, context) → {nextState, events, hooks, notifications}`; `resolveAssignees(stage, postings, case)`; `simulate(definition, context)`.
 
@@ -46,7 +46,7 @@
 5. Audit writer records the action (same transaction).
 
 ## 5. Rule resolution
-`getRuleSet(tenantId, category, eventDate)`: for each required `rule_key`, take the tenant ACTIVE revision covering `eventDate`, else the baseline revision covering it. Error if none or more than one. The returned rule set lists revision IDs; the calc run stores them; the first sanction-time use sets `used = true`.
+`getRuleSet(tenantId, category, eventDate)`: for each required `rule_key`, take the first ACTIVE revision covering `eventDate` in this order: tenant + category, tenant + all categories, baseline + category, baseline + all categories. Error if none or more than one. The returned rule set lists revision IDs; the calc run stores them; the first sanction-time use sets `used = true`.
 
 ## 6. Documents and PDFs
 - Templates: Handlebars HTML + CSS (print), per language. Data comes from a typed view-model builder per doc type (never the raw DB).

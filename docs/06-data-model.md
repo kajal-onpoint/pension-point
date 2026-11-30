@@ -3,15 +3,18 @@
 Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT NULL`, `created_at`, `created_by`, `updated_at`, `updated_by`, `version int` (optimistic lock). Money is `numeric(14,2)`. Dates are `date`; timestamps are `timestamptz`. Bilingual text uses `name_en`, `name_mr`. JSONB only for genuinely flexible payloads (definitions, snapshots, checklists).
 
 ## 1. Platform (not tenant-scoped)
+Platform tables never have a `tenant_id` column. Where they point at a tenant they use `owner_tenant_id`, so the RLS coverage test (13 §3) does not apply to them. They are reachable only through the platform DB role or audited SECURITY DEFINER functions.
+
 | Table | Key columns |
 |---|---|
 | `tenants` | code (unique), name_en, name_mr, type, district, status (SETUP/UAT/LIVE/SUSPENDED), baseline_id, go_live_date, branding jsonb |
-| `tenant_domains` | tenant_id, hostname (unique), is_primary |
+| `tenant_domains` | owner_tenant_id, hostname (unique), is_primary (read through the SECURITY DEFINER function `resolve_tenant(hostname)`, because it runs before tenant context exists) |
 | `baselines` | code (e.g. maharashtra-mcs-1982), version, description |
 | `baseline_rule_revisions` | baseline_id, rule_key, value jsonb, gr_ref, gr_date, effective_from, effective_to, status |
 | `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit |
 | `platform_users` | onPoint staff; MFA mandatory |
-| `support_sessions` | platform_user_id, tenant_id, reason, started_at, expires_at |
+| `support_sessions` | platform_user_id, owner_tenant_id, reason, started_at, expires_at |
+| `platform_audit_events` | owner_tenant_id (nullable), actor_type, actor_id, action, entity_type, entity_id, before jsonb, after jsonb, reason, ip, user_agent, created_at (**append-only**; platform role only) |
 
 ## 2. Tenant configuration
 | Table | Key columns |
@@ -30,10 +33,10 @@ Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT
 | `field_config` | form, field_key, visible, mandatory, label_en/mr, help_en/mr |
 | `number_series` | doc_type, pattern, reset_policy, current_value (row-locked increment) |
 | `templates` | doc_type, lang, version, body (Handlebars), status, approved_by |
-| `rule_revisions` | rule_key, value jsonb, gr_ref, gr_date, effective_from, effective_to, status, maker_id, checker_id, notes, attachments, **used bool** |
-| `rate_tables` | table_key (DR, COMMUTATION_FACTOR, ADDL_PENSION_SLABS, DEATH_GRATUITY_SLABS), revision_id, rows jsonb |
+| `rule_revisions` | rule_key, category (nullable; NULL = all categories), value jsonb, gr_ref, gr_date, effective_from, effective_to, status, maker_id, checker_id, notes, attachments, **used bool** |
+| `rate_tables` | table_key (COMMUTATION_FACTOR, ADDL_PENSION_SLABS, DEATH_GRATUITY_SLABS, BREAK_TYPES), revision_id, rows jsonb (rows carry no dates of their own; a change replaces the whole table with a new revision) |
 | `workflow_definitions` | process_type, version, definition jsonb, status (DRAFT/PUBLISHED/RETIRED), maker_id, checker_id |
-| `cycle_settings` | open_day, cutoff_day, lump_sum_routing, treasury_mode, bank_file_format, lc_due_month, lc_grace_months |
+| `cycle_settings` | open_day, cutoff_day, lump_sum_routing, treasury_mode, bank_file_format, lc_due_month, lc_grace_months, lc_exempt_first_months, auto_detach (the only home for these; they are not rule revisions) |
 | `integration_configs` | kind (SMS, EMAIL, LC_PROVIDER, TREASURY, BANK, HRMS), mode, settings jsonb (non-secret), secret_ref (vault) |
 
 ## 3. Identity and access
@@ -42,7 +45,7 @@ Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT
 | `users` | username, email, mobile, name, password_hash, mfa_secret_enc, status, last_login_at |
 | `roles` | code, name, is_builtin |
 | `role_permissions` | role_id, permission_code |
-| `postings` | user_id, designation_id, scope_type (ALL/DEPARTMENTS/OFFICES), scope_ids uuid[], from_date, to_date |
+| `postings` | user_id, designation_id (nullable only for admin-only postings with no workflow role), scope_type (ALL/DEPARTMENTS/OFFICES), scope_ids uuid[], from_date, to_date |
 | `posting_roles` | posting_id, role_id |
 | `delegations` | from_posting_id, to_user_id, from_date, to_date, reason |
 | `pensioner_accounts` | pensioner_id, mobile, otp state, device tokens (app login) |
@@ -51,7 +54,8 @@ Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT
 | Table | Key columns |
 |---|---|
 | `employees` | employee_no, sevaarth_id, name_en/mr, gender, dob, doj, confirmation_date, designation_id, department_id, office_id, pay_commission_id, pay_level_id, basic_pay, group, scheme (OPS/NPS/RNPS), mobile, email, address jsonb, aadhaar_last4, aadhaar_token_ref, pan_enc, status |
-| `pensioners` | pensioner_no, ppo_no, case_id, employee_id, beneficiary_type (SELF/FAMILY), name_en/mr, dob, gender, category, status (ACTIVE/DETACHED/SUSPENDED/STOPPED/CONVERTED/TRANSFERRED_OUT), commencement_date, stop_date, stop_reason, mobile, address jsonb |
+| `ppos` | ppo_no, case_id, issued_document_id, status (one PPO; its beneficiaries change over time, e.g. a family pensioner after death) |
+| `pensioners` | pensioner_no, ppo_id, beneficiary_seq (1 = original pensioner, 2+ = later beneficiaries under the same PPO), case_id, employee_id, beneficiary_type (SELF/FAMILY), name_en/mr, dob, gender, category, status (ACTIVE/DETACHED/SUSPENDED/STOPPED/CONVERTED/TRANSFERRED_OUT), commencement_date, stop_date, stop_reason, mobile, address jsonb |
 | `pensioner_bank_accounts` | pensioner_id, ifsc, bank, branch, account_no_enc, account_last4, holder_name, effective_from, effective_to, verified_by |
 | `pension_entitlements` | pensioner_id, basic_pension, family_pension_enhanced, enhanced_until, family_pension_ordinary, effective_from, effective_to, source (CASE/REVISION/MIGRATION), calc_snapshot_id |
 | `commutations` | pensioner_id, slot (1/2/3), portion, factor, lump_sum, cpo_no, payment_date, reduction_start, restoration_date |
@@ -88,7 +92,7 @@ Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT
 | `roll_line_components` | roll_line_id, component_code, amount, prev_amount, source_type (ENGINE/ADJUSTMENT/MANUAL), source_id |
 | `adjustments` | pensioner_id, kind (ARREAR/RECOVERY/TDS/LUMP_SUM/MANUAL_DUE), component_code, amount, recurring, start_month, end_month, instalments_total, instalments_done, balance, order_ref, status (PENDING_APPROVAL/ACTIVE/STOPPED/COMPLETED), approved_by |
 | `held_amounts` | pensioner_id, month, amount, reason, released_in_month |
-| `bills` | roll_month_id, bill_type (REGULAR/SUPPLEMENTARY), bill_no, gross, deductions jsonb, net, pensioner_count, document_id, payment_file_id, signed_by, signed_at |
+| `bills` | roll_month_id, bill_type (REGULAR/SUPPLEMENTARY), main_bill_id (supplementary only), bill_no, gross, deductions jsonb, net, pensioner_count, document_id, payment_file_id, signed_by, signed_at |
 | `treasury_submissions` | bill_id, mode, token_no, token_date, status (SUBMITTED/TOKEN/PASSED/PAID/REJECTED), status_log jsonb |
 | `payment_results` | bill_id, roll_line_id, status (CREDITED/FAILED), reason, bank_ref, value_date |
 
@@ -98,7 +102,7 @@ Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT
 | `requests` | request_no, pensioner_id, type, payload jsonb, status, workflow_instance_id, channel (APP/OFFICE), sla_due_at |
 | `notifications` | channel, template_code, to (masked), payload, status, provider_ref |
 | `import_batches` | kind (EMPLOYEES/PENSIONERS/IFSC/…), file storage_key, mapping jsonb, totals, status, error_report_key |
-| `audit_events` | tenant_id (nullable for platform), actor_type, actor_id, action, entity_type, entity_id, before jsonb, after jsonb, reason, ip, user_agent, created_at (**append-only; no UPDATE/DELETE grants**) |
+| `audit_events` | tenant_id NOT NULL (platform-level events go to `platform_audit_events`; a cross-tenant read writes to both), actor_type, actor_id, action, entity_type, entity_id, before jsonb, after jsonb, reason, ip, user_agent, created_at (**append-only; no UPDATE/DELETE grants**) |
 | `outbox` | event_type, payload, status (for reliable async hooks) |
 
 ## 9. RLS pattern (apply to every tenant table)
@@ -106,16 +110,18 @@ Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT
 ALTER TABLE cases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cases FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON cases
-  USING (tenant_id = current_setting('app.tenant_id')::uuid)
-  WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+-- With no tenant context the setting is NULL, so the policy matches no rows (fail closed).
 -- API connects as role app_user (no BYPASSRLS). Migrations run as app_owner.
 -- Platform module uses a separate role with explicit, audited cross-tenant functions.
 ```
 A migration-time test asserts that every table with a `tenant_id` column has RLS enabled and forced.
 
 ## 10. Key constraints
-- `UNIQUE (tenant_id, ppo_no)`, `UNIQUE (tenant_id, case_no)`, `UNIQUE (tenant_id, bill_no)`.
-- `UNIQUE (tenant_id, month, bill_type) WHERE bill_type='REGULAR'`.
+- `ppos`: `UNIQUE (tenant_id, ppo_no)`. `pensioners`: `UNIQUE (tenant_id, ppo_id, beneficiary_seq)` and `UNIQUE (tenant_id, ppo_id) WHERE status IN ('ACTIVE','DETACHED','SUSPENDED')` (one live beneficiary per PPO).
+- `UNIQUE (tenant_id, case_no)`, `UNIQUE (tenant_id, bill_no)`.
+- `UNIQUE (roll_month_id) WHERE bill_type='REGULAR'` (one regular bill per month; any number of supplementary bills, each with `main_bill_id`).
 - `UNIQUE (roll_month_id, pensioner_id)`.
-- Exclusion constraint: no overlapping `effective_from/effective_to` per `(tenant_id, rule_key)` among ACTIVE revisions.
-- `audit_events`: REVOKE UPDATE, DELETE.
+- Exclusion constraint: no overlapping `effective_from/effective_to` per `(tenant_id, rule_key, coalesce(category,'*'))` among ACTIVE revisions.
+- `audit_events`, `platform_audit_events`: REVOKE UPDATE, DELETE.

@@ -13,7 +13,7 @@
 `seed/calc-golden-cases.json` is the contract. Each case has inputs, an explicit rule-parameter fixture (so tests don't depend on live config), and expected outputs to the rupee. **Never change an expected value to make a test pass**; if a rule is wrong, add a new case with the new revision.
 
 ## 3. Mandatory tenancy tests
-1. **RLS coverage test:** query `information_schema` for every table with a `tenant_id` column; assert RLS is enabled and forced.
+1. **RLS coverage test:** query `information_schema` for every table with a `tenant_id` column; assert RLS is enabled and forced. Platform tables use `owner_tenant_id` instead (06 §1); a second assertion checks that no platform table has a `tenant_id` column and that `resolve_tenant(hostname)` works with no tenant context.
 2. **Isolation test:** create data in TMC; with KMC context, every list/get endpoint returns 404 or empty; direct SQL with KMC context returns 0 rows.
 3. **Job context test:** every BullMQ job without `tenantId` fails fast.
 4. **Config isolation:** publishing a workflow in TMC does not affect KMC.

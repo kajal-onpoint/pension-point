@@ -29,15 +29,16 @@ Pension Point digitises two cycles. **(1) The pension case cycle:** a clerk open
 - **Mobile:** Expo React Native (`apps/mobile`), pensioner and retiring-employee app (Phase 2).
 - **Pure packages:** `packages/rules-engine` (calculations), `packages/workflow-engine` (state machine evaluated from config), `packages/shared` (Zod schemas, types, enums, i18n keys), `packages/doc-templates` (Handlebars HTML templates, rendered to PDF by a Playwright/Chromium worker, with embedded Noto Sans Devanagari).
 - **Storage:** S3-compatible object store (MinIO locally), with per-tenant key prefixes and server-side encryption.
-- **Auth:** staff use username + password (argon2id) plus TOTP MFA for approvers and admins. Pensioners use mobile OTP. Sessions are short-lived JWT access tokens plus a rotating refresh token in httpOnly cookies. Authorization is RBAC plus scope (department or ward) plus workflow-stage checks.
+- **Auth:** staff use username + password (argon2id) plus TOTP MFA for approvers and admins. Pensioners use mobile OTP. Sessions are short-lived JWT access tokens plus a rotating refresh token: in httpOnly cookies on the web, and in secure device storage (bearer token) in the mobile app. Authorization is RBAC plus scope (department or ward) plus workflow-stage checks.
 - **Local dev:** `docker compose up` (Postgres, Redis, MinIO, Mailpit). Deployment target is cloud-agnostic containers (MeitY-empanelled cloud or a state data centre), with data residency in India.
 
 ## 4. Repository layout
 ```
 apps/
-  api/            NestJS modules: auth, tenancy, platform, config, org, users, rules, cases,
-                  calc, documents, pensioners, roll, adjustments, bills, treasury, lifecert,
-                  requests, reports, notifications, audit, imports
+  api/            NestJS modules (canonical list in docs/07 §2): tenancy, platform, auth, access,
+                  config, rules, employees, pensioners, cases, calc, workflow, documents, roll,
+                  adjustments, bills, treasury, lifecert, requests, reports, notifications,
+                  imports, audit
   web/            Next.js: (platform) (admin) (staff) route groups
   mobile/         Expo app (Phase 2)
   worker/         BullMQ processors: pdf, imports, roll-generation, notifications, lc-sync

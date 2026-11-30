@@ -10,7 +10,7 @@
 - Platform staff: MFA plus IP allowlist; support sessions time-boxed and reason-logged.
 
 ## 3. Authorization
-Permission catalogue (excerpt): `case.create`, `case.edit.own`, `case.view.scope`, `case.view.all`, `case.action.stage`, `calc.run`, `calc.override`, `doc.issue`, `doc.reissue`, `pensioner.view`, `pensioner.bank.unmask`, `pensioner.event.record`, `roll.prepare`, `roll.freeze`, `roll.verify`, `bill.approve`, `bill.sign`, `treasury.update`, `recon.import`, `adjustment.create`, `adjustment.approve`, `lc.record`, `request.resolve`, `report.view`, `report.export`, `config.*.edit`, `config.*.publish`, `rules.edit`, `rules.activate`, `users.manage`, `audit.view`, `platform.*`.
+Permission catalogue (excerpt; the full, authoritative list lives in `packages/shared/permissions.ts`, created in story 0.5 and also covering e.g. `case.reassign`, `delegation.manage`, `config.export`, `support.session`, `pensioner.aadhaar.view`): `case.create`, `case.edit.own`, `case.view.scope`, `case.view.all`, `case.action.stage`, `calc.run`, `calc.override`, `doc.issue`, `doc.reissue`, `pensioner.view`, `pensioner.bank.unmask`, `pensioner.event.record`, `roll.prepare`, `roll.freeze`, `roll.verify`, `bill.approve`, `bill.sign`, `treasury.update`, `recon.import`, `adjustment.create`, `adjustment.approve`, `lc.record`, `request.resolve`, `report.view`, `report.export`, `config.*.edit`, `config.*.publish`, `rules.edit`, `rules.activate`, `users.manage`, `audit.view`, `platform.*`.
 Checks = permission ∧ scope (department/ward) ∧ workflow stage eligibility. Enforced in API guards. The UI hides what you can't do, but the API is the authority.
 
 ## 4. Data protection
@@ -28,7 +28,7 @@ Checks = permission ∧ scope (department/ward) ∧ workflow stage eligibility. 
 
 ## 5. Audit (append-only)
 Events: login/logout/failure; MFA changes; create/update/delete with diff; workflow actions; calc runs and overrides; document issue and reissue; bank unmask; exports; config publish; rule activation; roll freeze/close; bill sign; treasury and reconciliation updates; support sessions; permission changes.
-Each event stores tenant, actor, posting/delegation, action, entity, before/after (PII-masked in the diff where appropriate), reason, IP, user agent and time. DB grants prevent UPDATE and DELETE. The Auditor role has a viewer with filters and export.
+Each event stores tenant, actor, posting/delegation, action, entity, before/after (PII-masked in the diff where appropriate), reason, IP, user agent and time. Tenant events go to `audit_events` (tenant_id NOT NULL, RLS); platform events go to `platform_audit_events`. DB grants prevent UPDATE and DELETE on both. The Auditor role has a viewer with filters and export.
 
 ## 6. Financial controls
 - Maker-checker for rule activation, config publish, adjustments above a threshold, bank changes, bill sign.

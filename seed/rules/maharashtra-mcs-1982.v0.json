@@ -1,8 +1,8 @@
 {
   "baseline": "maharashtra-mcs-1982",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "prepared": "2026-11-30",
-  "warning": "Every value is a candidate until confirmed by each tenant's Accounts & Legal. Statuses: CONFIRMED_OBS = verified by arithmetic on ZP output; CANDIDATE = believed correct, confirm; TO_CONFIRM = unknown, engine must block while null.",
+  "warning": "Every value is a candidate until confirmed by each tenant's Accounts & Legal. Statuses: CONFIRMED_OBS = verified by arithmetic on ZP output; CANDIDATE = believed correct, confirm; TO_CONFIRM = unknown, engine must block while null. A TO_CONFIRM parameter always has value null. Operational settings (LC cycle, lump-sum routing) live in tenant cycle_settings, not here.",
   "default_revision": {
     "gr_ref": "BASELINE-0.1 (to be replaced by actual GR references)",
     "effective_from": "1982-01-01",
@@ -28,9 +28,9 @@
     },
     {
       "key": "birthday_on_first_rule",
-      "value": "PREVIOUS_MONTH_END",
+      "value": null,
       "status": "TO_CONFIRM",
-      "note": "If DOB is 1st of month"
+      "note": "If DOB is 1st of month. Candidate value PREVIOUS_MONTH_END (Q-22)."
     },
     {
       "key": "service_end_inclusive",
@@ -45,9 +45,9 @@
     },
     {
       "key": "pensionable_pay_basis",
-      "value": "MAX_OF_BOTH",
-      "status": "CANDIDATE",
-      "note": "LAST_PAY | AVG_10 | MAX_OF_BOTH (research workbook uses MAX; briefing says AVG_10)"
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "LAST_PAY | AVG_10 | MAX_OF_BOTH. Sources disagree: research workbook uses MAX_OF_BOTH, briefing says AVG_10 (Q-03)."
     },
     {
       "key": "avg_pay_months",
@@ -152,9 +152,9 @@
     },
     {
       "key": "gratuity_emoluments_basis",
-      "value": "BASIC",
+      "value": null,
       "status": "TO_CONFIRM",
-      "note": "BASIC | BASIC_PLUS_DA"
+      "note": "BASIC | BASIC_PLUS_DA. Research workbook uses BASIC (Q-04)."
     },
     {
       "key": "service_gratuity_rule",
@@ -187,8 +187,8 @@
     {
       "key": "commutation_reduction_start_rule",
       "value": "EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE",
-      "status": "CONFIRMED_OBS",
-      "note": "ZP CPO wording"
+      "status": "CANDIDATE",
+      "note": "ZP CPO wording. Alternative FROM_MONTH_AFTER_PAYMENT matches ZP bill row ZP-E / golden RL-05 (Q-25)."
     },
     {
       "key": "rounding_rule",
@@ -216,41 +216,9 @@
       "key": "max_recovery_pct_of_pension",
       "value": null,
       "status": "TO_CONFIRM"
-    },
-    {
-      "key": "lc_due_month",
-      "value": 11,
-      "status": "CANDIDATE"
-    },
-    {
-      "key": "lc_grace_months",
-      "value": null,
-      "status": "TO_CONFIRM"
-    },
-    {
-      "key": "lc_exempt_first_months",
-      "value": null,
-      "status": "TO_CONFIRM"
-    },
-    {
-      "key": "lump_sum_routing",
-      "value": "MONTHLY_BILL",
-      "status": "CONFIRMED_OBS",
-      "note": "ZP pays gratuity & CVP via monthly bill; tenant may choose SEPARATE_BILL"
     }
   ],
   "rate_tables": {
-    "DR": {
-      "status": "CONFIRMED_OBS",
-      "rows": [
-        {
-          "rate": 0.6,
-          "effective_from": "2026-01-01",
-          "gr_ref": "[GR no. to confirm]"
-        }
-      ],
-      "note": "Add full DR history for arrears computation."
-    },
     "ADDITIONAL_PENSION_SLABS": {
       "rows": [
         {
@@ -455,5 +423,18 @@
       "code": "VRS_ACCEPTANCE",
       "label_en": "VRS notice & acceptance order"
     }
-  ]
+  ],
+  "dr_rate_revisions": {
+    "rule_key": "dr_rate",
+    "status": "CONFIRMED_OBS",
+    "note": "One revision per GR; each revision holds one rate and its effective period. Add the full DR history for arrears.",
+    "revisions": [
+      {
+        "value": 0.6,
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "gr_ref": "[GR no. to confirm]"
+      }
+    ]
+  }
 }

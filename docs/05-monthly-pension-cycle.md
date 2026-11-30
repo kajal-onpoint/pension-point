@@ -19,8 +19,8 @@ input: closed roll of M-1 (snapshot), pensioner master, events with effective da
 for each pensioner in master where status in (ACTIVE, DETACHED, SUSPENDED) or has an event in M:
   base         = current basic / family pension (after any revision effective ≤ M)
   cvp          = Σ commutations where reduction_start ≤ M < restoration_month
-  addl         = additional pension slab for age on first day of M (by DOB rule)
-  dr           = dr_rate(M) × (base + addl)                         // see 02 §8
+  addl         = additional pension slab for the age attained by the end of M (whole birthday month, per additional_pension_effective_rule)
+  dr           = ROUND(dr_rate(M) × (base + addl))                  // see 02 §8
   arrears      = Σ adjustments(kind=ARREAR, M) + system arrears (DR retro, held-month release, first-month)
   lumps        = gratuity / CVP lump sums due in M (if lump_sum_routing = MONTHLY_BILL)
   deductions   = Σ adjustments(kind=RECOVERY|TDS, M) (recurring + one-time; respect instalment counts and caps)

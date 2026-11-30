@@ -145,7 +145,7 @@
     "PPO": "TMC/PPO/{YYYY}/{SEQ:4}",
     "GPO": "TMC/GPO/{YYYY}/{SEQ:4}",
     "CPO": "TMC/CPO/{YYYY}/{SEQ:4}",
-    "BILL": "TMC/PB/{FY}/{MM}",
+    "BILL": "TMC/PB/{FY}/{MM}/{BILLTYPE}{SEQ:2}",
     "REQUEST": "REQ-{YYYY}-{SEQ:4}"
   },
   "users_sample": [
@@ -228,7 +228,8 @@
       "scope": "ALL",
       "roles": [
         "TENANT_ADMIN"
-      ]
+      ],
+      "note": "Local dev only. In UAT/prod onPoint acts through support sessions (D-10)."
     }
   ],
   "workflows": [
@@ -240,7 +241,10 @@
       "stages": [
         {
           "key": "INITIATE",
-          "name_en": "Case initiation",
+          "name": {
+            "en": "Case initiation",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -255,7 +259,10 @@
         },
         {
           "key": "DEPT_VERIFY",
-          "name_en": "Department verification",
+          "name": {
+            "en": "Department verification",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -273,12 +280,48 @@
             "INITIATE"
           ],
           "checklist": [
-            "Service record checked against service book",
-            "Leave account verified",
-            "No-dues received from all departments",
-            "Nomination and family details verified",
-            "Bank details checked against original passbook",
-            "Identity checked against original ID"
+            {
+              "key": "service_record_checked_against",
+              "label": {
+                "en": "Service record checked against service book",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "leave_account_verified",
+              "label": {
+                "en": "Leave account verified",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "no_dues_received_from_all",
+              "label": {
+                "en": "No-dues received from all departments",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "nomination_and_family_details",
+              "label": {
+                "en": "Nomination and family details verified",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "bank_details_checked_against",
+              "label": {
+                "en": "Bank details checked against original passbook",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "identity_checked_against_original_id",
+              "label": {
+                "en": "Identity checked against original ID",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "requiredDocuments": [
             "SERVICE_BOOK",
@@ -286,6 +329,8 @@
           ],
           "slaDays": 7,
           "escalateTo": {
+            "type": "DESIGNATION",
+            "scope": "ALL",
             "designations": [
               "DY_COMMISSIONER_GAD"
             ]
@@ -293,7 +338,10 @@
         },
         {
           "key": "AMC_SANCTION",
-          "name_en": "Administrative sanction",
+          "name": {
+            "en": "Administrative sanction",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -311,9 +359,27 @@
             "DEPT_VERIFY"
           ],
           "checklist": [
-            "Retirement type and date are correct",
-            "Pension papers are complete",
-            "Case is within sanctioning powers"
+            {
+              "key": "retirement_type_and_date_are_correct",
+              "label": {
+                "en": "Retirement type and date are correct",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pension_papers_are_complete",
+              "label": {
+                "en": "Pension papers are complete",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "case_is_within_sanctioning_powers",
+              "label": {
+                "en": "Case is within sanctioning powers",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "slaDays": 5,
           "condition": null,
@@ -321,7 +387,10 @@
         },
         {
           "key": "AUDIT",
-          "name_en": "Audit check",
+          "name": {
+            "en": "Audit check",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -337,16 +406,43 @@
             "INITIATE"
           ],
           "checklist": [
-            "Qualifying service matches service book",
-            "Pensionable pay matches pay records",
-            "Pension and gratuity calculation checked",
-            "Recoveries and dues adjusted"
+            {
+              "key": "qualifying_service_matches_service",
+              "label": {
+                "en": "Qualifying service matches service book",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pensionable_pay_matches_pay_records",
+              "label": {
+                "en": "Pensionable pay matches pay records",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pension_and_gratuity_calculation",
+              "label": {
+                "en": "Pension and gratuity calculation checked",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "recoveries_and_dues_adjusted",
+              "label": {
+                "en": "Recoveries and dues adjusted",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "slaDays": 7
         },
         {
           "key": "AUTHORIZE",
-          "name_en": "Authorization & PPO",
+          "name": {
+            "en": "Authorization & PPO",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -364,10 +460,34 @@
             "AUDIT"
           ],
           "checklist": [
-            "Monthly pension amount authorized",
-            "Gratuity amount authorized",
-            "Commutation authorized (if opted)",
-            "PPO details checked"
+            {
+              "key": "monthly_pension_amount_authorized",
+              "label": {
+                "en": "Monthly pension amount authorized",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "gratuity_amount_authorized",
+              "label": {
+                "en": "Gratuity amount authorized",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "commutation_authorized_if_opted",
+              "label": {
+                "en": "Commutation authorized (if opted)",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "ppo_details_checked",
+              "label": {
+                "en": "PPO details checked",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "slaDays": 5,
           "onApprove": [
@@ -379,7 +499,10 @@
         },
         {
           "key": "SETUP",
-          "name_en": "Pension account setup",
+          "name": {
+            "en": "Pension account setup",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -395,9 +518,27 @@
             "AUTHORIZE"
           ],
           "checklist": [
-            "Pension account opened with nodal bank / CPPC",
-            "First monthly credit scheduled",
-            "Pensioner informed by SMS"
+            {
+              "key": "pension_account_opened_with_nodal",
+              "label": {
+                "en": "Pension account opened with nodal bank / CPPC",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "first_monthly_credit_scheduled",
+              "label": {
+                "en": "First monthly credit scheduled",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pensioner_informed_by_sms",
+              "label": {
+                "en": "Pensioner informed by SMS",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "slaDays": 5,
           "onApprove": [
@@ -413,7 +554,10 @@
       "stages": [
         {
           "key": "PREPARE",
-          "name_en": "Prepare monthly roll",
+          "name": {
+            "en": "Prepare monthly roll",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -425,10 +569,34 @@
             "APPROVE"
           ],
           "checklist": [
-            "New pensioners from completed cases are included",
-            "Deaths and stoppages are updated",
-            "Arrears, pending amounts and recoveries for this month are entered",
-            "Approved bank account changes are applied"
+            {
+              "key": "new_pensioners_from_completed_cases",
+              "label": {
+                "en": "New pensioners from completed cases are included",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "deaths_and_stoppages_are_updated",
+              "label": {
+                "en": "Deaths and stoppages are updated",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "arrears_pending_amounts_and",
+              "label": {
+                "en": "Arrears, pending amounts and recoveries for this month are entered",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "approved_bank_account_changes_are",
+              "label": {
+                "en": "Approved bank account changes are applied",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "onApprove": [
             "FREEZE_ROLL"
@@ -437,7 +605,10 @@
         },
         {
           "key": "VERIFY",
-          "name_en": "Verify changes",
+          "name": {
+            "en": "Verify changes",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -453,16 +624,43 @@
             "PREPARE"
           ],
           "checklist": [
-            "Every change from last month reviewed",
-            "Each change has a valid reason or order",
-            "Arrears and recoveries match sanction orders",
-            "Totals agree with pensioner-wise schedule"
+            {
+              "key": "every_change_from_last_month",
+              "label": {
+                "en": "Every change from last month reviewed",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "each_change_has_a_valid_reason_or",
+              "label": {
+                "en": "Each change has a valid reason or order",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "arrears_and_recoveries_match",
+              "label": {
+                "en": "Arrears and recoveries match sanction orders",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "totals_agree_with_pensioner_wise",
+              "label": {
+                "en": "Totals agree with pensioner-wise schedule",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "dueDay": 18
         },
         {
           "key": "APPROVE_BILL",
-          "name_en": "Approve roll & generate bill",
+          "name": {
+            "en": "Approve roll & generate bill",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -484,7 +682,10 @@
         },
         {
           "key": "SIGN_SEND",
-          "name_en": "Sign & send to treasury",
+          "name": {
+            "en": "Sign & send to treasury",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -496,8 +697,20 @@
             "APPROVE"
           ],
           "checklist": [
-            "Bill totals and bank-wise breakup checked",
-            "Head of account and certificate checked"
+            {
+              "key": "bill_totals_and_bank_wise_breakup",
+              "label": {
+                "en": "Bill totals and bank-wise breakup checked",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "head_of_account_and_certificate",
+              "label": {
+                "en": "Head of account and certificate checked",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "onApprove": [
             "GENERATE_PAYMENT_FILE",
@@ -507,7 +720,10 @@
         },
         {
           "key": "TREASURY",
-          "name_en": "Treasury processing",
+          "name": {
+            "en": "Treasury processing",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "SYSTEM"
           },
@@ -517,7 +733,10 @@
         },
         {
           "key": "RECONCILE",
-          "name_en": "Reconcile payments",
+          "name": {
+            "en": "Reconcile payments",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [

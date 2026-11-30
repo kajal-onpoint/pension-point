@@ -1,5 +1,5 @@
 # ADR-001 — Technology stack
-Status: **Proposed** (confirm with the onPoint engineering lead) · Date: 30 Nov 2026
+Status: **Accepted** by the Product Owner, 30 Nov 2026 (D-09); the onPoint engineering lead may still revise it · Date: 30 Nov 2026
 
 ## Context
 A multi-tenant government financial platform needs strong typing, a mature relational database with row-level security, reliable background jobs, high-quality bilingual PDF output, a web admin and staff portal, and a pensioner mobile app. It must be built quickly with Claude Code and maintained by a small team.

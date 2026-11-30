@@ -495,7 +495,8 @@
         "dr": 11700,
         "gross": 1474808,
         "net": 1474808
-      }
+      },
+      "note": "Observed ZP behaviour: commutation lump sum paid with no CVP deduction in the same month. Expected values stay as observed; the reduction-start rule is open (Q-25)."
     },
     {
       "id": "RL-06",
@@ -564,6 +565,23 @@
       "expected": {
         "da_arrear": 800,
         "dr": 12000
+      }
+    },
+    {
+      "id": "RL-09",
+      "source": "Synthetic: 80th birthday mid-month; slab applies for the whole birthday month (additional_pension_effective_rule = FROM_FIRST_OF_MONTH_OF_BIRTHDAY)",
+      "input": {
+        "full_basic": 10000,
+        "cvp": [
+          0
+        ],
+        "dob": "1946-12-20",
+        "month": "2026-12"
+      },
+      "expected": {
+        "additional": 2000,
+        "dr": 7200,
+        "net": 19200
       }
     }
   ]

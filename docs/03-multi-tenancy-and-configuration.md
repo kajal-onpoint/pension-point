@@ -67,7 +67,7 @@ Per **process type** (see 04): stages, assignee rules, actions, checklists, requ
 Series per document type, with pattern tokens. Examples (TMC):
 - Case: `TMC/PEN/{FY}/{SEQ:5}` → `TMC/PEN/2026-27/00046`
 - PPO: `TMC/PPO/{YYYY}/{SEQ:4}` → `TMC/PPO/2026/1185`
-- Bill: `TMC/PB/{FY}/{MM}` → `TMC/PB/2026-27/08`
+- Bill: `TMC/PB/{FY}/{MM}/{BILLTYPE}{SEQ:2}` → `TMC/PB/2026-27/08/R01` (supplementary: `…/08/S01`)
 
 ### 4.8 Templates
 Document templates (PPO office copy, PPO pensioner copy, GPO, CPO, summary sheet, change statement, consolidated bill, payment file layout, letters, SMS texts) in EN/MR, versioned, approved before use.

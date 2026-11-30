@@ -13,7 +13,11 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | D-06 | Monthly bill cycle (roll → change statement → bill → treasury → reconcile) is in scope for v1, with "changes vs last month" at every stage | 17 Nov 2026 | Product Owner |
 | D-07 | Treasury hand-off manual/file in v1; future direct credit by treasury to pensioners via integration | 17 Nov 2026 | Product Owner |
 | D-08 | All rule values are configuration (rules-as-data), resolved by statutory event date | 29 Nov 2026 | Research team BRD/PRD |
-| D-09 | Tech stack per ADR-001 (proposed; confirm with the engineering lead) | 30 Nov 2026 | Proposed |
+| D-09 | Tech stack per ADR-001 | 30 Nov 2026 | Product Owner |
+| D-10 | onPoint staff act inside a tenant only through time-boxed support sessions (PP-1-4). The seeded `*.admin` tenant users exist for local dev only | 30 Nov 2026 | Product Owner |
+| D-11 | Workflow conditions are JSONLogic, not string expressions | 30 Nov 2026 | Product Owner |
+| D-12 | A PPO is its own entity; beneficiaries (original pensioner, then family pensioner) are pensioner records under it | 30 Nov 2026 | Product Owner |
+| D-13 | One rule revision per GR; DR is one rate per revision; table rules are replaced whole | 30 Nov 2026 | Product Owner |
 
 ## B. Open questions — to confirm with each corporation (TMC first)
 | ID | Question | Area | Owner | Blocks |
@@ -42,6 +46,7 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-22 | Superannuation ages by group; birthday-on-the-1st rule | Rules | GAD | calc |
 | Q-23 | Income tax: who computes TDS today; Form 16 issuer | Tax | Accounts | 2.4 |
 | Q-24 | Data retention period for pension files and audit logs | Compliance | TMC | — |
+| Q-25 | In ZP's first bill for a new pensioner (golden row RL-05), the commutation lump sum is paid but CVP1 is not deducted that month. When does the reduced pension start relative to the lump-sum payment: the payment month or the month after? | Rules | Accounts | 2.2 |
 
 ## C. Risks
 | Risk | Mitigation |

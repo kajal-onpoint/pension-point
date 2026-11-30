@@ -38,14 +38,17 @@ The ZP system's chain, for comparison (from the recordings and login IDs): **CLK
       "assignee": {"type": "DESIGNATION", "designations": ["WARD_OFFICER", "HOD"], "scope": "SAME_DEPARTMENT_AS_CASE"},
       "actions": ["APPROVE", "RETURN", "HOLD"],
       "returnTargets": ["INITIATE"],
-      "checklist": ["svc_book_checked", "leave_verified", "no_dues", "nomination_verified", "bank_original_seen", "id_original_seen"],
+      "checklist": [
+        {"key": "svc_book_checked", "label": {"en": "Service record checked against service book", "mr": "[MR translation]"}},
+        {"key": "no_dues", "label": {"en": "No-dues received from all departments", "mr": "[MR translation]"}}
+      ],
       "requiredDocuments": ["SERVICE_BOOK", "NO_DUES"],
       "slaDays": 7,
-      "escalateTo": {"type": "DESIGNATION", "designations": ["DY_COMMISSIONER_GAD"]}
+      "escalateTo": {"type": "DESIGNATION", "designations": ["DY_COMMISSIONER_GAD"], "scope": "ALL"}
     },
     {
       "key": "AMC_SANCTION",
-      "condition": "case.category in ['COMPASSIONATE','INVALID'] || calc.gratuity > 1500000",
+      "condition": {"or": [{"in": [{"var": "case.category"}, ["COMPASSIONATE", "INVALID"]]}, {">": [{"var": "calc.gratuity"}, 1500000]}]},
       "assignee": {"type": "DESIGNATION", "designations": ["ADDL_COMMISSIONER"], "scope": "ALL"},
       "actions": ["APPROVE", "RETURN", "REJECT"],
       "returnTargets": ["INITIATE", "DEPT_VERIFY"],
@@ -63,10 +66,12 @@ The ZP system's chain, for comparison (from the recordings and login IDs): **CLK
 - `DESIGNATION` + scope: `ALL` | `SAME_DEPARTMENT_AS_CASE` | `SAME_WARD_AS_CASE` | `LIST` (explicit departments).
 - `ROLE` + scope.
 - `USER` (named user; discouraged except for small tenants).
+- `SYSTEM`: no human assignee; the stage advances only through system events (e.g. treasury status updates). Allowed actions: `STATUS_UPDATE`.
+- `escalateTo` uses the same shape as `assignee`, and `type` is required.
 - Resolution: active postings on today's date (including delegations) that match. If none match, the case goes to the **unassigned queue** with an admin alert. The item is visible to all eligible users; it is **claimed** on open or acted on by any of them (config: `claimMode = SHARED | CLAIM`).
 
 ### 2.2 Conditions
-- A safe expression language over a read-only context: `case.*`, `calc.*`, `employee.*`, `tenant.*`. Use a sandboxed evaluator (e.g. `expr-eval`, or a small JSONLogic implementation). **No `eval`.**
+- Conditions are **JSONLogic** (decision D-11) over a read-only context: `case.*`, `calc.*`, `employee.*`, `tenant.*`. JSONLogic is data, so it is safe to store, diff and build with the admin expression builder. Use a vetted evaluator with operators restricted to an allowlist. **No `eval`, no string expression parsers.**
 - A stage whose condition is false is **skipped** and recorded as "Skipped (condition)" in the timeline.
 
 ### 2.3 Actions
@@ -79,6 +84,9 @@ The ZP system's chain, for comparison (from the recordings and login IDs): **CLK
 | `HOLD` / `RESUME` | Pauses the SLA clock | **required** |
 | `REASSIGN` | Supervisor or admin moves to another eligible user | **required** |
 | `WITHDRAW` | Initiator pulls back before the first action by the next stage | **required** |
+| `STATUS_UPDATE` | System-only, on `SYSTEM` stages: records an external status (e.g. treasury Submitted → Paid) and advances when the terminal status arrives | system |
+
+Stage fields: `key`, `name {en, mr}`, `assignee`, `actions`, `returnTargets`, `checklist [{key, label {en, mr}}]`, `requiredDocuments`, `slaDays` (working days) **or** `dueDay` (day of the month, for monthly processes such as `MONTHLY_BILL`), `escalateTo`, `condition` (JSONLogic), `onApprove`, `allowSameActor`.
 
 - On **resubmit after return**: `resubmitTo = RETURNING_STAGE` (default) or `NEXT_STAGE_FROM_TARGET`. Configurable per definition.
 - The checklist must be fully ticked before `APPROVE` (if the stage defines a checklist).

@@ -40,7 +40,7 @@ AC: creating a tenant applies a chosen **state baseline** (e.g. `maharashtra-mcs
 **PP-2-3 Users.** Create, deactivate and reset users. Each user has one or more *postings*: designation + department/ward scope + roles + effective dates. Supports acting charge and temporary delegation (from/to date, reason).
 AC: a deactivated user's pending items reroute to the stage's other eligible users, or to a fallback the admin chooses.
 
-**PP-2-4 Roles and permissions.** Role templates (Clerk, Verifier, Approver, Accounts, Audit, Disbursing, Tenant Admin, Auditor read-only, Leadership read-only). The admin can clone and adjust permissions from a fixed permission catalogue.
+**PP-2-4 Roles and permissions.** Role templates (Tenant Admin, Clerk, Verifier, Approver, Accounts, Audit, Sanctioning Authority, Disbursing, Auditor read-only, Leadership read-only, Helpdesk), matching 03 §4.3. The admin can clone and adjust permissions from a fixed permission catalogue.
 
 **PP-2-5 Workflow designer.** For each process type (see 04-workflow-engine), the admin defines stages: name EN/MR, assignee rule (designation + scope, or role), allowed actions, checklist items, required documents, SLA days, escalation target, and conditions (e.g. "only if category = Compassionate", "only if gratuity > ₹X"). The admin also chooses the return target (previous stage, clerk, or a selectable stage). Versioned: draft → publish (maker-checker). In-flight cases keep the version they started with unless migrated by the admin.
 AC: the designer shows a visual linear flow with conditional badges. A "simulate" panel takes a sample case and shows the path.
@@ -54,7 +54,7 @@ AC: "what-if" calculator runs a sample case on draft vs active revisions side by
 
 **PP-2-9 Form configuration (light).** Per field: visible, mandatory or optional (within a safe whitelist), label override EN/MR, help text. Core statutory fields cannot be hidden.
 
-**PP-2-10 Number series.** Patterns with tokens (`{TENANT}`, `{FY}`, `{YYYY}`, `{SEQ:5}`, `{DEPT}`) for case no., PPO, GPO, CPO, bill no., request no. A preview is shown. Sequences reset per FY if configured.
+**PP-2-10 Number series.** Patterns with tokens (`{TENANT}`, `{FY}`, `{YYYY}`, `{MM}`, `{SEQ:5}`, `{DEPT}`, `{BILLTYPE}`) for case no., PPO, GPO, CPO, bill no., request no. A preview is shown. Sequences reset per FY if configured. A pattern must contain `{SEQ}` unless the document is unique by construction; publishing a pattern that can produce a duplicate is blocked.
 
 **PP-2-11 Templates.** Upload or edit document templates (Handlebars HTML, EN/MR) from the baseline library, with preview against a sample case. Versioned and approved before use.
 
@@ -116,7 +116,7 @@ The case form follows the proven ZP structure (Form → Basic → Pay & Service 
 **PP-9-2 Payment file.** Pensioner-wise file (PPO, name, IFSC, account, amount) in the configured format (CSV/XLSX/bank-specific). Generated only after the bill is signed.
 **PP-9-3 Treasury hand-off.** Modes: Manual (download and record token number), File upload, API (future). Status steps: Submitted → Token issued → Passed → Paid by bank.
 **PP-9-4 Reconciliation.** Import the bank/treasury response. Mark each credit success or failure with a reason. Failed credits become *pending* amounts and are released through an adjustment after correction. Month close locks the roll.
-**PP-9-5 Duplicate protection.** One bill per tenant per month per bill type. A supplementary bill is a separate type that references the main bill.
+**PP-9-5 Duplicate protection.** One REGULAR bill per tenant per month; any number of SUPPLEMENTARY bills, each referencing the main bill. The same PPO + component + month cannot be paid twice across them.
 
 ## E10 — Life certificate
 **PP-10-1** LC register per pensioner per cycle: Received (via provider, office, bank or app), Pending, Exempt (e.g. first year), with date and source.

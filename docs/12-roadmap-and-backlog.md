@@ -11,8 +11,8 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
 | 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ☐ |
-| 0.7 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
-| 0.8 | — | Seed loader for `seed/tenants/tmc.json`, `kmc.json`, `seed/rules/*` | ☐ |
+| 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ☐ |
+| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
 
 **Exit:** two tenants exist; users of TMC cannot see KMC data (automated test); audit records every action.
 
@@ -24,7 +24,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 1.3 | PP-2-10 | Number series with preview and safe increment | ☐ |
 | 1.4 | — | `workflow-engine` package with full test suite (04 §8) | ☐ |
 | 1.5 | PP-2-5 | Workflow designer (list editor first; visual later), simulate, maker-checker publish | ☐ |
-| 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-12 | ☐ |
+| 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-13 | ☐ |
 | 1.7 | PP-2-6, 2-7 | Rules workbench: revisions, rate tables, maker-checker, what-if | ☐ |
 | 1.8 | PP-3-1, 3-2 | Employee master + Excel import pipeline | ☐ |
 | 1.9 | PP-2-8, 2-9 | Document types, checklist matrix, field config | ☐ |
@@ -41,7 +41,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | # | Story | Slice | Status |
 |---|---|---|---|
 | 2.1 | PP-3-3, 3-4 | Legacy pensioner migration import (entitlements, CVP slots, DOB, bank, recoveries, LC status), opening roll | ☐ |
-| 2.2 | — | Roll engine in `rules-engine` (`calculateRollLine`) incl. additional pension slabs, DR, CVP, rounding; golden rows ZP-A..ZP-E | ☐ |
+| 2.2 | — | Roll engine in `rules-engine` (`calculateRollLine`) incl. additional pension slabs, DR, CVP, rounding; golden rows RL-01..RL-09 (RL-01..05 = ZP-A..ZP-E) | ☐ |
 | 2.3 | PP-8-1 | Month open / regenerate / freeze; change reasons | ☐ |
 | 2.4 | PP-8-2, 8-3 | Adjustments register + non-computational dues; approval threshold workflow | ☐ |
 | 2.5 | PP-8-4 | Change statement (UI + PDF) | ☐ |

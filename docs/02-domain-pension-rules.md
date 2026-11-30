@@ -2,6 +2,8 @@
 
 > **Status legend.** **[CONFIRMED-OBS]** = verified by arithmetic on real ZP output (amounts reconcile exactly). **[CANDIDATE]** = from the MCS rules / briefing / research PRD, believed correct, but must be confirmed by the tenant's Accounts and Legal before activation. **[TO CONFIRM]** = value unknown; the engine must block until it is configured.
 >
+> Each parameter has exactly one status, the same as its `status` in `seed/rules/maharashtra-mcs-1982.v0.json`; evidence goes in the note. A `TO_CONFIRM` parameter always has `value: null`.
+>
 > Nothing in this file is a code constant. Each parameter below has a `key` that exists in `seed/rules/maharashtra-mcs-1982.v0.json`. The engine reads it from the active rule revision for the tenant and event date.
 
 ## 1. Legal framework
@@ -42,7 +44,7 @@ qualifying_service  = gross − non_qualifying + added
 - Store QS as years, months and days, plus the derived half-year units.
 
 ### 3.3 Pensionable pay
-- `pensionable_pay_basis` **[CANDIDATE]**: `MAX(last_basic_pay, average_basic_last_10_months)`, per the research workbook. The briefing says "average of the last 10 months (Rule 60)". The rule must say which one, so it is configurable: `LAST_PAY | AVG_10 | MAX_OF_BOTH`.
+- `pensionable_pay_basis` **[TO CONFIRM, Q-03]**: the research workbook uses `MAX(last_basic_pay, average_basic_last_10_months)`; the briefing says "average of the last 10 months (Rule 60)". Sources disagree, so the baseline value is null and the engine blocks until the tenant chooses `LAST_PAY | AVG_10 | MAX_OF_BOTH`.
 - The ZP form includes a 10-month average calculator (pay in pay band + grade pay per month, averaged). We provide the same calculator: month rows, auto-sum and average, with source evidence.
 - 7th Pay Commission: "basic pay" = pay in the pay matrix level. Grade pay is only for pre-7th PC cases.
 
@@ -58,8 +60,8 @@ basic_pension  = MAX(basic_pension, minimum_pension)                            
 
 ## 5. Family pension
 ```
-enhanced_fp  = last_pay × fp_enhanced_rate                 // 0.50 [CANDIDATE; CONFIRMED-OBS in ZP PPO text]
-ordinary_fp  = last_pay × fp_ordinary_rate                 // 0.30 [CANDIDATE; CONFIRMED-OBS in ZP summary: 30% shown]
+enhanced_fp  = last_pay × fp_enhanced_rate                 // 0.50 [CANDIDATE] (rate seen in ZP PPO text; not verified by arithmetic)
+ordinary_fp  = last_pay × fp_ordinary_rate                 // 0.30 [CONFIRMED-OBS] (ZP summary shows 30%)
 enhanced_fp  = MIN(enhanced_fp, service_pension_that_would_be_admissible)  // cap [CANDIDATE]
 enhanced_end = EARLIER( death_date + fp_enhanced_years, date pensioner would have turned fp_enhanced_until_age )
                // fp_enhanced_years = 7, fp_enhanced_until_age = 65 [CONFIRMED-OBS in ZP PPO wording]
@@ -78,7 +80,7 @@ retirement_gratuity = MIN( pensionable_pay × gratuity_rate_per_half_year × MIN
 // gratuity_rate_per_half_year = 0.25, gratuity_max_half_years = 66, gratuity_multiplier_cap = 16.5 [CANDIDATE]
 // gratuity_ceiling = [TO CONFIRM]  → engine blocks with "ceiling not configured" if null
 ```
-- "Emoluments" for gratuity may include DA in some rules (`gratuity_emoluments_basis = BASIC | BASIC_PLUS_DA`) **[TO CONFIRM]**. The research workbook uses basic only.
+- "Emoluments" for gratuity may include DA in some rules (`gratuity_emoluments_basis = BASIC | BASIC_PLUS_DA`) **[TO CONFIRM, Q-04]**; null in the baseline. The research workbook uses basic only.
 - **Golden case GC-02:** pay ₹50,000, 48 half-years → ₹6,00,000 (below the 16.5× cap of ₹8,25,000).
 
 ### 6.2 Death gratuity (death in service)
@@ -96,14 +98,14 @@ Stored as `death_gratuity_slabs[]`. Subject to `gratuity_ceiling`.
 
 ## 7. Commutation (CVP)
 ```
-commuted_portion = ROUND( basic_pension × MIN(requested_pct, commutation_max_pct) )     // commutation_max_pct = 0.40 [CANDIDATE; CONFIRMED-OBS: ZP shows "40%"]
+commuted_portion = ROUND( basic_pension × MIN(requested_pct, commutation_max_pct) )     // commutation_max_pct = 0.40 [CONFIRMED-OBS] (ZP shows "40%")
 factor           = commutation_table[age_next_birthday]                                 // [TO CONFIRM: table values per GR]
 lump_sum         = ROUND( commuted_portion × 12 × factor )
 residual_pension = basic_pension − commuted_portion
 restoration_date = commutation_payment_date + commutation_restoration_years             // 15 years [CANDIDATE]
 ```
 - Age is taken **on the next birthday** after the date of retirement or of commutation, per the rule `commutation_age_basis` **[CANDIDATE]**.
-- **The ZP CPO wording** says the reduced pension applies from the earlier of (3 months from the order date) or (the date the lump sum is paid). Stored as `commutation_reduction_start_rule` **[CONFIRMED-OBS]**.
+- **The ZP CPO wording** says the reduced pension applies from the earlier of (3 months from the order date) or (the date the lump sum is paid). Stored as `commutation_reduction_start_rule` **[CANDIDATE, Q-25]**. ZP bill row ZP-E (golden RL-05) pays the lump sum with no CVP deduction in that month, which suggests the reduction starts the month *after* payment in practice. Allowed values: `EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE` | `FROM_MONTH_AFTER_PAYMENT`.
 - Multiple commutations / CVP portions exist in practice: the ZP bill has **CVP1, CVP2, CVP3** columns (e.g. a second commutation after a revision). Model `commutations[]` per pensioner, each with portion, lump sum, payment date and restoration date.
 - **Golden case GC-03:** basic ₹25,000, 40%, factor 9.073 (test fixture only) → portion ₹10,000; lump sum ₹10,88,760; residual ₹15,000.
 - If no factor is configured for the age, the engine **blocks** (TC-07).
@@ -112,7 +114,7 @@ restoration_date = commutation_payment_date + commutation_restoration_years     
 All verified exactly against ZP pension bill rows. **[CONFIRMED-OBS]**
 ```
 full_basic          = basic pension (or family pension) before commutation
-additional_pension  = ROUND( full_basic × additional_pension_rate(age_on_1st_of_month) )   // slabs below
+additional_pension  = ROUND( full_basic × additional_pension_rate(age_attained_by_end_of_month(M)) )   // slabs below; the slab applies for the whole month in which the birthday falls (additional_pension_effective_rule)
 dr                  = ROUND( (full_basic + additional_pension) × dr_rate(month) )          // DR on UNCOMMUTED basic + additional
 cvp_total           = Σ active commuted portions (CVP1 + CVP2 + CVP3)
 pension_payable     = full_basic − cvp_total + additional_pension + dr
@@ -141,7 +143,7 @@ Evidence (anonymised ZP rows):
 - The roll engine must detect slab changes automatically from DOB, and the change statement must show them.
 
 ### 8.2 Dearness Relief (DR)
-- `dr_schedule[]` = (rate, effective_from, GR ref). 60% from Jan 2026 **[CONFIRMED-OBS: DR = 60% in ZP bill rows; confirm the latest GR]**.
+- DR is the rule key `dr_rate`: **one revision per GR**, holding a single rate; the revision's `effective_from/to` is the rate's period. The DR "schedule" is simply the list of `dr_rate` revisions. Table-shaped rules (commutation factors, slabs) are replaced whole by a new revision. 60% from Jan 2026 **[CONFIRMED-OBS: DR = 60% in ZP bill rows; confirm the latest GR]**.
 - When a GR is issued retrospectively, the roll generates **DA arrears** for the months between `effective_from` and the current month: Σ (new rate − old rate) × base for each month. These show as the `da_arrears` component and in the change statement.
 
 ### 8.3 Rounding
@@ -152,7 +154,7 @@ Evidence (anonymised ZP rows):
 - First month (commencement mid-month) and last month (death mid-month): `part_month_rule` = pro-rata by calendar days **[TO CONFIRM]**. Arrears for months between commencement and the first roll are paid as `pension_arrears` (observed: new pensioners in the ZP change statement show "Pension Arrear" plus "Gratuity" in the first bill).
 
 ### 8.5 Lump sums through the monthly bill
-- ZP pays **gratuity** and the **commutation lump sum** through the monthly pension bill in the pensioner's first month (columns "Gratuity" and "Commu. Paid"). The tenant chooses `lump_sum_routing = MONTHLY_BILL | SEPARATE_BILL`.
+- ZP pays **gratuity** and the **commutation lump sum** through the monthly pension bill in the pensioner's first month (columns "Gratuity" and "Commu. Paid"). The tenant chooses `cycle_settings.lump_sum_routing = MONTHLY_BILL | SEPARATE_BILL`.
 
 ## 9. Recoveries and deductions
 - Types (config): excess payment, government dues, advance balance (festival / vehicle / house building), court-ordered, accommodation dues, other; plus income tax (TDS).
@@ -161,7 +163,7 @@ Evidence (anonymised ZP rows):
 - The ZP bill has three pension recovery slots plus allowance, deduction and other recovery. We model recoveries as a list, and the bill template maps them into whatever columns the tenant's bill format needs.
 
 ## 10. Life certificate (LC)
-- Annual cycle, typically due in **November** (`lc_due_month = 11`) **[CANDIDATE]**. Sources: provider (Jeevan Pramaan-type), bank, office, app.
+- Annual cycle, typically due in **November** (`lc_due_month = 11`) **[CANDIDATE]**. LC and lump-sum settings are operational, not statutory: they live in the tenant's `cycle_settings` (06 §2), not in rule revisions. Sources: provider (Jeevan Pramaan-type), bank, office, app.
 - If no LC is received by `lc_due_month + lc_grace_months`, the pensioner is **Detached** (excluded from the bill). The ZP LC report shows Attached/Detached plus the last bill-paid date. On receipt, they are re-attached and the held months are paid as arrears.
 - First-year pensioners are exempt (`lc_exempt_first_months`) **[TO CONFIRM]**.
 
@@ -169,7 +171,7 @@ Evidence (anonymised ZP rows):
 - TDS is computed outside v1. The Disbursing Cell enters a monthly TDS amount per pensioner (recurring) from the declaration. Form 16 generation is a Phase 2 report (sum of TDS and gross).
 
 ## 12. Status and event model (pensioner)
-`ACTIVE → DETACHED (LC) → ACTIVE` · `ACTIVE → SUSPENDED (order) → ACTIVE` · `ACTIVE → STOPPED (death) → [family pension case → new FAMILY pensioner ACTIVE]` · `ACTIVE → TRANSFERRED_OUT`.
+`ACTIVE → DETACHED (LC) → ACTIVE` · `ACTIVE → SUSPENDED (order) → ACTIVE` · `ACTIVE → STOPPED (death) → [family pension case → new FAMILY pensioner ACTIVE under the same PPO, next beneficiary_seq]` · `ACTIVE → TRANSFERRED_OUT`.
 Each transition has an effective date, a reason and a document. The roll engine applies transitions by effective date.
 
 ## 13. Parameters the tenant must confirm before go-live (checklist)

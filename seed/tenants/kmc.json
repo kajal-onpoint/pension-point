@@ -16,7 +16,8 @@
       "accent": "#E3A21A",
       "accent2": "#2E6B4F",
       "background": "#F7F3EC",
-      "logo": "assets/kmc-logo.png (to be provided)"
+      "logo": "assets/kmc-logo.svg",
+      "logo_note": "Placeholder until KMC provides its official logo"
     }
   },
   "profile": {
@@ -105,7 +106,7 @@
     "PPO": "KMC/{SEQ:6}",
     "GPO": "KMC/G/{SEQ:6}",
     "CPO": "KMC/C/{SEQ:6}",
-    "BILL": "KMC/PENBILL/{YYYY}{MM}",
+    "BILL": "KMC/PENBILL/{YYYY}{MM}-{BILLTYPE}{SEQ:2}",
     "REQUEST": "KMC-R-{SEQ:5}"
   },
   "users_sample": [
@@ -175,7 +176,8 @@
       "scope": "ALL",
       "roles": [
         "TENANT_ADMIN"
-      ]
+      ],
+      "note": "Local dev only. In UAT/prod onPoint acts through support sessions (D-10)."
     }
   ],
   "workflows": [
@@ -187,7 +189,10 @@
       "stages": [
         {
           "key": "INITIATE",
-          "name_en": "Case initiation (central pension clerk)",
+          "name": {
+            "en": "Case initiation (central pension clerk)",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -202,7 +207,10 @@
         },
         {
           "key": "DEPT_VERIFY",
-          "name_en": "Department head verification",
+          "name": {
+            "en": "Department head verification",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -221,8 +229,21 @@
         },
         {
           "key": "DYC_SANCTION",
-          "name_en": "Deputy Commissioner sanction (only compassionate / invalid)",
-          "condition": "case.category in ['COMPASSIONATE','INVALID']",
+          "name": {
+            "en": "Deputy Commissioner sanction (only compassionate / invalid)",
+            "mr": "[MR translation]"
+          },
+          "condition": {
+            "in": [
+              {
+                "var": "case.category"
+              },
+              [
+                "COMPASSIONATE",
+                "INVALID"
+              ]
+            ]
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -242,7 +263,10 @@
         },
         {
           "key": "AUDIT",
-          "name_en": "Chief Auditor",
+          "name": {
+            "en": "Chief Auditor",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -261,7 +285,10 @@
         },
         {
           "key": "AUTHORIZE",
-          "name_en": "Chief Accounts Officer authorization",
+          "name": {
+            "en": "Chief Accounts Officer authorization",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -295,7 +322,10 @@
       "stages": [
         {
           "key": "PREPARE",
-          "name_en": "Prepare roll",
+          "name": {
+            "en": "Prepare roll",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -312,7 +342,10 @@
         },
         {
           "key": "APPROVE_BILL",
-          "name_en": "Verify & approve bill",
+          "name": {
+            "en": "Verify & approve bill",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -335,7 +368,10 @@
         },
         {
           "key": "TREASURY",
-          "name_en": "Bank processing",
+          "name": {
+            "en": "Bank processing",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "SYSTEM"
           },
@@ -345,7 +381,10 @@
         },
         {
           "key": "RECONCILE",
-          "name_en": "Reconcile",
+          "name": {
+            "en": "Reconcile",
+            "mr": "[MR translation]"
+          },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
@@ -386,16 +425,13 @@
   },
   "rule_overrides": [
     {
-      "rule_key": "superannuation_age_years",
-      "value": {
-        "default": 58,
-        "by_group": {
-          "D": 60
-        }
-      },
-      "gr_ref": "[KMC resolution: example override, to confirm]",
+      "rule_key": "gratuity_ceiling",
+      "category": null,
+      "value": 1400000,
+      "gr_ref": "[ILLUSTRATIVE KMC resolution, not a real value; confirm with KMC Accounts]",
       "effective_from": "2026-04-01",
-      "status": "DRAFT"
+      "status": "DRAFT",
+      "note": "Illustrative override to prove a tenant value differs from the baseline (baseline is null / TO_CONFIRM). Never activate without a real resolution."
     }
   ],
   "notes": [
