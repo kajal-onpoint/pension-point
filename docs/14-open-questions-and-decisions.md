@@ -18,7 +18,7 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | D-11 | Workflow conditions are JSONLogic, not string expressions | 30 Nov 2026 | Product Owner |
 | D-12 | A PPO is its own entity; beneficiaries (original pensioner, then family pensioner) are pensioner records under it | 30 Nov 2026 | Product Owner |
 | D-13 | One rule revision per GR; DR is one rate per revision; table rules are replaced whole | 30 Nov 2026 | Product Owner |
-| D-14 | Staging (`dev`, synthetic data only) runs web on Vercel and API, worker, Postgres 16, Redis and S3-compatible storage on Railway (Singapore). UAT and prod stay India-hosted, built from the same `infra/docker/*.Dockerfile` (docs/ops/staging.md) | 30 Nov 2026 | Proposed, awaiting Product Owner |
+| D-14 | One hosted environment during the build phase (synthetic data only): web on Vercel; API, worker, migrations, Postgres and Redis on Railway. Stage/UAT/prod split and India hosting are decided when the app is complete (docs/ops/staging.md) | 30 Nov 2026 | Product Owner |
 | D-15 | English is the default language everywhere: staff web (seeded tenants `default_lang: en`) and the pensioner app (PP-12-7). Marathi stays available via a language switch to show multilingual support | 30 Nov 2026 | Product Owner |
 
 ## B. Open questions — to confirm with each corporation (TMC first)
