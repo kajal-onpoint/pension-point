@@ -320,3 +320,13 @@ SELECT pp_enable_tenant_rls('integration_configs');
 SELECT pp_enable_tenant_rls('categories');
 SELECT pp_enable_tenant_rls('document_types');
 SELECT pp_enable_tenant_rls('rule_revisions');
+
+-- postings (0300_auth_access.sql) may have been applied before this file on an existing
+-- database. Whichever of the two runs second adds the FK; the shared name stops a duplicate.
+DO $$ BEGIN
+  IF to_regclass('public.postings') IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'postings_designation_fk') THEN
+    ALTER TABLE postings ADD CONSTRAINT postings_designation_fk
+      FOREIGN KEY (designation_id) REFERENCES designations (id);
+  END IF;
+END $$;
