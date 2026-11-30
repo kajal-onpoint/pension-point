@@ -40,3 +40,31 @@ This kit is everything Claude (a Claude Project or Claude Code) needs to underst
 - The clickable TMC prototype: https://claude.ai/artifact/CZwi45iyVcjBD5ZkZCyfmh
 
 > **Important:** Every pension rate, cap, factor and formula in this kit is a *candidate* until TMC/KMC Accounts and Legal confirm it. The product therefore stores all of them as versioned configuration data, never as code constants. See `docs/02-domain-pension-rules.md`.
+
+## Running the code (Phase 0.1 scaffold)
+
+Requires Node 22+, pnpm 10 (`corepack enable`) and Docker.
+
+```bash
+pnpm install
+cp .env.example .env
+docker compose up -d          # Postgres 16, Redis, MinIO (console :9001), Mailpit (UI :8025)
+pnpm db:migrate               # applies db/migrations/*.sql as app_owner
+pnpm db:seed                  # validates seed files; loading arrives in story 0.7
+pnpm dev                      # api :4000/api/v1, web :3000, worker
+pnpm lint && pnpm typecheck && pnpm test
+pnpm build && pnpm test:e2e   # Playwright smoke test against the built web app
+```
+
+| Path | What |
+|---|---|
+| `apps/api` | NestJS API (`GET /api/v1/health`) |
+| `apps/web` | Next.js App Router web app |
+| `apps/worker` | BullMQ worker; every job must carry `tenantId` |
+| `packages/shared` | Zod schemas, enums, tenant helpers |
+| `packages/rules-engine` | Pure calculation engine (decimal.js) |
+| `packages/workflow-engine` | Pure workflow evaluation |
+| `packages/doc-templates` | Document templates and DRAFT watermark |
+| `packages/ui` | Shared UI helpers (Indian money and DD/MM/YYYY dates) |
+| `db/migrations` | SQL migrations (RLS policies land here from story 0.2) |
+| `infra/postgres/init` | Local roles: `app_owner` (migrations) and `app_user` (no BYPASSRLS) |

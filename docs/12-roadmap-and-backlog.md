@@ -5,7 +5,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 ## Phase 0 — Foundation (2–3 weeks)
 | # | Story | Slice | Status |
 |---|---|---|---|
-| 0.1 | — | Monorepo scaffold (pnpm, turbo, TS strict, ESLint, Prettier, Vitest, Playwright), docker compose (Postgres, Redis, MinIO, Mailpit), CI | ☐ |
+| 0.1 | — | Monorepo scaffold (pnpm, turbo, TS strict, ESLint, Prettier, Vitest, Playwright), docker compose (Postgres, Redis, MinIO, Mailpit), CI | ☑ |
 | 0.2 | PP-0-1 | `tenancy` module, subdomain resolution, `TenantTx` interceptor, RLS migration helper, **RLS isolation test** | ☐ |
 | 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☐ |
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
