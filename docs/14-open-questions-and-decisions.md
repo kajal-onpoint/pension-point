@@ -61,6 +61,7 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-33 | If an employee dies after applying to commute but before commutation becomes absolute, what does TMC do? | Rules | TMC Accounts | commutation |
 | Q-34 | How is regularised temporary or daily-wage service counted for qualifying service? | Rules | TMC GAD | QS |
 | Q-35 | For the 7th pay commission revision of existing pensioners, was a multiplier or a concordance table used, and is the working sheet available? | Rules | TMC Accounts | bulk revision |
+| Q-36 | Qualifying service arithmetic: the engine adds and subtracts Y-M-D periods (breaks, added service) with 30 days to a month and 12 months to a year, as in service-book practice. Is that TMC's convention, or are breaks counted in calendar days? | Rules | TMC Accounts | QS |
 
 ## C. Proposed answers loaded as CANDIDATE (D-17, baseline 0.3.0)
 | Q | Proposed answer now in `seed/rules` | Basis |

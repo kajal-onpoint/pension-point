@@ -394,6 +394,78 @@
       "expected": {
         "selected_revision": "R2"
       }
+    },
+    {
+      "id": "GC-14",
+      "title": "Family pension, death in service from 1 Jan 2016: enhanced rate for 10 years, no age limit (GR PEN-2019/C.R.58/SER-4 para 7.1)",
+      "fixture": {
+        "pension_rate": 0.5,
+        "full_pension_service_years": 20,
+        "minimum_qualifying_service_years": 10,
+        "minimum_pension": 7500,
+        "gratuity_rate_per_half_year": 0.25,
+        "gratuity_max_half_years": 66,
+        "gratuity_multiplier_cap": 16.5,
+        "gratuity_ceiling": 2000000,
+        "commutation_max_pct": 0.4,
+        "commutation_months_multiplier": 12,
+        "rounding_rule": "HALF_UP_RUPEE_PER_COMPONENT",
+        "pensionable_pay_basis": "AVG_10",
+        "fp_enhanced_rate": 0.5,
+        "fp_ordinary_rate": 0.3,
+        "fp_enhanced_years": 7,
+        "fp_enhanced_until_age": 65,
+        "fp_enhanced_cap_to_service_pension": false,
+        "fp_enhanced_years_death_in_service": 10
+      },
+      "input": {
+        "last_pay": 50000,
+        "date_of_death": "2026-06-15",
+        "employee_dob": "1970-03-10",
+        "death_type": "IN_SERVICE"
+      },
+      "expected": {
+        "enhanced_fp": 25000,
+        "ordinary_fp": 15000,
+        "enhanced_until": "2036-06-15",
+        "enhanced_until_reason": "10_YEARS_DEATH_IN_SERVICE"
+      }
+    },
+    {
+      "id": "GC-15",
+      "title": "Family pension, death after retirement: age 65 comes before 7 years; enhanced FP capped to the pension drawn",
+      "fixture": {
+        "pension_rate": 0.5,
+        "full_pension_service_years": 20,
+        "minimum_qualifying_service_years": 10,
+        "minimum_pension": 7500,
+        "gratuity_rate_per_half_year": 0.25,
+        "gratuity_max_half_years": 66,
+        "gratuity_multiplier_cap": 16.5,
+        "gratuity_ceiling": 2000000,
+        "commutation_max_pct": 0.4,
+        "commutation_months_multiplier": 12,
+        "rounding_rule": "HALF_UP_RUPEE_PER_COMPONENT",
+        "pensionable_pay_basis": "AVG_10",
+        "fp_enhanced_rate": 0.5,
+        "fp_ordinary_rate": 0.3,
+        "fp_enhanced_years": 7,
+        "fp_enhanced_until_age": 65,
+        "fp_enhanced_cap_to_service_pension": true
+      },
+      "input": {
+        "last_pay": 50000,
+        "date_of_death": "2026-06-15",
+        "employee_dob": "1962-03-10",
+        "death_type": "AFTER_RETIREMENT",
+        "service_pension_admissible": 20000
+      },
+      "expected": {
+        "enhanced_fp": 20000,
+        "ordinary_fp": 15000,
+        "enhanced_until": "2027-03-10",
+        "enhanced_until_reason": "AGE_65_BEFORE_7_YEARS"
+      }
     }
   ],
   "roll_line_fixture": {
