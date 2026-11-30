@@ -17,9 +17,6 @@ importers:
       '@playwright/test':
         specifier: 1.63.0
         version: 1.63.0
-      '@pp/shared':
-        specifier: workspace:*
-        version: link:packages/shared
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7

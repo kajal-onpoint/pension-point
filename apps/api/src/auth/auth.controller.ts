@@ -132,6 +132,7 @@ export class AuthController {
       session: {
         idleExpiresAt: session.idleExpiresAt.toISOString(),
         absoluteExpiresAt: session.absoluteExpiresAt.toISOString(),
+        pending: p.mustChangePassword ? "PASSWORD_CHANGE" : p.mfaVerified ? null : "MFA_STEP_UP",
       },
     };
   }

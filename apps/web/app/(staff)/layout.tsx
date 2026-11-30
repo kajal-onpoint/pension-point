@@ -1,27 +1,54 @@
 import { DraftWatermark } from "@pp/ui";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { ServerUnavailable } from "../../components/server-unavailable";
 import { StaffShell } from "../../components/staff-shell";
+import { getSession } from "../../lib/api-server";
 import { SAMPLE_CASES } from "../../lib/sample-cases";
 import { resolveTenant } from "../../lib/tenant";
 
+/**
+ * Every staff page needs a signed-in session (PP-0-2). The menu shows only what the user's
+ * permissions allow (PP-0-3); the API still checks every call.
+ */
 export default async function StaffLayout({ children }: { children: ReactNode }) {
-  const tenant = resolveTenant((await headers()).get("host"));
+  const h = await headers();
+  const tenant = resolveTenant(h.get("host"));
+  const session = await getSession();
+  const here = h.get("x-pp-path") ?? "/";
+  if (session.kind === "signed-out") redirect(`/login?next=${encodeURIComponent(here)}`);
+  if (session.kind === "unavailable") return <ServerUnavailable />;
+  const { me } = session;
+  if (me.session.pending === "PASSWORD_CHANGE") {
+    redirect(`/login?reason=password&next=${encodeURIComponent(here)}`);
+  }
+  if (me.session.pending === "MFA_STEP_UP") {
+    redirect(`/login?reason=step-up&next=${encodeURIComponent(here)}`);
+  }
+
   const locale = await getLocale();
-  const t = await getTranslations("common");
+  const t = await getTranslations();
   const live = tenant.status === "LIVE";
+  const own = me.postings.find((p) => !p.delegated) ?? me.postings[0];
+  const roleCode = own?.roleCodes[0];
+  const roleLabel =
+    roleCode && t.has(`roles.${roleCode}`) ? t(`roles.${roleCode}`) : t("roles.other");
   return (
     <>
       <StaffShell
+        tenantCode={tenant.code}
         productName={locale === "mr" ? tenant.productNameMr : tenant.productNameEn}
         logoSrc={tenant.logoSrc}
-        {...(live ? {} : { environmentLabel: t("draftSample") })}
+        user={{ name: me.user.name, designation: roleLabel }}
+        permissions={me.permissions}
+        {...(live ? {} : { environmentLabel: t("common.draftSample") })}
         queueCount={SAMPLE_CASES.length}
       >
         {children}
       </StaffShell>
-      {live ? null : <DraftWatermark label={t("draftSample")} />}
+      {live ? null : <DraftWatermark label={t("common.draftSample")} />}
     </>
   );
 }

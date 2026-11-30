@@ -26,7 +26,9 @@
   },
   "user": {
     "sampleName": "A. Sample",
-    "sampleDesignation": "Pension Clerk · Accounts Dept"
+    "sampleDesignation": "Pension Clerk · Accounts Dept",
+    "signOut": "Sign out",
+    "delegatedFor": "Acting for {role}"
   },
   "status": {
     "draft": "Draft",
@@ -128,5 +130,88 @@
     "glossary": "Glossary tooltip",
     "dcrg": "DCRG",
     "dcrgMeaning": "Death-cum-retirement gratuity, a lump sum (मृत्यू-नि-सेवानिवृत्ती उपदान)"
+  },
+  "roles": {
+    "TENANT_ADMIN": "Tenant administrator",
+    "CLERK": "Clerk",
+    "VERIFIER": "Verifier",
+    "APPROVER": "Approver",
+    "ACCOUNTS": "Accounts",
+    "AUDIT": "Audit",
+    "SANCTIONING_AUTHORITY": "Sanctioning authority",
+    "DISBURSING": "Pension disbursing",
+    "AUDITOR_READONLY": "Auditor (read-only)",
+    "LEADERSHIP_READONLY": "Leadership (read-only)",
+    "HELPDESK": "Helpdesk",
+    "other": "Staff"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Staff sign-in for {tenant}",
+    "username": "Username or email",
+    "password": "Password",
+    "submit": "Sign in",
+    "working": "Please wait…",
+    "mfaTitle": "Enter your authenticator code",
+    "mfaHint": "Open your authenticator app and type the 6-digit code for Pension Point.",
+    "code": "6-digit code",
+    "verify": "Verify",
+    "useRecovery": "Use a recovery code instead",
+    "useCode": "Use the authenticator code instead",
+    "recoveryCode": "Recovery code",
+    "recoveryHint": "Each recovery code works once. Format: xxxxx-xxxxx.",
+    "enrolTitle": "Set up two-step verification",
+    "enrolIntro": "Your role approves cases or changes settings, so every sign-in needs a code from an authenticator app (for example Google Authenticator or Microsoft Authenticator).",
+    "enrolScan": "1. Scan this QR code with the app.",
+    "enrolManual": "Can't scan? Enter this key in the app:",
+    "enrolConfirm": "2. Type the 6-digit code the app shows.",
+    "enrolSubmit": "Turn on verification",
+    "recoveryTitle": "Save your recovery codes",
+    "recoveryIntro": "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe. They will not be shown again.",
+    "recoverySaved": "I have saved these codes",
+    "continue": "Continue",
+    "copy": "Copy codes",
+    "copied": "Copied",
+    "passwordTitle": "Choose a new password",
+    "passwordIntro": "You need to set a new password before continuing.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordRules": "At least 12 characters, using three of: lower case, upper case, digits, symbols. Do not include your username.",
+    "passwordMismatch": "The two new passwords do not match.",
+    "passwordSubmit": "Save password",
+    "stepUpTitle": "Confirm it's you",
+    "stepUpIntro": "Your access changed and now needs two-step verification. Sign in again to continue.",
+    "stepUpSubmit": "Sign in again",
+    "unavailable": "The server can't be reached right now. Try again in a minute.",
+    "retry": "Try again",
+    "errorTitle": "There is a problem",
+    "sessionEnded": "Your session ended. Please sign in again."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "auth": {
+      "invalidCredentials": "The username or password is not correct.",
+      "accountLocked": "This account is locked after too many failed attempts. Try again later or contact your administrator.",
+      "sessionExpired": "Your session ended. Please sign in again.",
+      "csrf": "Please reload the page and try again.",
+      "mfa": {
+        "ticketInvalid": "The sign-in step expired. Start again.",
+        "codeInvalid": "That code is not correct. Check the app and try again.",
+        "notStarted": "Start the setup again.",
+        "alreadyEnrolled": "Two-step verification is already on."
+      },
+      "password": {
+        "currentWrong": "The current password is not correct.",
+        "policy": "The new password does not meet the rules.",
+        "tooShort": "Too short.",
+        "tooFewClasses": "Use more kinds of characters.",
+        "containsUsername": "Do not include your username.",
+        "sameAsOld": "Choose a password you have not just used."
+      }
+    },
+    "common": {
+      "validation": "Check the highlighted fields."
+    }
   }
 }

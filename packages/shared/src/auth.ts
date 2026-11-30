@@ -145,7 +145,12 @@ export const meResponseSchema = z.object({
     }),
   ),
   permissions: z.array(z.string()),
-  session: z.object({ idleExpiresAt: z.string(), absoluteExpiresAt: z.string() }),
+  session: z.object({
+    idleExpiresAt: z.string(),
+    absoluteExpiresAt: z.string(),
+    /** Something the user must do before the rest of the app opens. */
+    pending: z.enum(["PASSWORD_CHANGE", "MFA_STEP_UP"]).nullable(),
+  }),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

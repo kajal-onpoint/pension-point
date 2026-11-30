@@ -25,3 +25,24 @@ test("queue rows are keyboard navigable and returning needs a remark", async ({ 
   await page.getByRole("button", { name: "Return" }).click();
   await expect(page.getByText("Write a reason before returning this case")).toBeVisible();
 });
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("staff pages send you to sign-in, and a wrong password is refused", async ({ page }) => {
+    await page.goto("/cases");
+    await expect(page).toHaveURL(/\/login\?next=%2Fcases/);
+    await page.getByLabel("Username").fill("nobody.synthetic");
+    await page.getByLabel("Password").fill("Not-the-right-one-1");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
+
+test("the clerk sees only the menu items their role allows", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "UI kit" })).toHaveCount(0);
+});

@@ -15,7 +15,7 @@ import {
   BUILTIN_ROLE_TEMPLATES,
   checkPassword,
   DEFAULT_AUTH_POLICY,
-} from "@pp/shared";
+} from "../packages/shared/src/index.js";
 import type pg from "pg";
 
 export interface SampleUser {
