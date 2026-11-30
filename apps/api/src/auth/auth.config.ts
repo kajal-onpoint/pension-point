@@ -5,6 +5,9 @@
  *   AUTH_JWT_SECRET   >= 32 chars, signs access tokens and MFA tickets
  *   AUTH_MFA_KEY      base64 of 32 random bytes, encrypts TOTP secrets at rest
  *   AUTH_COOKIE_SECURE "false" only for plain-http local dev
+ *   PLATFORM_IP_ALLOWLIST  comma-separated IPs/CIDRs allowed to reach /platform routes.
+ *                     Required in production; "*" explicitly allows any address (avoid
+ *                     outside a trial environment). Outside production, unset means any.
  */
 import { createHash } from "node:crypto";
 
@@ -18,6 +21,8 @@ export interface AuthConfig {
   /** How long an invite link stays usable. */
   inviteTtlHours: number;
   cookieSecure: boolean;
+  /** null = any address; otherwise the parsed allowlist entries. */
+  platformIpAllowlist: string[] | null;
   /** Issuer shown in authenticator apps; the tenant code is prefixed. */
   totpIssuer: string;
 }
@@ -32,7 +37,17 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
     (dev ? createHash("sha256").update("dev-only-mfa-key").digest("base64") : "");
   const mfaKey = Buffer.from(mfaRaw, "base64");
   if (mfaKey.length !== 32) throw new Error("AUTH_MFA_KEY must be base64 of exactly 32 bytes");
+  const allow = env.PLATFORM_IP_ALLOWLIST?.trim();
+  if (!allow && !dev) throw new Error('PLATFORM_IP_ALLOWLIST must be set ("*" allows any)');
+  const platformIpAllowlist =
+    !allow || allow === "*"
+      ? null
+      : allow
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
   return {
+    platformIpAllowlist,
     jwtKey: Buffer.from(jwt, "utf8"),
     mfaKey,
     accessTtlSeconds: 300,

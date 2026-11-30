@@ -81,6 +81,8 @@ try {
     ["tenants", "SELECT"],
     ["tenants", "UPDATE"],
     ["tenant_domains", "SELECT"],
+    ["platform_users", "SELECT"],
+    ["platform_sessions", "SELECT"],
   ];
   const leaks: string[] = [];
   for (const [table, priv] of forbidden) {

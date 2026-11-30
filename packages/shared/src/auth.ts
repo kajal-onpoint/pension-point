@@ -162,6 +162,10 @@ export const AUTH_COOKIES = {
   mfaTicket: "pp_mt",
   /** Double-submit CSRF token: readable by the page, echoed in X-CSRF-Token. */
   csrf: "pp_csrf",
+  /** Platform (onPoint staff) session, opaque, created only after MFA. */
+  platformSession: "pp_ps",
+  /** Platform ticket between the password and MFA steps. */
+  platformTicket: "pp_pmt",
 } as const;
 export const CSRF_HEADER = "x-csrf-token";
 
@@ -195,3 +199,15 @@ export const inviteAcceptSchema = z
     password: z.string().min(1).max(256),
   })
   .strict();
+
+/**
+ * Permissions a platform (onPoint staff) user can hold. Separate from the tenant catalogue:
+ * no tenant role can carry them, and every platform user needs MFA and an allowed IP.
+ */
+export const PLATFORM_PERMISSIONS = ["platform.tenants.manage"] as const;
+export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
+
+export interface PlatformMeResponse {
+  user: { id: string; username: string };
+  permissions: string[];
+}

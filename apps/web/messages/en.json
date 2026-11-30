@@ -222,6 +222,9 @@
     },
     "common": {
       "validation": "Check the highlighted fields."
+    },
+    "platform": {
+      "ipNotAllowed": "Platform access is not allowed from this network."
     }
   }
 }

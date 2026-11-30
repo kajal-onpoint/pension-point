@@ -81,7 +81,14 @@ describe.skipIf(!HAS_DB)("RLS coverage", () => {
       const none = await c.query("SELECT * FROM resolve_tenant('nobody.example')");
       expect(none.rowCount).toBe(0);
     });
-    for (const t of ["tenants", "tenant_domains", "platform_audit_events", "schema_migrations"]) {
+    for (const t of [
+      "tenants",
+      "tenant_domains",
+      "platform_audit_events",
+      "platform_users",
+      "platform_sessions",
+      "schema_migrations",
+    ]) {
       await asApp(null, async (c) => {
         await expect(c.query(`SELECT * FROM ${t} LIMIT 1`)).rejects.toThrow(/permission denied/);
       });

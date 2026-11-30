@@ -7,7 +7,7 @@
 ## 2. Authentication
 - Staff: argon2id passwords; TOTP MFA required for approve, admin and platform roles; lockout after N failures; session idle timeout of 15 minutes (config); absolute timeout of 8 hours.
 - Pensioners: OTP to the registered mobile (rate-limited, 5-minute expiry), device binding, re-OTP for sensitive actions (bank change).
-- Platform staff: MFA plus IP allowlist; support sessions time-boxed and reason-logged.
+- Platform staff: MFA plus IP allowlist; support sessions time-boxed and reason-logged. Implemented in `apps/api/src/platform-auth`: TOTP is mandatory before any session (no recovery codes; `pnpm platform:user <username> --reset-mfa` resets), `PLATFORM_IP_ALLOWLIST` gates every `/platform` route, sessions are opaque httpOnly SameSite=Strict cookies (idle 15 min, absolute 8 h), and every attempt or denial is written to `platform_audit_events`.
 
 ## 3. Authorization
 Permission catalogue (excerpt; the full, authoritative list lives in `packages/shared/permissions.ts`, created in story 0.5 and also covering e.g. `case.reassign`, `delegation.manage`, `config.export`, `support.session`, `pensioner.aadhaar.view`): `case.create`, `case.edit.own`, `case.view.scope`, `case.view.all`, `case.action.stage`, `calc.run`, `calc.override`, `doc.issue`, `doc.reissue`, `pensioner.view`, `pensioner.bank.unmask`, `pensioner.event.record`, `roll.prepare`, `roll.freeze`, `roll.verify`, `bill.approve`, `bill.sign`, `treasury.update`, `recon.import`, `adjustment.create`, `adjustment.approve`, `lc.record`, `request.resolve`, `report.view`, `report.export`, `config.*.edit`, `config.*.publish`, `rules.edit`, `rules.activate`, `users.manage`, `audit.view`, `platform.*`.
