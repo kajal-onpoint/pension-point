@@ -1,0 +1,121 @@
+# 06 — Data Model (logical; PostgreSQL 16)
+
+Conventions: every tenant-owned table has `id uuid (v7) PK`, `tenant_id uuid NOT NULL`, `created_at`, `created_by`, `updated_at`, `updated_by`, `version int` (optimistic lock). Money is `numeric(14,2)`. Dates are `date`; timestamps are `timestamptz`. Bilingual text uses `name_en`, `name_mr`. JSONB only for genuinely flexible payloads (definitions, snapshots, checklists).
+
+## 1. Platform (not tenant-scoped)
+| Table | Key columns |
+|---|---|
+| `tenants` | code (unique), name_en, name_mr, type, district, status (SETUP/UAT/LIVE/SUSPENDED), baseline_id, go_live_date, branding jsonb |
+| `tenant_domains` | tenant_id, hostname (unique), is_primary |
+| `baselines` | code (e.g. maharashtra-mcs-1982), version, description |
+| `baseline_rule_revisions` | baseline_id, rule_key, value jsonb, gr_ref, gr_date, effective_from, effective_to, status |
+| `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit |
+| `platform_users` | onPoint staff; MFA mandatory |
+| `support_sessions` | platform_user_id, tenant_id, reason, started_at, expires_at |
+
+## 2. Tenant configuration
+| Table | Key columns |
+|---|---|
+| `tenant_profile` | address, letterhead, ddo_code, treasury, head_of_account jsonb, tan, fy_start_month, default_lang |
+| `signatories` | designation_id, display_name_en/mr, role_in_docs (PPO_SIGNER, BILL_DDO…), effective_from/to |
+| `departments` | code, name_en/mr, parent_id, active |
+| `offices` (wards/zones) | code, name_en/mr, type, parent_id |
+| `designations` | code, name_en/mr, group (A/B/C/D), superannuation_age_override, is_approver |
+| `pay_commissions`, `pay_levels` | code, label, effective dates |
+| `banks`, `bank_branches` | ifsc (unique per tenant or global master), bank, branch, address |
+| `holidays` | date, name (for SLA working days) |
+| `categories` | code, enabled, label_en/mr, rule_ref |
+| `document_types` | code, name_en/mr, mime_types[], max_mb |
+| `checklist_rules` | category, transaction_type, document_type_id, requirement (MANDATORY/CONDITIONAL/OPTIONAL), condition_expr |
+| `field_config` | form, field_key, visible, mandatory, label_en/mr, help_en/mr |
+| `number_series` | doc_type, pattern, reset_policy, current_value (row-locked increment) |
+| `templates` | doc_type, lang, version, body (Handlebars), status, approved_by |
+| `rule_revisions` | rule_key, value jsonb, gr_ref, gr_date, effective_from, effective_to, status, maker_id, checker_id, notes, attachments, **used bool** |
+| `rate_tables` | table_key (DR, COMMUTATION_FACTOR, ADDL_PENSION_SLABS, DEATH_GRATUITY_SLABS), revision_id, rows jsonb |
+| `workflow_definitions` | process_type, version, definition jsonb, status (DRAFT/PUBLISHED/RETIRED), maker_id, checker_id |
+| `cycle_settings` | open_day, cutoff_day, lump_sum_routing, treasury_mode, bank_file_format, lc_due_month, lc_grace_months |
+| `integration_configs` | kind (SMS, EMAIL, LC_PROVIDER, TREASURY, BANK, HRMS), mode, settings jsonb (non-secret), secret_ref (vault) |
+
+## 3. Identity and access
+| Table | Key columns |
+|---|---|
+| `users` | username, email, mobile, name, password_hash, mfa_secret_enc, status, last_login_at |
+| `roles` | code, name, is_builtin |
+| `role_permissions` | role_id, permission_code |
+| `postings` | user_id, designation_id, scope_type (ALL/DEPARTMENTS/OFFICES), scope_ids uuid[], from_date, to_date |
+| `posting_roles` | posting_id, role_id |
+| `delegations` | from_posting_id, to_user_id, from_date, to_date, reason |
+| `pensioner_accounts` | pensioner_id, mobile, otp state, device tokens (app login) |
+
+## 4. Employees and pensioners
+| Table | Key columns |
+|---|---|
+| `employees` | employee_no, sevaarth_id, name_en/mr, gender, dob, doj, confirmation_date, designation_id, department_id, office_id, pay_commission_id, pay_level_id, basic_pay, group, scheme (OPS/NPS/RNPS), mobile, email, address jsonb, aadhaar_last4, aadhaar_token_ref, pan_enc, status |
+| `pensioners` | pensioner_no, ppo_no, case_id, employee_id, beneficiary_type (SELF/FAMILY), name_en/mr, dob, gender, category, status (ACTIVE/DETACHED/SUSPENDED/STOPPED/CONVERTED/TRANSFERRED_OUT), commencement_date, stop_date, stop_reason, mobile, address jsonb |
+| `pensioner_bank_accounts` | pensioner_id, ifsc, bank, branch, account_no_enc, account_last4, holder_name, effective_from, effective_to, verified_by |
+| `pension_entitlements` | pensioner_id, basic_pension, family_pension_enhanced, enhanced_until, family_pension_ordinary, effective_from, effective_to, source (CASE/REVISION/MIGRATION), calc_snapshot_id |
+| `commutations` | pensioner_id, slot (1/2/3), portion, factor, lump_sum, cpo_no, payment_date, reduction_start, restoration_date |
+| `pensioner_events` | pensioner_id, type (DEATH, SUSPEND, RESUME, DETACH, ATTACH, TRANSFER_OUT, REVISION), effective_date, reason, document_id |
+| `family_members` | pensioner_id or case_id, name, relation, dob, marital_status, is_minor, guardian, is_disabled, is_govt_employee, date_of_death, fp_eligible_from/to, nomination_share_pct |
+| `life_certificates` | pensioner_id, cycle_year, status (RECEIVED/PENDING/EXEMPT), source (PROVIDER/OFFICE/BANK/APP), received_on, provider_ref |
+
+## 5. Pension cases
+| Table | Key columns |
+|---|---|
+| `cases` | case_no, transaction_type (NEW/REVISION/REVISED_PPO/FAMILY_CONVERSION/TRANSFER), category, pensioner_type, pay_commission_id, application_date, employee_id, event_date (DOR/death), commencement_date, status, workflow_instance_id, source (MANUAL/IMPORT), department_id, office_id |
+| `case_personal` | 1:1 with cases; identity, addresses, bank (encrypted acct), photo/signature doc ids, height, identification marks |
+| `case_pay` | pay_level, basic_pay, grade_pay, last_pay, avg_pay_months jsonb (10 rows), avg_pay, provisional_gratuity jsonb |
+| `case_service_periods` | from, to, type (QUALIFYING/NON_QUALIFYING/ADDED), break_type, order_ref, remarks |
+| `case_recoveries` | type, from (PENSION/GRATUITY), sanction_amount, from_date, to_date, instalments_total, instalments_paid, paid_amount, withheld_amount, status |
+| `case_dues_certificates` | certificate_type (NO_DUES, ACCOMMODATION_NOC…), issuing_authority, from, to, document_id |
+| `case_documents` | document_type_id, storage_key, sha256, mime, size, uploaded_by, verified_by, verified_at |
+| `case_field_comments` | field_key, comment, stage_key, resolved (for returns) |
+| `calc_runs` | case_id, inputs jsonb, outputs jsonb, steps jsonb (lineage), rule_revision_ids uuid[], engine_version, is_approved, overrides jsonb |
+| `calc_snapshots` | immutable copy of the approved calc_run + hash |
+| `issued_documents` | subject_type, subject_id, doc_type (PPO_OFFICE, PPO_PENSIONER, GPO, CPO, SUMMARY, BILL, CHANGE_STATEMENT…), number, version, template_id+version, storage_key, sha256, issued_by, issued_at, supersedes_id, reason |
+
+## 6. Workflow
+| Table | Key columns |
+|---|---|
+| `workflow_instances` | process_type, definition_id, definition_version, subject_type, subject_id, current_stage_key, status, assigned_user_id, stage_entered_at, sla_due_at |
+| `workflow_events` | instance_id, from_stage, to_stage, action, actor_user_id, on_behalf_posting_id, remarks, checklist jsonb, attachments uuid[], created_at (append-only) |
+
+## 7. Monthly cycle
+| Table | Key columns |
+|---|---|
+| `roll_months` | month (date, 1st of month), status (OPEN/PREPARE/FROZEN/VERIFIED/BILLED/SENT/RECONCILING/CLOSED), workflow_instance_id, opened_at, closed_at, snapshot_hash |
+| `roll_lines` | roll_month_id, pensioner_id, held bool, hold_reason, gross, deductions, net, prev_net, reasons text[], bank snapshot (ifsc, last4, bank) |
+| `roll_line_components` | roll_line_id, component_code, amount, prev_amount, source_type (ENGINE/ADJUSTMENT/MANUAL), source_id |
+| `adjustments` | pensioner_id, kind (ARREAR/RECOVERY/TDS/LUMP_SUM/MANUAL_DUE), component_code, amount, recurring, start_month, end_month, instalments_total, instalments_done, balance, order_ref, status (PENDING_APPROVAL/ACTIVE/STOPPED/COMPLETED), approved_by |
+| `held_amounts` | pensioner_id, month, amount, reason, released_in_month |
+| `bills` | roll_month_id, bill_type (REGULAR/SUPPLEMENTARY), bill_no, gross, deductions jsonb, net, pensioner_count, document_id, payment_file_id, signed_by, signed_at |
+| `treasury_submissions` | bill_id, mode, token_no, token_date, status (SUBMITTED/TOKEN/PASSED/PAID/REJECTED), status_log jsonb |
+| `payment_results` | bill_id, roll_line_id, status (CREDITED/FAILED), reason, bank_ref, value_date |
+
+## 8. Requests, notifications, imports, audit
+| Table | Key columns |
+|---|---|
+| `requests` | request_no, pensioner_id, type, payload jsonb, status, workflow_instance_id, channel (APP/OFFICE), sla_due_at |
+| `notifications` | channel, template_code, to (masked), payload, status, provider_ref |
+| `import_batches` | kind (EMPLOYEES/PENSIONERS/IFSC/…), file storage_key, mapping jsonb, totals, status, error_report_key |
+| `audit_events` | tenant_id (nullable for platform), actor_type, actor_id, action, entity_type, entity_id, before jsonb, after jsonb, reason, ip, user_agent, created_at (**append-only; no UPDATE/DELETE grants**) |
+| `outbox` | event_type, payload, status (for reliable async hooks) |
+
+## 9. RLS pattern (apply to every tenant table)
+```sql
+ALTER TABLE cases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cases FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON cases
+  USING (tenant_id = current_setting('app.tenant_id')::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+-- API connects as role app_user (no BYPASSRLS). Migrations run as app_owner.
+-- Platform module uses a separate role with explicit, audited cross-tenant functions.
+```
+A migration-time test asserts that every table with a `tenant_id` column has RLS enabled and forced.
+
+## 10. Key constraints
+- `UNIQUE (tenant_id, ppo_no)`, `UNIQUE (tenant_id, case_no)`, `UNIQUE (tenant_id, bill_no)`.
+- `UNIQUE (tenant_id, month, bill_type) WHERE bill_type='REGULAR'`.
+- `UNIQUE (roll_month_id, pensioner_id)`.
+- Exclusion constraint: no overlapping `effective_from/effective_to` per `(tenant_id, rule_key)` among ACTIVE revisions.
+- `audit_events`: REVOKE UPDATE, DELETE.

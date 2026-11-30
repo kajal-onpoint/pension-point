@@ -1,0 +1,42 @@
+# Pension Point — Claude Starter Kit
+
+**Pension Point** is a multi-tenant pension management product for Maharashtra municipal corporations, built by onPoint Nexus. Each corporation gets its own branded, separately configured instance on one platform:
+
+- **TMC – Pension Point** (Thane Municipal Corporation) is the first tenant and pilot.
+- **KMC – Pension Point** (Kolhapur Municipal Corporation) is the second tenant, used to prove that onboarding a corporation is configuration, not code.
+- Later: other municipal corporations, and with the same engine, other Government of Maharashtra departments.
+
+This kit is everything Claude (a Claude Project or Claude Code) needs to understand the product and start building it.
+
+## How to use this kit
+
+### Option A: Claude Code (recommended for building)
+1. Create an empty git repository and copy the **contents** of this folder into its root. Keep the folder structure; `CLAUDE.md` must be at the repo root.
+2. Open the repo in Claude Code. It reads `CLAUDE.md` automatically, and that file points to the documents in `docs/`.
+3. Start with the first prompt in `claude-project/FIRST_PROMPTS.md` (Phase 0: scaffold). Work one story at a time from `docs/12-roadmap-and-backlog.md`.
+4. Use the slash commands in `.claude/commands/` (`/plan-story`, `/rule-change`, `/tenant-check`, `/review`).
+
+### Option B: Claude Project (for analysis, documents and planning)
+1. Create a Project named **Pension Point**.
+2. Paste `claude-project/PROJECT_DESCRIPTION.md` into the project description.
+3. Paste `claude-project/PROJECT_INSTRUCTIONS.md` into the custom instructions.
+4. Upload the files listed in `claude-project/KNOWLEDGE_FILES.md` as project knowledge.
+
+## What is inside
+
+| Path | What it is |
+|---|---|
+| `CLAUDE.md` | Standing instructions for Claude Code: product rules, stack, conventions and non-negotiables |
+| `claude-project/` | Project description, custom instructions, knowledge file list and first prompts |
+| `docs/00`–`15` | Product vision, PRD, domain rules, multi-tenancy, workflow engine, monthly bill, data model, architecture, security, reports, integrations, UX, roadmap, testing, open questions, glossary |
+| `docs/reference/` | What we learned from the ZP pension system (Nivrutti Vetan Vahini, built by MahaIT) and from our research team's BRD, PRD and workbook |
+| `docs/adr/` | Architecture decision records |
+| `seed/` | Example tenant configurations (TMC, KMC), the Maharashtra rule baseline, and golden calculation test cases |
+| `.claude/commands/` | Reusable Claude Code slash commands |
+
+## Sources this kit was built from
+- The onPoint research folder: TMC BRD v0.1, PRD v0.1, AI Implementation v0.1, Calculation Workbook v0.1, plus ZP screenshots and sample reports (pension bill, change statement, MTR-44A, life certificate status, PPO, GPO, CPO, summary report).
+- The TMC stakeholder briefing (Oct 2026) and the operator inward form mock-up.
+- The clickable TMC prototype: https://claude.ai/artifact/CZwi45iyVcjBD5ZkZCyfmh
+
+> **Important:** Every pension rate, cap, factor and formula in this kit is a *candidate* until TMC/KMC Accounts and Legal confirm it. The product therefore stores all of them as versioned configuration data, never as code constants. See `docs/02-domain-pension-rules.md`.

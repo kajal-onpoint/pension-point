@@ -1,0 +1,81 @@
+# 12 — Roadmap and Build Backlog
+
+Build in this order. Each line is a buildable slice for Claude Code (one story ≈ one PR). Story IDs map to `01-prd.md`. Status column: ☐ todo · ◐ in progress · ☑ done (keep this file updated).
+
+## Phase 0 — Foundation (2–3 weeks)
+| # | Story | Slice | Status |
+|---|---|---|---|
+| 0.1 | — | Monorepo scaffold (pnpm, turbo, TS strict, ESLint, Prettier, Vitest, Playwright), docker compose (Postgres, Redis, MinIO, Mailpit), CI | ☐ |
+| 0.2 | PP-0-1 | `tenancy` module, subdomain resolution, `TenantTx` interceptor, RLS migration helper, **RLS isolation test** | ☐ |
+| 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☐ |
+| 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
+| 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
+| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ☐ |
+| 0.7 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
+| 0.8 | — | Seed loader for `seed/tenants/tmc.json`, `kmc.json`, `seed/rules/*` | ☐ |
+
+**Exit:** two tenants exist; users of TMC cannot see KMC data (automated test); audit records every action.
+
+## Phase 1A — Configuration and case processing (6–8 weeks) → TMC pilot of new cases
+| # | Story | Slice | Status |
+|---|---|---|---|
+| 1.1 | PP-2-1, 2-2 | Corporation profile, departments, offices, designations, pay levels, IFSC import | ☐ |
+| 1.2 | PP-2-3, 2-4 | Users and postings admin UI, role templates | ☐ |
+| 1.3 | PP-2-10 | Number series with preview and safe increment | ☐ |
+| 1.4 | — | `workflow-engine` package with full test suite (04 §8) | ☐ |
+| 1.5 | PP-2-5 | Workflow designer (list editor first; visual later), simulate, maker-checker publish | ☐ |
+| 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-12 | ☐ |
+| 1.7 | PP-2-6, 2-7 | Rules workbench: revisions, rate tables, maker-checker, what-if | ☐ |
+| 1.8 | PP-3-1, 3-2 | Employee master + Excel import pipeline | ☐ |
+| 1.9 | PP-2-8, 2-9 | Document types, checklist matrix, field config | ☐ |
+| 1.10 | PP-4-1..4-7 | Case form (7 tabs), validation, documents upload, draft autosave | ☐ |
+| 1.11 | PP-5-1..5-5 | Calculation workbench + lineage + overrides | ☐ |
+| 1.12 | PP-6-1..6-5, 4-8, 4-9 | Queues, stage review, checklist, return/resubmit, SLA job, timeline | ☐ |
+| 1.13 | PP-2-11, 7-1..7-3 | Templates + PDF worker; PPO (2 copies), GPO, CPO, summary; numbering; verify URL | ☐ |
+| 1.14 | PP-13-1 (part) | Registers: inward, pendency/ageing, returns, PPO register; Excel export | ☐ |
+| 1.15 | PP-15-1 (part) | SMS/email notifications for stage changes, return, PPO issued | ☐ |
+
+**Exit:** a TMC clerk creates a case, it flows through the configured chain, the calculation matches golden cases, and the PPO, GPO and CPO PDFs are issued. KMC runs the same with a different chain and no code change.
+
+## Phase 1B — Monthly pension cycle (6–8 weeks) → TMC parallel run
+| # | Story | Slice | Status |
+|---|---|---|---|
+| 2.1 | PP-3-3, 3-4 | Legacy pensioner migration import (entitlements, CVP slots, DOB, bank, recoveries, LC status), opening roll | ☐ |
+| 2.2 | — | Roll engine in `rules-engine` (`calculateRollLine`) incl. additional pension slabs, DR, CVP, rounding; golden rows ZP-A..ZP-E | ☐ |
+| 2.3 | PP-8-1 | Month open / regenerate / freeze; change reasons | ☐ |
+| 2.4 | PP-8-2, 8-3 | Adjustments register + non-computational dues; approval threshold workflow | ☐ |
+| 2.5 | PP-8-4 | Change statement (UI + PDF) | ☐ |
+| 2.6 | PP-8-5 | `MONTHLY_BILL` workflow wiring with stage panels and "What changed" header | ☐ |
+| 2.7 | PP-9-1, 9-2 | Consolidated bill PDF + payment file | ☐ |
+| 2.8 | PP-9-3 | Treasury adapter (Manual + Mock), status tracking | ☐ |
+| 2.9 | PP-9-4, 9-5 | Reconciliation import, failed → pending, month close + snapshot, duplicate guards | ☐ |
+| 2.10 | PP-10-1..10-4 | LC register, mock provider sync, auto-detach/attach with held arrears | ☐ |
+| 2.11 | PP-14-1, 14-5 | Death → stop + recovery + family pension conversion case; commutation restoration | ☐ |
+| 2.12 | PP-8-6 | Holds and pending release | ☐ |
+| 2.13 | PP-11-1..11-3 | Requests (bank, address, grievance) staff side | ☐ |
+| 2.14 | PP-13-1 | Monthly reports (bill, bank-wise, held, failed, recovery, TDS) | ☐ |
+
+**Exit:** a parallel run for one month: the Pension Point bill totals and change statement match TMC's legacy bill (differences explained). Sign-off to go live for the monthly cycle.
+
+## Phase 2 — Pensioner app and second tenant live (6 weeks)
+| # | Story | Slice |
+|---|---|---|
+| 3.1 | PP-12-1..12-7 | Expo app: OTP login, home, slips, documents, LC hand-off (mock), requests, case tracker |
+| 3.2 | PP-1-3, 1-4, 1-5, 2-14 | Baseline updates offer/adopt, support sessions, platform dashboard, config export/import |
+| 3.3 | PP-13-2 | Leadership dashboard |
+| 3.4 | PP-14-2, 14-3, 14-4 | Revision with arrears, provisional pension, transfer |
+| 3.5 | — | KMC onboarding using the playbook (03 §6); measure days to onboard |
+
+## Phase 3 — Integrations
+Real LC provider; treasury API (direct credit to pensioners); bank API / penny-drop; HRMS API per tenant; e-sign/DSC; WhatsApp notifications; Form 16.
+
+## Phase 4 — Assistive AI (only after governance approval)
+OCR extraction in shadow mode → assisted confirmation; mismatch flags; anomaly flags (duplicate bank accounts, unusual month-on-month changes); bilingual helpdesk on approved content. Follows `08 §9`.
+
+## Definition of Done (every story)
+- Acceptance criteria met; unit tests (≥90% coverage for rules-engine and workflow-engine); API e2e for the happy path plus permission denial plus cross-tenant denial.
+- i18n keys added (en + mr placeholders flagged for translation).
+- Audit events emitted for state changes.
+- No PII in logs; masked in UI by default.
+- Lint, typecheck and tests green in CI.
+- Docs updated (PRD status here, data model, open questions).
