@@ -37,7 +37,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `templates` | doc_type, lang, version, body (Handlebars), status, approved_by |
 | `rule_revisions` | rule_key, category (nullable; NULL = all categories), value jsonb, gr_ref, gr_date, effective_from, effective_to, status, maker_id, checker_id, notes, attachments, **used bool** |
 | `gr_adoptions` | government_resolution_id, decision (ADOPTED/DECLINED), effective_from (tenant's date; default the GR's), resolution_ref, reason (required when DECLINED), impact_summary jsonb, maker_id, checker_id, status |
-| `rate_tables` | table_key (COMMUTATION_FACTOR, ADDL_PENSION_SLABS, DEATH_GRATUITY_SLABS, BREAK_TYPES), revision_id, rows jsonb (rows carry no dates of their own; a change replaces the whole table with a new revision) |
+| `rate_tables` | table_key (COMMUTATION_FACTOR, ADDITIONAL_PENSION_SLABS, DEATH_GRATUITY_SLABS, BREAK_TYPES), revision_id, rows jsonb (rows carry no dates of their own; a change replaces the whole table with a new revision) |
 | `workflow_definitions` | process_type, version, definition jsonb, status (DRAFT/PUBLISHED/RETIRED), maker_id, checker_id |
 | `cycle_settings` | open_day, cutoff_day, lump_sum_routing, treasury_mode, bank_file_format, lc_due_month, lc_grace_months, lc_exempt_first_months, auto_detach (the only home for these; they are not rule revisions) |
 | `integration_configs` | kind (SMS, EMAIL, LC_PROVIDER, TREASURY, BANK, HRMS), mode, settings jsonb (non-secret), secret_ref (vault) |
