@@ -21,6 +21,7 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | D-14 | One hosted environment during the build phase (synthetic data only): web on Vercel; API, worker, migrations, Postgres and Redis on Railway. Stage/UAT/prod split and India hosting are decided when the app is complete (docs/ops/staging.md) | 30 Nov 2026 | Product Owner |
 | D-15 | English is the default language everywhere: staff web (seeded tenants `default_lang: en`) and the pensioner app (PP-12-7). Marathi stays available via a language switch to show multilingual support | 30 Nov 2026 | Product Owner |
 | D-16 | Scope is Maharashtra only. One baseline (`maharashtra-mcs-1982`); configurability means across Maharashtra local bodies (corporations, councils, nagar panchayats, zilla parishads), never other states | 30 Nov 2026 | Product Owner |
+| D-17 | Build on best-answer defaults instead of waiting for tenant answers. Values go in as CANDIDATE (never active without the tenant's Accounts sign-off). Answers and sources: https://claude.ai/artifact/6QGGXtwVQD9Yw8hvgE2SPJ | 30 Nov 2026 | Product Owner |
 
 ## B. Open questions — to confirm with each corporation (TMC first)
 | ID | Question | Area | Owner | Blocks |
@@ -61,7 +62,21 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-34 | How is regularised temporary or daily-wage service counted for qualifying service? | Rules | TMC GAD | QS |
 | Q-35 | For the 7th pay commission revision of existing pensioners, was a multiplier or a concordance table used, and is the working sheet available? | Rules | TMC Accounts | bulk revision |
 
-## C. Risks
+## C. Proposed answers loaded as CANDIDATE (D-17, baseline 0.3.0)
+| Q | Proposed answer now in `seed/rules` | Basis |
+|---|---|---|
+| Q-03 | `pensionable_pay_basis = MAX_OF_BOTH` | 2019 GR para 5.1 |
+| Q-04 | `gratuity_ceiling = 14,00,000` (₹20 lakh revision pending its GR); `gratuity_emoluments_basis = BASIC` | 2019 GR para 6; workbook |
+| Q-05 | Commutation factors from 2019 GR Annexure I (retirements from 1 Jan 2019); ages 52 and 76 flagged as possible misprints | 2019 GR para 8 |
+| Q-07 | Death in service: enhanced FP for 10 years, no age limit (`fp_enhanced_years_death_in_service`); death after retirement unchanged (7 years / 65); `minimum_family_pension = 7,500`; default `family_eligibility_rules` | 2019 GR para 7.1, 7.2 |
+| Q-09 | `part_month_rule = PRO_RATA_CALENDAR_DAYS` | Practice |
+| Q-22 | `birthday_on_first_rule = PREVIOUS_MONTH_END` | Service rules |
+| Q-25 | `commutation_reduction_start_rule = FROM_MONTH_AFTER_PAYMENT` | ZP row RL-05 |
+| Others | `qs_fraction_rule`, `service_gratuity_rule` given low-confidence defaults; Q-06, Q-08, Q-10 unchanged | — |
+
+The questions stay open in section B until the tenant confirms.
+
+## C2. Risks
 | Risk | Mitigation |
 |---|---|
 | Statutory rules wrong or unconfirmed | Rules-as-data, maker-checker, golden tests, parallel run before go-live |

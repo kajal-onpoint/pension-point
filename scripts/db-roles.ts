@@ -36,10 +36,9 @@ try {
     const o = client.escapeIdentifier(owner);
     await client.query(`GRANT CONNECT ON DATABASE ${client.escapeIdentifier(db)} TO app_user`);
     await client.query("GRANT USAGE ON SCHEMA public TO app_user");
-    await client.query(
-      "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user",
-    );
-    await client.query("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user");
+    // No blanket "GRANT ... ON ALL TABLES": migrations own per-table grants, and a blanket grant
+    // re-run on every deploy would undo them (audit tables are append-only, platform tables are
+    // closed to app_user). New tables get the default privileges below; migrations revoke as needed.
     await client.query(
       `ALTER DEFAULT PRIVILEGES FOR ROLE ${o} IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_user`,
     );
@@ -69,6 +68,31 @@ try {
     );
   }
   console.log("ok   app_user is not superuser, has no BYPASSRLS, inherits neither");
+
+  // Grants that must never be present, checked once the tables exist (after migrations).
+  const forbidden: Array<[string, string]> = [
+    ["audit_events", "UPDATE"],
+    ["audit_events", "DELETE"],
+    ["audit_events", "TRUNCATE"],
+    ["platform_audit_events", "SELECT"],
+    ["platform_audit_events", "INSERT"],
+    ["platform_audit_events", "UPDATE"],
+    ["platform_audit_events", "DELETE"],
+    ["tenants", "SELECT"],
+    ["tenants", "UPDATE"],
+    ["tenant_domains", "SELECT"],
+  ];
+  const leaks: string[] = [];
+  for (const [table, priv] of forbidden) {
+    const q = await client.query<{ has: boolean | null }>(
+      `SELECT CASE WHEN to_regclass($1) IS NULL THEN NULL
+                   ELSE has_table_privilege('app_user', to_regclass($1), $2) END AS has`,
+      [`public.${table}`, priv],
+    );
+    if (q.rows[0]?.has) leaks.push(`${priv} on ${table}`);
+  }
+  if (leaks.length) throw new Error(`app_user holds forbidden grants: ${leaks.join(", ")}`);
+  console.log("ok   app_user cannot rewrite audit tables or read platform tables");
 } finally {
   await client.end();
 }

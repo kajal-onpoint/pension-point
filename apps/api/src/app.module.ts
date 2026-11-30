@@ -1,6 +1,15 @@
 import { Module } from "@nestjs/common";
+import { AuditModule } from "./audit/audit.module";
+import { DbModule } from "./db/db.module";
 import { HealthController } from "./health.controller";
+import { TenancyModule } from "./tenancy/tenancy.module";
 
-/** Feature modules (tenancy, audit, auth, access, ...) are added story by story; see docs/07 §2. */
-@Module({ controllers: [HealthController] })
+/**
+ * Feature modules are added story by story; see docs/07 §2. TenancyModule stays first so its
+ * global TenantGuard runs before any auth guard.
+ */
+@Module({
+  imports: [DbModule, TenancyModule, AuditModule],
+  controllers: [HealthController],
+})
 export class AppModule {}
