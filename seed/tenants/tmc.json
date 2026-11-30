@@ -1,0 +1,782 @@
+{
+  "tenant": {
+    "code": "TMC",
+    "name_en": "Thane Municipal Corporation",
+    "name_mr": "ठाणे महानगरपालिका",
+    "product_name": "TMC – Pension Point",
+    "type": "MUNICIPAL_CORPORATION",
+    "district": "Thane",
+    "subdomain": "tmc",
+    "default_lang": "mr",
+    "fy_start_month": 4,
+    "baseline": "maharashtra-mcs-1982",
+    "branding": {
+      "primary": "#0A3A5E",
+      "secondary": "#0A6BA8",
+      "accent": "#F5C518",
+      "accent2": "#E8792B",
+      "background": "#F6F4EE",
+      "logo": "assets/tmc-logo.png"
+    }
+  },
+  "profile": {
+    "address_en": "[Official TMC address to be confirmed]",
+    "ddo_code": "[TBC]",
+    "treasury": "[TBC]",
+    "head_of_account": {
+      "note": "To be confirmed with CAFO (Q-11)"
+    },
+    "outward_no_format": "[TBC]"
+  },
+  "departments": [
+    {
+      "code": "GAD",
+      "name_en": "General Administration"
+    },
+    {
+      "code": "ACC",
+      "name_en": "Accounts & Finance"
+    },
+    {
+      "code": "HEALTH",
+      "name_en": "Health"
+    },
+    {
+      "code": "WATER",
+      "name_en": "Water Supply"
+    },
+    {
+      "code": "FIRE",
+      "name_en": "Fire Brigade"
+    },
+    {
+      "code": "ENGG",
+      "name_en": "Engineering"
+    },
+    {
+      "code": "EDU",
+      "name_en": "Education"
+    },
+    {
+      "code": "SWM",
+      "name_en": "Solid Waste Management"
+    },
+    {
+      "code": "AUDIT",
+      "name_en": "Municipal Audit"
+    }
+  ],
+  "offices": {
+    "type": "PRABHAG_SAMITI",
+    "note": "Sample names; confirm with TMC",
+    "items": [
+      "Naupada-Kopri",
+      "Uthalsar",
+      "Wagle Estate",
+      "Lokmanya-Savarkar Nagar",
+      "Vartak Nagar",
+      "Majiwada-Manpada",
+      "Kalwa",
+      "Mumbra",
+      "Diva"
+    ]
+  },
+  "designations": [
+    {
+      "code": "EST_CLERK",
+      "name_en": "Establishment Clerk",
+      "group": "C"
+    },
+    {
+      "code": "WARD_OFFICER",
+      "name_en": "Ward Officer",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "HOD",
+      "name_en": "Head of Department",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "ADDL_COMMISSIONER",
+      "name_en": "Additional Municipal Commissioner",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "DY_COMMISSIONER_GAD",
+      "name_en": "Deputy Commissioner (GAD)",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "MUNICIPAL_AUDIT_OFFICER",
+      "name_en": "Municipal Audit Officer",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "CAFO",
+      "name_en": "Chief Accounts & Finance Officer",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "AO_CASH",
+      "name_en": "Accounts Officer (Cash)",
+      "group": "A",
+      "is_approver": true
+    },
+    {
+      "code": "PENSION_CELL",
+      "name_en": "Pension Disbursing Cell Officer",
+      "group": "B"
+    },
+    {
+      "code": "COMMISSIONER",
+      "name_en": "Municipal Commissioner",
+      "group": "A"
+    }
+  ],
+  "number_series": {
+    "CASE": "TMC/PEN/{FY}/{SEQ:5}",
+    "PPO": "TMC/PPO/{YYYY}/{SEQ:4}",
+    "GPO": "TMC/GPO/{YYYY}/{SEQ:4}",
+    "CPO": "TMC/CPO/{YYYY}/{SEQ:4}",
+    "BILL": "TMC/PB/{FY}/{MM}/{BILLTYPE}{SEQ:2}",
+    "REQUEST": "REQ-{YYYY}-{SEQ:4}"
+  },
+  "users_sample": [
+    {
+      "username": "tmc.clerk.health",
+      "name": "S. Gaikwad (synthetic)",
+      "designation": "EST_CLERK",
+      "scope": {
+        "departments": [
+          "HEALTH"
+        ]
+      },
+      "roles": [
+        "CLERK"
+      ]
+    },
+    {
+      "username": "tmc.hod.health",
+      "name": "A. Deshpande (synthetic)",
+      "designation": "HOD",
+      "scope": {
+        "departments": [
+          "HEALTH"
+        ]
+      },
+      "roles": [
+        "APPROVER"
+      ]
+    },
+    {
+      "username": "tmc.amc",
+      "name": "[Name] (synthetic)",
+      "designation": "ADDL_COMMISSIONER",
+      "scope": "ALL",
+      "roles": [
+        "SANCTIONING_AUTHORITY"
+      ]
+    },
+    {
+      "username": "tmc.audit",
+      "name": "R. Joshi (synthetic)",
+      "designation": "MUNICIPAL_AUDIT_OFFICER",
+      "scope": "ALL",
+      "roles": [
+        "AUDIT"
+      ]
+    },
+    {
+      "username": "tmc.cafo",
+      "name": "M. Kulkarni (synthetic)",
+      "designation": "CAFO",
+      "scope": "ALL",
+      "roles": [
+        "ACCOUNTS",
+        "SANCTIONING_AUTHORITY"
+      ]
+    },
+    {
+      "username": "tmc.aocash",
+      "name": "V. Patil (synthetic)",
+      "designation": "AO_CASH",
+      "scope": "ALL",
+      "roles": [
+        "ACCOUNTS"
+      ]
+    },
+    {
+      "username": "tmc.pension",
+      "name": "P. Shinde (synthetic)",
+      "designation": "PENSION_CELL",
+      "scope": "ALL",
+      "roles": [
+        "DISBURSING"
+      ]
+    },
+    {
+      "username": "tmc.admin",
+      "name": "onPoint Admin",
+      "designation": null,
+      "scope": "ALL",
+      "roles": [
+        "TENANT_ADMIN"
+      ],
+      "note": "Local dev only. In UAT/prod onPoint acts through support sessions (D-10)."
+    }
+  ],
+  "workflows": [
+    {
+      "processType": "PENSION_CASE_NEW",
+      "version": 1,
+      "claimMode": "SHARED",
+      "resubmitTo": "RETURNING_STAGE",
+      "stages": [
+        {
+          "key": "INITIATE",
+          "name": {
+            "en": "Case initiation",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "EST_CLERK"
+            ],
+            "scope": "SAME_DEPARTMENT_AS_CASE"
+          },
+          "actions": [
+            "SUBMIT"
+          ],
+          "isInitiator": true
+        },
+        {
+          "key": "DEPT_VERIFY",
+          "name": {
+            "en": "Department verification",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "WARD_OFFICER",
+              "HOD"
+            ],
+            "scope": "SAME_DEPARTMENT_AS_CASE"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN",
+            "HOLD"
+          ],
+          "returnTargets": [
+            "INITIATE"
+          ],
+          "checklist": [
+            {
+              "key": "service_record_checked_against",
+              "label": {
+                "en": "Service record checked against service book",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "leave_account_verified",
+              "label": {
+                "en": "Leave account verified",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "no_dues_received_from_all",
+              "label": {
+                "en": "No-dues received from all departments",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "nomination_and_family_details",
+              "label": {
+                "en": "Nomination and family details verified",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "bank_details_checked_against",
+              "label": {
+                "en": "Bank details checked against original passbook",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "identity_checked_against_original_id",
+              "label": {
+                "en": "Identity checked against original ID",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "requiredDocuments": [
+            "SERVICE_BOOK",
+            "NO_DUES"
+          ],
+          "slaDays": 7,
+          "escalateTo": {
+            "type": "DESIGNATION",
+            "scope": "ALL",
+            "designations": [
+              "DY_COMMISSIONER_GAD"
+            ]
+          }
+        },
+        {
+          "key": "AMC_SANCTION",
+          "name": {
+            "en": "Administrative sanction",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "ADDL_COMMISSIONER"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN",
+            "REJECT"
+          ],
+          "returnTargets": [
+            "INITIATE",
+            "DEPT_VERIFY"
+          ],
+          "checklist": [
+            {
+              "key": "retirement_type_and_date_are_correct",
+              "label": {
+                "en": "Retirement type and date are correct",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pension_papers_are_complete",
+              "label": {
+                "en": "Pension papers are complete",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "case_is_within_sanctioning_powers",
+              "label": {
+                "en": "Case is within sanctioning powers",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 5,
+          "condition": null,
+          "note": "TMC to confirm whether AMC sanction applies to all cases or is conditional (Q-01)"
+        },
+        {
+          "key": "AUDIT",
+          "name": {
+            "en": "Audit check",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "MUNICIPAL_AUDIT_OFFICER"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "INITIATE"
+          ],
+          "checklist": [
+            {
+              "key": "qualifying_service_matches_service",
+              "label": {
+                "en": "Qualifying service matches service book",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pensionable_pay_matches_pay_records",
+              "label": {
+                "en": "Pensionable pay matches pay records",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pension_and_gratuity_calculation",
+              "label": {
+                "en": "Pension and gratuity calculation checked",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "recoveries_and_dues_adjusted",
+              "label": {
+                "en": "Recoveries and dues adjusted",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 7
+        },
+        {
+          "key": "AUTHORIZE",
+          "name": {
+            "en": "Authorization & PPO",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "CAFO",
+              "AO_CASH"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "INITIATE",
+            "AUDIT"
+          ],
+          "checklist": [
+            {
+              "key": "monthly_pension_amount_authorized",
+              "label": {
+                "en": "Monthly pension amount authorized",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "gratuity_amount_authorized",
+              "label": {
+                "en": "Gratuity amount authorized",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "commutation_authorized_if_opted",
+              "label": {
+                "en": "Commutation authorized (if opted)",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "ppo_details_checked",
+              "label": {
+                "en": "PPO details checked",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 5,
+          "onApprove": [
+            "SNAPSHOT_CALC",
+            "ISSUE_PPO",
+            "ISSUE_GPO",
+            "ISSUE_CPO"
+          ]
+        },
+        {
+          "key": "SETUP",
+          "name": {
+            "en": "Pension account setup",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "PENSION_CELL"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "AUTHORIZE"
+          ],
+          "checklist": [
+            {
+              "key": "pension_account_opened_with_nodal",
+              "label": {
+                "en": "Pension account opened with nodal bank / CPPC",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "first_monthly_credit_scheduled",
+              "label": {
+                "en": "First monthly credit scheduled",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pensioner_informed_by_sms",
+              "label": {
+                "en": "Pensioner informed by SMS",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 5,
+          "onApprove": [
+            "CREATE_PENSIONER",
+            "ADD_TO_ROLL"
+          ]
+        }
+      ]
+    },
+    {
+      "processType": "MONTHLY_BILL",
+      "version": 1,
+      "stages": [
+        {
+          "key": "PREPARE",
+          "name": {
+            "en": "Prepare monthly roll",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "PENSION_CELL"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE"
+          ],
+          "checklist": [
+            {
+              "key": "new_pensioners_from_completed_cases",
+              "label": {
+                "en": "New pensioners from completed cases are included",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "deaths_and_stoppages_are_updated",
+              "label": {
+                "en": "Deaths and stoppages are updated",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "arrears_pending_amounts_and",
+              "label": {
+                "en": "Arrears, pending amounts and recoveries for this month are entered",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "approved_bank_account_changes_are",
+              "label": {
+                "en": "Approved bank account changes are applied",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "onApprove": [
+            "FREEZE_ROLL"
+          ],
+          "dueDay": 15
+        },
+        {
+          "key": "VERIFY",
+          "name": {
+            "en": "Verify changes",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "AO_CASH"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "PREPARE"
+          ],
+          "checklist": [
+            {
+              "key": "every_change_from_last_month",
+              "label": {
+                "en": "Every change from last month reviewed",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "each_change_has_a_valid_reason_or",
+              "label": {
+                "en": "Each change has a valid reason or order",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "arrears_and_recoveries_match",
+              "label": {
+                "en": "Arrears and recoveries match sanction orders",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "totals_agree_with_pensioner_wise",
+              "label": {
+                "en": "Totals agree with pensioner-wise schedule",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "dueDay": 18
+        },
+        {
+          "key": "APPROVE_BILL",
+          "name": {
+            "en": "Approve roll & generate bill",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "CAFO"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "PREPARE"
+          ],
+          "onApprove": [
+            "GENERATE_BILL"
+          ],
+          "dueDay": 20
+        },
+        {
+          "key": "SIGN_SEND",
+          "name": {
+            "en": "Sign & send to treasury",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "CAFO"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE"
+          ],
+          "checklist": [
+            {
+              "key": "bill_totals_and_bank_wise_breakup",
+              "label": {
+                "en": "Bill totals and bank-wise breakup checked",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "head_of_account_and_certificate",
+              "label": {
+                "en": "Head of account and certificate checked",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "onApprove": [
+            "GENERATE_PAYMENT_FILE",
+            "SUBMIT_TREASURY"
+          ],
+          "allowSameActor": true
+        },
+        {
+          "key": "TREASURY",
+          "name": {
+            "en": "Treasury processing",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "SYSTEM"
+          },
+          "actions": [
+            "STATUS_UPDATE"
+          ]
+        },
+        {
+          "key": "RECONCILE",
+          "name": {
+            "en": "Reconcile payments",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "PENSION_CELL"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE"
+          ],
+          "onApprove": [
+            "CLOSE_MONTH"
+          ]
+        }
+      ]
+    }
+  ],
+  "cycle_settings": {
+    "open_day": 1,
+    "cutoff_day": 15,
+    "lump_sum_routing": "MONTHLY_BILL",
+    "treasury_mode": "MANUAL",
+    "bank_file_format": "CSV_GENERIC",
+    "lc_due_month": 11,
+    "lc_grace_months": null,
+    "auto_detach": false
+  },
+  "integrations": {
+    "LC_PROVIDER": {
+      "mode": "MOCK"
+    },
+    "TREASURY": {
+      "mode": "MANUAL"
+    },
+    "SMS": {
+      "mode": "MOCK"
+    }
+  },
+  "rule_overrides": [],
+  "notes": [
+    "All names are synthetic. Designations and chain from the TMC briefing; confirm (Q-01)."
+  ]
+}

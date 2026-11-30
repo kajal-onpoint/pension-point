@@ -1,0 +1,440 @@
+{
+  "baseline": "maharashtra-mcs-1982",
+  "version": "0.2.0",
+  "prepared": "2026-11-30",
+  "warning": "Every value is a candidate until confirmed by each tenant's Accounts & Legal. Statuses: CONFIRMED_OBS = verified by arithmetic on ZP output; CANDIDATE = believed correct, confirm; TO_CONFIRM = unknown, engine must block while null. A TO_CONFIRM parameter always has value null. Operational settings (LC cycle, lump-sum routing) live in tenant cycle_settings, not here.",
+  "default_revision": {
+    "gr_ref": "BASELINE-0.1 (to be replaced by actual GR references)",
+    "effective_from": "1982-01-01",
+    "effective_to": null
+  },
+  "parameters": [
+    {
+      "key": "superannuation_age_years",
+      "value": {
+        "default": 58,
+        "by_group": {
+          "D": 60
+        }
+      },
+      "status": "CANDIDATE",
+      "unit": "years",
+      "note": "By designation group"
+    },
+    {
+      "key": "superannuation_date_rule",
+      "value": "END_OF_MONTH",
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "birthday_on_first_rule",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "If DOB is 1st of month. Candidate value PREVIOUS_MONTH_END (Q-22)."
+    },
+    {
+      "key": "service_end_inclusive",
+      "value": true,
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "qs_fraction_rule",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "How a fractional half-year counts for half-year units"
+    },
+    {
+      "key": "pensionable_pay_basis",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "LAST_PAY | AVG_10 | MAX_OF_BOTH. Sources disagree: research workbook uses MAX_OF_BOTH, briefing says AVG_10 (Q-03)."
+    },
+    {
+      "key": "avg_pay_months",
+      "value": 10,
+      "status": "CANDIDATE",
+      "unit": "months"
+    },
+    {
+      "key": "pension_rate",
+      "value": 0.5,
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "full_pension_service_years",
+      "value": 20,
+      "status": "CANDIDATE",
+      "unit": "years"
+    },
+    {
+      "key": "minimum_qualifying_service_years",
+      "value": 10,
+      "status": "CANDIDATE",
+      "unit": "years"
+    },
+    {
+      "key": "minimum_pension",
+      "value": 7500,
+      "status": "CONFIRMED_OBS",
+      "unit": "INR/month",
+      "note": "Many ZP bill rows sit exactly at 7,500; confirm GR"
+    },
+    {
+      "key": "compassionate_max_fraction",
+      "value": 0.6667,
+      "status": "CANDIDATE",
+      "note": "Of invalid pension (Rule 101)"
+    },
+    {
+      "key": "fp_enhanced_rate",
+      "value": 0.5,
+      "status": "CANDIDATE",
+      "note": "Of last pay; seen in ZP PPO"
+    },
+    {
+      "key": "fp_ordinary_rate",
+      "value": 0.3,
+      "status": "CONFIRMED_OBS",
+      "note": "ZP summary shows 30%"
+    },
+    {
+      "key": "fp_enhanced_years",
+      "value": 7,
+      "status": "CONFIRMED_OBS",
+      "unit": "years",
+      "note": "ZP PPO wording"
+    },
+    {
+      "key": "fp_enhanced_until_age",
+      "value": 65,
+      "status": "CONFIRMED_OBS",
+      "unit": "years",
+      "note": "ZP PPO wording"
+    },
+    {
+      "key": "fp_enhanced_cap_to_service_pension",
+      "value": true,
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "minimum_family_pension",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "unit": "INR/month"
+    },
+    {
+      "key": "family_eligibility_rules",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "Order and conditions of eligible members"
+    },
+    {
+      "key": "gratuity_rate_per_half_year",
+      "value": 0.25,
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "gratuity_max_half_years",
+      "value": 66,
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "gratuity_multiplier_cap",
+      "value": 16.5,
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "gratuity_ceiling",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "unit": "INR",
+      "note": "Monetary ceiling; engine blocks while null"
+    },
+    {
+      "key": "gratuity_emoluments_basis",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "BASIC | BASIC_PLUS_DA. Research workbook uses BASIC (Q-04)."
+    },
+    {
+      "key": "service_gratuity_rule",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "Gratuity when QS < minimum (gratuity-only cases)"
+    },
+    {
+      "key": "commutation_max_pct",
+      "value": 0.4,
+      "status": "CONFIRMED_OBS",
+      "note": "ZP shows 40%"
+    },
+    {
+      "key": "commutation_months_multiplier",
+      "value": 12,
+      "status": "CONFIRMED_OBS"
+    },
+    {
+      "key": "commutation_age_basis",
+      "value": "AGE_NEXT_BIRTHDAY",
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "commutation_restoration_years",
+      "value": 15,
+      "status": "CANDIDATE",
+      "unit": "years"
+    },
+    {
+      "key": "commutation_reduction_start_rule",
+      "value": "EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE",
+      "status": "CANDIDATE",
+      "note": "ZP CPO wording. Alternative FROM_MONTH_AFTER_PAYMENT matches ZP bill row ZP-E / golden RL-05 (Q-25)."
+    },
+    {
+      "key": "rounding_rule",
+      "value": "HALF_UP_RUPEE_PER_COMPONENT",
+      "status": "CONFIRMED_OBS"
+    },
+    {
+      "key": "part_month_rule",
+      "value": null,
+      "status": "TO_CONFIRM",
+      "note": "PRO_RATA_CALENDAR_DAYS expected; confirm"
+    },
+    {
+      "key": "additional_pension_effective_rule",
+      "value": "FROM_FIRST_OF_MONTH_OF_BIRTHDAY",
+      "status": "CANDIDATE"
+    },
+    {
+      "key": "dr_base",
+      "value": "FULL_BASIC_PLUS_ADDITIONAL",
+      "status": "CONFIRMED_OBS",
+      "note": "DR on uncommuted basic + additional pension"
+    },
+    {
+      "key": "max_recovery_pct_of_pension",
+      "value": null,
+      "status": "TO_CONFIRM"
+    }
+  ],
+  "rate_tables": {
+    "ADDITIONAL_PENSION_SLABS": {
+      "rows": [
+        {
+          "from_age": 80,
+          "to_age": 85,
+          "pct": 0.2,
+          "status": "CONFIRMED_OBS"
+        },
+        {
+          "from_age": 85,
+          "to_age": 90,
+          "pct": 0.3,
+          "status": "CANDIDATE"
+        },
+        {
+          "from_age": 90,
+          "to_age": 95,
+          "pct": 0.4,
+          "status": "CANDIDATE"
+        },
+        {
+          "from_age": 95,
+          "to_age": 100,
+          "pct": 0.5,
+          "status": "CANDIDATE"
+        },
+        {
+          "from_age": 100,
+          "to_age": null,
+          "pct": 1.0,
+          "status": "CANDIDATE"
+        }
+      ]
+    },
+    "COMMUTATION_FACTOR": {
+      "status": "TO_CONFIRM",
+      "rows": [],
+      "note": "Load the factor table from the applicable GR. Engine blocks if age missing. Do NOT use the 9.073 test fixture in production."
+    },
+    "DEATH_GRATUITY_SLABS": {
+      "status": "CANDIDATE",
+      "rows": [
+        {
+          "qs_from_years": 0,
+          "qs_to_years": 1,
+          "multiple_of_emoluments": 2
+        },
+        {
+          "qs_from_years": 1,
+          "qs_to_years": 5,
+          "multiple_of_emoluments": 6
+        },
+        {
+          "qs_from_years": 5,
+          "qs_to_years": 20,
+          "multiple_of_emoluments": 12
+        },
+        {
+          "qs_from_years": 20,
+          "qs_to_years": null,
+          "per_half_year": 0.5,
+          "max_multiple": 33
+        }
+      ]
+    },
+    "BREAK_TYPES": {
+      "status": "TO_CONFIRM",
+      "rows": [
+        {
+          "code": "EOL_NO_MC",
+          "label_en": "Extraordinary leave (not on medical certificate)",
+          "qualifying": false
+        },
+        {
+          "code": "SUSPENSION_NON_DUTY",
+          "label_en": "Suspension treated as non-duty",
+          "qualifying": false
+        },
+        {
+          "code": "UNAUTH_ABSENCE",
+          "label_en": "Unauthorised absence",
+          "qualifying": false
+        },
+        {
+          "code": "EOL_MC",
+          "label_en": "Extraordinary leave on medical certificate",
+          "qualifying": true
+        },
+        {
+          "code": "OTHER",
+          "label_en": "Other (specify)",
+          "qualifying": false
+        }
+      ]
+    }
+  },
+  "categories": [
+    {
+      "code": "SUPERANNUATION",
+      "label_en": "Superannuation pension",
+      "label_mr": "सेवानिवृत्ती वेतन",
+      "rule_ref": "R63"
+    },
+    {
+      "code": "RETIRING",
+      "label_en": "Retiring / voluntary pension",
+      "label_mr": "स्वेच्छा सेवानिवृत्ती वेतन",
+      "rule_ref": "R64-66"
+    },
+    {
+      "code": "INVALID",
+      "label_en": "Invalid pension",
+      "label_mr": "रुग्णता निवृत्तीवेतन",
+      "rule_ref": "R68-80"
+    },
+    {
+      "code": "COMPENSATION",
+      "label_en": "Compensation pension",
+      "label_mr": "नुकसान भरपाई निवृत्तीवेतन",
+      "rule_ref": "R81-84"
+    },
+    {
+      "code": "COMPULSORY",
+      "label_en": "Compulsory retirement pension",
+      "label_mr": "सक्तीची सेवानिवृत्ती वेतन",
+      "rule_ref": "TO_CONFIRM"
+    },
+    {
+      "code": "COMPASSIONATE",
+      "label_en": "Compassionate allowance",
+      "label_mr": "अनुकंपा भत्ता",
+      "rule_ref": "R100-103"
+    },
+    {
+      "code": "FAMILY",
+      "label_en": "Family pension",
+      "label_mr": "कुटुंब निवृत्तीवेतन",
+      "rule_ref": "R116"
+    },
+    {
+      "code": "PROVISIONAL",
+      "label_en": "Provisional pension",
+      "label_mr": "तात्पुरते निवृत्तीवेतन",
+      "rule_ref": "TO_CONFIRM"
+    }
+  ],
+  "document_types": [
+    {
+      "code": "SERVICE_BOOK",
+      "label_en": "Service book (verified copy)"
+    },
+    {
+      "code": "PENSION_FORM",
+      "label_en": "Pension application form / pension papers"
+    },
+    {
+      "code": "LPC",
+      "label_en": "Last pay certificate"
+    },
+    {
+      "code": "NO_DUES",
+      "label_en": "No-dues certificates"
+    },
+    {
+      "code": "ACCOMMODATION_NOC",
+      "label_en": "Government accommodation NOC"
+    },
+    {
+      "code": "NOMINATION",
+      "label_en": "Nomination & family details"
+    },
+    {
+      "code": "ID_PROOF",
+      "label_en": "Identity proof"
+    },
+    {
+      "code": "BANK_PASSBOOK",
+      "label_en": "Bank passbook / cancelled cheque"
+    },
+    {
+      "code": "PHOTO",
+      "label_en": "Photograph (JPEG)"
+    },
+    {
+      "code": "SIGNATURE",
+      "label_en": "Signature (JPEG)"
+    },
+    {
+      "code": "MEDICAL_BOARD",
+      "label_en": "Medical board certificate",
+      "restricted": true
+    },
+    {
+      "code": "DEATH_CERT",
+      "label_en": "Death certificate"
+    },
+    {
+      "code": "LEGAL_HEIR",
+      "label_en": "Legal heir / succession proof"
+    },
+    {
+      "code": "VRS_ACCEPTANCE",
+      "label_en": "VRS notice & acceptance order"
+    }
+  ],
+  "dr_rate_revisions": {
+    "rule_key": "dr_rate",
+    "status": "CONFIRMED_OBS",
+    "note": "One revision per GR; each revision holds one rate and its effective period. Add the full DR history for arrears.",
+    "revisions": [
+      {
+        "value": 0.6,
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "gr_ref": "[GR no. to confirm]"
+      }
+    ]
+  }
+}
