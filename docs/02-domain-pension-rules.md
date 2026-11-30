@@ -30,7 +30,7 @@
 
 ### 3.1 Dates
 - `superannuation_age_years` **[CANDIDATE]**: 58 for most posts, 60 for Group D / Class IV (by designation group). Configurable by designation group.
-- Date of superannuation = **last day of the month** in which the employee reaches the age (rule `superannuation_date_rule = END_OF_MONTH`) **[CANDIDATE]**. If the birthday is the 1st, it is the last day of the previous month **[TO CONFIRM]**.
+- Date of superannuation = **last day of the month** in which the employee reaches the age (rule `superannuation_date_rule = END_OF_MONTH`) **[CANDIDATE]**. If the birthday is the 1st, it is the last day of the previous month (`birthday_on_first_rule = PREVIOUS_MONTH_END`) **[CANDIDATE]**.
 - Pension commencement = the day after retirement, or the day after death (family pension).
 
 ### 3.2 Qualifying service (QS)
@@ -41,11 +41,11 @@ added_service       = any weightage/added years allowed by rule (rare; default 0
 qualifying_service  = gross − non_qualifying + added
 ```
 - The break types and whether each is qualifying are configuration (`break_types[]`).
-- `half_year_units` = completed six-month periods of QS **[CANDIDATE]**. Rounding of a fractional period (e.g. ≥3 months counts as a half-year) is `qs_fraction_rule` **[TO CONFIRM]**.
+- `half_year_units` = completed six-month periods of QS **[CANDIDATE]**. Rounding of a fractional period is `qs_fraction_rule = THREE_MONTHS_OR_MORE_AS_HALF_YEAR` **[CANDIDATE, low confidence]**.
 - Store QS as years, months and days, plus the derived half-year units.
 
 ### 3.3 Pensionable pay
-- `pensionable_pay_basis` **[TO CONFIRM, Q-03]**: the research workbook uses `MAX(last_basic_pay, average_basic_last_10_months)`; the briefing says "average of the last 10 months (Rule 60)". Sources disagree, so the baseline value is null and the engine blocks until the tenant chooses `LAST_PAY | AVG_10 | MAX_OF_BOTH`.
+- `pensionable_pay_basis` = `MAX_OF_BOTH` **[CANDIDATE, Q-03]**: 50% of last basic pay or of the 10-month average, whichever is more beneficial (GR PEN-2019/C.R.58/SER-4 of 1 Mar 2019, para 5.1). Confirm that the tenant adopted the GR.
 - The ZP form includes a 10-month average calculator (pay in pay band + grade pay per month, averaged). We provide the same calculator: month rows, auto-sum and average, with source evidence.
 - 7th Pay Commission: "basic pay" = pay in the pay matrix level. Grade pay is only for pre-7th PC cases.
 
@@ -64,12 +64,15 @@ basic_pension  = MAX(basic_pension, minimum_pension)                            
 enhanced_fp  = last_pay × fp_enhanced_rate                 // 0.50 [CANDIDATE] (rate seen in ZP PPO text; not verified by arithmetic)
 ordinary_fp  = last_pay × fp_ordinary_rate                 // 0.30 [CONFIRMED-OBS] (ZP summary shows 30%)
 enhanced_fp  = MIN(enhanced_fp, service_pension_that_would_be_admissible)  // cap [CANDIDATE]
+// death in service (on or after 1 Jan 2016):
+enhanced_end = death_date + fp_enhanced_years_death_in_service      // 10 years, no age limit [CANDIDATE: 2019 GR para 7.1]
+// death after retirement:
 enhanced_end = EARLIER( death_date + fp_enhanced_years, date pensioner would have turned fp_enhanced_until_age )
-               // fp_enhanced_years = 7, fp_enhanced_until_age = 65 [CONFIRMED-OBS in ZP PPO wording]
+               // fp_enhanced_years = 7, fp_enhanced_until_age = 65 [CONFIRMED-OBS in ZP PPO wording; unchanged by 2019 GR para 7.2]
 ```
 - After `enhanced_end`, the ordinary rate applies for life of the eligible member, or until remarriage or other ineligibility (per family member rules).
-- Minimum family pension floor `minimum_family_pension` **[TO CONFIRM]**.
-- Eligibility order and conditions (spouse, then minor children, disabled children, dependent parents, unmarried/divorced/widowed daughters, etc.) are configured as `family_eligibility_rules` **[TO CONFIRM with the tenant]**. Store each member's eligibility start/end and the reason.
+- Minimum family pension floor `minimum_family_pension` = 7,500 **[CANDIDATE]** (assumed equal to the minimum pension).
+- Eligibility order and conditions (spouse, then minor children, disabled children, dependent parents, unmarried/divorced/widowed daughters, etc.) are configured as `family_eligibility_rules` **[CANDIDATE: spouse, son, daughter, disabled child, dependent parent; confirm daughter and remarriage rules with the tenant]**. Store each member's eligibility start/end and the reason.
 - Death of a pensioner → a family pension conversion case, pre-filled from the PPO (the PPO already names the family pensioner and both amounts, as in the ZP PPO).
 
 ## 6. Gratuity (DCRG)
@@ -79,9 +82,9 @@ retirement_gratuity = MIN( pensionable_pay × gratuity_rate_per_half_year × MIN
                            pensionable_pay × gratuity_multiplier_cap,
                            gratuity_ceiling )
 // gratuity_rate_per_half_year = 0.25, gratuity_max_half_years = 66, gratuity_multiplier_cap = 16.5 [CANDIDATE]
-// gratuity_ceiling = [TO CONFIRM]  → engine blocks with "ceiling not configured" if null
+// gratuity_ceiling = 14,00,000 [CANDIDATE: 2019 GR para 6, from 1 Jan 2016; ₹20 lakh approved Oct 2024, add a revision when its GR is known]
 ```
-- "Emoluments" for gratuity may include DA in some rules (`gratuity_emoluments_basis = BASIC | BASIC_PLUS_DA`) **[TO CONFIRM, Q-04]**; null in the baseline. The research workbook uses basic only.
+- "Emoluments" for gratuity may include DA in some rules (`gratuity_emoluments_basis = BASIC | BASIC_PLUS_DA`) **[CANDIDATE, Q-04]**: baseline value `BASIC`, as in the research workbook; low confidence.
 - **Golden case GC-02:** pay ₹50,000, 48 half-years → ₹6,00,000 (below the 16.5× cap of ₹8,25,000).
 
 ### 6.2 Death gratuity (death in service)
@@ -100,13 +103,13 @@ Stored as `death_gratuity_slabs[]`. Subject to `gratuity_ceiling`.
 ## 7. Commutation (CVP)
 ```
 commuted_portion = ROUND( basic_pension × MIN(requested_pct, commutation_max_pct) )     // commutation_max_pct = 0.40 [CONFIRMED-OBS] (ZP shows "40%")
-factor           = commutation_table[age_next_birthday]                                 // [TO CONFIRM: table values per GR]
+factor           = commutation_table[age_next_birthday]                                 // [CANDIDATE: 2019 GR Annexure I, retirements from 1 Jan 2019; ages 52 and 76 look misprinted]
 lump_sum         = ROUND( commuted_portion × 12 × factor )
 residual_pension = basic_pension − commuted_portion
 restoration_date = commutation_payment_date + commutation_restoration_years             // 15 years [CANDIDATE]
 ```
 - Age is taken **on the next birthday** after the date of retirement or of commutation, per the rule `commutation_age_basis` **[CANDIDATE]**.
-- **The ZP CPO wording** says the reduced pension applies from the earlier of (3 months from the order date) or (the date the lump sum is paid). Stored as `commutation_reduction_start_rule` **[CANDIDATE, Q-25]**. ZP bill row ZP-E (golden RL-05) pays the lump sum with no CVP deduction in that month, which suggests the reduction starts the month *after* payment in practice. Allowed values: `EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE` | `FROM_MONTH_AFTER_PAYMENT`.
+- **The ZP CPO wording** says the reduced pension applies from the earlier of (3 months from the order date) or (the date the lump sum is paid). Stored as `commutation_reduction_start_rule` **[CANDIDATE, Q-25]**. ZP bill row ZP-E (golden RL-05) pays the lump sum with no CVP deduction in that month, which suggests the reduction starts the month *after* payment in practice. Allowed values: `EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE` | `FROM_MONTH_AFTER_PAYMENT`. Baseline value is now `FROM_MONTH_AFTER_PAYMENT` (matches observed practice; the 2019 GR is silent).
 - Multiple commutations / CVP portions exist in practice: the ZP bill has **CVP1, CVP2, CVP3** columns (e.g. a second commutation after a revision). Model `commutations[]` per pensioner, each with portion, lump sum, payment date and restoration date.
 - **Golden case GC-03:** basic ₹25,000, 40%, factor 9.073 (test fixture only) → portion ₹10,000; lump sum ₹10,88,760; residual ₹15,000.
 - If no factor is configured for the age, the engine **blocks** (TC-07).
@@ -152,7 +155,7 @@ Evidence (anonymised ZP rows):
 - Each component is rounded separately, then summed (observed). Configurable.
 
 ### 8.4 Part-month payments
-- First month (commencement mid-month) and last month (death mid-month): `part_month_rule` = pro-rata by calendar days **[TO CONFIRM]**. Arrears for months between commencement and the first roll are paid as `pension_arrears` (observed: new pensioners in the ZP change statement show "Pension Arrear" plus "Gratuity" in the first bill).
+- First month (commencement mid-month) and last month (death mid-month): `part_month_rule` = `PRO_RATA_CALENDAR_DAYS` **[CANDIDATE]**. Arrears for months between commencement and the first roll are paid as `pension_arrears` (observed: new pensioners in the ZP change statement show "Pension Arrear" plus "Gratuity" in the first bill).
 
 ### 8.5 Lump sums through the monthly bill
 - ZP pays **gratuity** and the **commutation lump sum** through the monthly pension bill in the pensioner's first month (columns "Gratuity" and "Commu. Paid"). The tenant chooses `cycle_settings.lump_sum_routing = MONTHLY_BILL | SEPARATE_BILL`.
