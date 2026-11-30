@@ -1,13 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test.beforeEach(async ({ context, baseURL }) => {
-  await context.addCookies([
-    { name: "pp_locale", value: "en", url: baseURL ?? "http://localhost:3000" },
-  ]);
-});
-
-test("staff shell shows tenant branding and the DRAFT badge", async ({ page }) => {
+test("staff shell opens in English with tenant branding and the DRAFT badge", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("header")).toContainText("TMC – Pension Point");
   await expect(page.getByRole("status").first()).toHaveText("DRAFT / SAMPLE");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
