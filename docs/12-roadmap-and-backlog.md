@@ -6,8 +6,8 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | # | Story | Slice | Status |
 |---|---|---|---|
 | 0.1 | — | Monorepo scaffold (pnpm, turbo, TS strict, ESLint, Prettier, Vitest, Playwright), docker compose (Postgres, Redis, MinIO, Mailpit), CI | ☑ |
-| 0.2 | PP-0-1 | `tenancy` module, subdomain resolution, `TenantTx` interceptor, RLS migration helper, **RLS isolation test** | ☐ |
-| 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☐ |
+| 0.2 | PP-0-1 | `tenancy` module, subdomain resolution, `TenantTx` interceptor, RLS migration helper, **RLS isolation test** | ☑ |
+| 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☑ (viewer UI with 0.5 permissions) |
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
 | 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-005); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |

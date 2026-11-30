@@ -123,10 +123,16 @@ CREATE POLICY tenant_isolation ON cases
 ```
 A migration-time test asserts that every table with a `tenant_id` column has RLS enabled and forced.
 
+Helpers from `db/migrations/0001_tenancy.sql` that every later migration uses:
+- `SELECT pp_enable_tenant_rls('my_table');` enables and forces RLS and creates the `tenant_isolation` policy above (via `pp_current_tenant()`).
+- `pp_uuid_v7()` as the `id` default; `pp_touch_updated()` as a BEFORE UPDATE trigger for `updated_at`.
+- Default privileges grant `app_user` SELECT/INSERT/UPDATE/DELETE on new tables. A migration that creates a platform table must `REVOKE ALL ... FROM app_user`, and expose runtime access through an audited SECURITY DEFINER function (like `resolve_tenant`, `pp_platform_audit_write`).
+- The owner role is also subject to FORCE RLS: seed scripts set `app.tenant_id` before writing tenant rows.
+
 ## 10. Key constraints
 - `ppos`: `UNIQUE (tenant_id, ppo_no)`. `pensioners`: `UNIQUE (tenant_id, ppo_id, beneficiary_seq)` and `UNIQUE (tenant_id, ppo_id) WHERE status IN ('ACTIVE','DETACHED','SUSPENDED')` (one live beneficiary per PPO).
 - `UNIQUE (tenant_id, case_no)`, `UNIQUE (tenant_id, bill_no)`.
 - `UNIQUE (roll_month_id) WHERE bill_type='REGULAR'` (one regular bill per month; any number of supplementary bills, each with `main_bill_id`).
 - `UNIQUE (roll_month_id, pensioner_id)`.
 - Exclusion constraint: no overlapping `effective_from/effective_to` per `(tenant_id, rule_key, coalesce(category,'*'))` among ACTIVE revisions.
-- `audit_events`, `platform_audit_events`: REVOKE UPDATE, DELETE.
+- `audit_events`, `platform_audit_events`: REVOKE UPDATE, DELETE, TRUNCATE, plus BEFORE UPDATE/DELETE/TRUNCATE triggers that raise, so even the owner cannot rewrite history. `app_user` may INSERT and SELECT `audit_events` only; it reaches `platform_audit_events` only through `pp_platform_audit_write(...)`.
