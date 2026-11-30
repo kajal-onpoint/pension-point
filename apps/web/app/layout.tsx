@@ -1,12 +1,38 @@
-import type { ReactNode } from "react";
+import "@fontsource-variable/noto-sans";
+import "@fontsource-variable/noto-sans-devanagari";
+import "./globals.css";
 
-export const metadata = { title: "Pension Point" };
+import { brandingToCssVars } from "@pp/ui";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
+import type { CSSProperties, ReactNode } from "react";
+import { Providers } from "../components/providers";
+import { resolveTenant } from "../lib/tenant";
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const tenant = resolveTenant((await headers()).get("host"));
+  const locale = await getLocale();
+  return {
+    title: locale === "mr" ? tenant.productNameMr : tenant.productNameEn,
+    icons: { icon: tenant.logoSrc },
+  };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const tenant = resolveTenant((await headers()).get("host"));
+  const locale = await getLocale();
   return (
-    <html lang="en">
-      <body style={{ fontFamily: "system-ui, sans-serif", fontSize: 16, margin: 0 }}>
-        {children}
+    <html
+      lang={locale}
+      data-tenant={tenant.code}
+      style={brandingToCssVars(tenant.branding) as CSSProperties}
+    >
+      <body>
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

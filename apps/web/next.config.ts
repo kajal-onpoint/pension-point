@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 /**
  * API_ORIGIN (server-only) points at the NestJS API, e.g. https://api.staging.example.
@@ -15,4 +18,4 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+export default withNextIntl(config);

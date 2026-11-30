@@ -1,0 +1,136 @@
+/*
+ * Pension Point design tokens (Tailwind CSS v4).
+ * The consuming app does:  @import "tailwindcss"; @import "@pp/ui/styles.css";
+ * and adds an @source for packages/ui/src so component classes are generated.
+ *
+ * Layers:
+ *   1. Brand tokens (--brand-*) come from the tenant at request time (brandingToCssVars).
+ *      The values below are only the neutral fallback.
+ *   2. Fixed neutrals and status colours. Status meaning never changes per tenant
+ *      (docs/11 §5), so these are NOT brandable.
+ *   3. @theme inline maps both onto Tailwind utilities: bg-brand, text-on-brand,
+ *      bg-surface, text-ink, border-line, text-status-ok, …
+ */
+
+:root {
+  --brand-primary: #1f3a4d;
+  --brand-on-primary: #ffffff;
+  --brand-secondary: #235e86;
+  --brand-on-secondary: #ffffff;
+  --brand-accent: #e2b53b;
+  --brand-on-accent: #16191d;
+  --brand-accent2: #b65f1f;
+  --brand-on-accent2: #ffffff;
+  --brand-bg: #f5f5f2;
+
+  --pp-surface: #ffffff;
+  --pp-surface-sunken: color-mix(in oklab, var(--brand-bg) 60%, #e9e7e1);
+  --pp-ink: #16191d;
+  --pp-ink-muted: #545b64;
+  --pp-line: #dedad0;
+  --pp-line-strong: #b9b4a8;
+
+  --pp-ok: #1b7340;
+  --pp-info: #0b5a8e;
+  --pp-warn: #8a5300;
+  --pp-bad: #b42318;
+  --pp-neutral: #545b64;
+  --pp-imported: #7a5d00;
+
+  --pp-radius: 0.625rem;
+  --pp-ease: cubic-bezier(0.2, 0, 0, 1);
+  --pp-duration-fast: 120ms;
+  --pp-duration: 200ms;
+  --pp-duration-slow: 280ms;
+}
+
+@theme inline {
+  --font-sans:
+    "Noto Sans Variable", "Noto Sans Devanagari Variable", "Noto Sans", "Noto Sans Devanagari",
+    system-ui, sans-serif;
+
+  --color-brand: var(--brand-primary);
+  --color-on-brand: var(--brand-on-primary);
+  --color-brand-2: var(--brand-secondary);
+  --color-on-brand-2: var(--brand-on-secondary);
+  --color-accent: var(--brand-accent);
+  --color-on-accent: var(--brand-on-accent);
+  --color-accent-2: var(--brand-accent2);
+  --color-on-accent-2: var(--brand-on-accent2);
+  --color-canvas: var(--brand-bg);
+
+  --color-surface: var(--pp-surface);
+  --color-sunken: var(--pp-surface-sunken);
+  --color-ink: var(--pp-ink);
+  --color-ink-muted: var(--pp-ink-muted);
+  --color-line: var(--pp-line);
+  --color-line-strong: var(--pp-line-strong);
+
+  --color-status-ok: var(--pp-ok);
+  --color-status-info: var(--pp-info);
+  --color-status-warn: var(--pp-warn);
+  --color-status-bad: var(--pp-bad);
+  --color-status-neutral: var(--pp-neutral);
+  --color-status-imported: var(--pp-imported);
+
+  --radius-sm: calc(var(--pp-radius) - 4px);
+  --radius-md: calc(var(--pp-radius) - 2px);
+  --radius-lg: var(--pp-radius);
+  --radius-xl: calc(var(--pp-radius) + 4px);
+
+  --ease-pp: var(--pp-ease);
+
+  /* 16px minimum body text (CLAUDE.md §7); 14px is the floor for table meta and labels. */
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+}
+
+@layer base {
+  html {
+    background: var(--brand-bg);
+    color: var(--pp-ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Devanagari needs extra line height for matras and conjuncts. */
+  :lang(mr) {
+    line-height: 1.65;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 3px solid var(--brand-secondary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand-accent) 45%, transparent);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Orders and bills print without chrome. */
+@media print {
+  [data-pp-chrome] {
+    display: none !important;
+  }
+}
