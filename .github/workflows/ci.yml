@@ -35,11 +35,10 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      # Same order as the Railway db-migrate service: role, migrations, then the RLS/grant guard.
-      - run: pnpm db:roles && pnpm db:migrate && pnpm db:roles --check
+      # Same order as the Railway db-migrate service: role, migrations, seed, then the RLS/grant guard.
+      - run: pnpm db:roles && pnpm db:migrate && pnpm db:seed && pnpm db:roles --check
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm db:seed
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e --trace off
         env:

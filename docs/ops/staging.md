@@ -9,7 +9,7 @@ One hosted environment for the whole build phase (Product Owner, 30 Nov 2026): n
 | Web (`apps/web`) | Vercel project `pension-point-web`, functions in `iad1` (next to the API) | `apps/web/vercel.json` |
 | API (`apps/api`) | Railway service `@pp/api`, public domain `ppapi-production-4891bdad.up.railway.app` | Railpack. Build `pnpm turbo run build --filter=@pp/api`, start `pnpm --filter @pp/api start`, health check `/api/v1/health`, `PORT=8080` |
 | Worker (`apps/worker`) | Railway service `@pp/worker`, private only | Railpack. Build `pnpm turbo run build --filter=@pp/worker`, start `pnpm --filter @pp/worker start` |
-| Migrations | Railway service `db-migrate`, private, runs once per deploy then exits | Start `pnpm db:roles && pnpm db:migrate && pnpm db:roles --check`, restart policy Never, redeploys when `/db/**` or `/scripts/db-*.ts` change |
+| Migrations | Railway service `db-migrate`, private, runs once per deploy then exits | Start `pnpm db:roles && pnpm db:migrate && pnpm db:seed && pnpm db:roles --check`, restart policy Never, redeploys when `/db/**`, `/seed/**`, `/scripts/db-*.ts` or `/packages/shared/src/**` change. The seed only creates missing rows, so re-running it on every deploy is safe |
 | Postgres 16 | Railway `Postgres` (no public TCP proxy) | Railway template |
 | Redis | Railway `Redis`, private | Railway template |
 | Object storage | Not yet. Add a Railway Bucket when the first upload feature lands | |
