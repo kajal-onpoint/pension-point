@@ -122,7 +122,9 @@
       "unit": "years",
       "note": "Enhanced family pension for 10 years from the date of death, no age limit, for death in service on or after 1 Jan 2016: GR PEN-2019/C.R.58/SER-4 dated 1 Mar 2019 para 7.1 (amends Rule 116(4)(a)(i)). Earlier deaths: fp_enhanced_years and fp_enhanced_until_age.",
       "gr_ref": "PEN-2019/C.R.58/SER-4",
-      "gr_date": "2019-03-01"
+      "gr_date": "2019-03-01",
+      "effective_from": "2016-01-01",
+      "effective_to": null
     },
     {
       "key": "fp_enhanced_until_age",
