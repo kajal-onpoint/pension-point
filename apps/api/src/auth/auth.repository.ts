@@ -1,0 +1,302 @@
+/**
+ * SQL for the auth module's own tables (users, staff_sessions, mfa_recovery_codes,
+ * auth_policies). Every statement also filters by tenant_id (ADR-002: RLS is the safety
+ * net, not the only guard).
+ */
+import { Inject, Injectable } from "@nestjs/common";
+import { TenantDb } from "../tenancy/tenant-db.service";
+
+export interface UserRow {
+  id: string;
+  tenant_id: string;
+  username: string;
+  name: string;
+  email: string | null;
+  preferred_language: "en" | "mr" | null;
+  password_hash: string | null;
+  password_changed_at: Date | null;
+  must_change_password: boolean;
+  mfa_secret_enc: string | null;
+  mfa_enrolled_at: Date | null;
+  mfa_last_step: string | null;
+  status: "INVITED" | "ACTIVE" | "DISABLED";
+  failed_attempts: number;
+  locked_until: Date | null;
+}
+
+export interface SessionRow {
+  id: string;
+  user_id: string;
+  refresh_hash: string;
+  previous_refresh_hash: string | null;
+  mfa_verified: boolean;
+  last_seen_at: Date;
+  idle_expires_at: Date;
+  absolute_expires_at: Date;
+  revoked_at: Date | null;
+}
+
+export interface PolicyRow {
+  max_failed_attempts: number | null;
+  lockout_minutes: number | null;
+  password_min_length: number | null;
+  password_min_classes: number | null;
+  password_max_age_days: number | null;
+  idle_timeout_minutes: number | null;
+  absolute_timeout_minutes: number | null;
+  mfa_for_all_users: boolean | null;
+}
+
+const USER_COLS = `id, tenant_id, username, name, email, preferred_language, password_hash,
+  password_changed_at, must_change_password, mfa_secret_enc, mfa_enrolled_at, mfa_last_step,
+  status, failed_attempts, locked_until`;
+
+export type SessionRevokeReason =
+  "LOGOUT" | "REUSE" | "IDLE" | "ABSOLUTE" | "PASSWORD_CHANGE" | "DISABLED" | "ADMIN";
+
+@Injectable()
+export class AuthRepository {
+  constructor(@Inject(TenantDb) private readonly db: TenantDb) {}
+
+  private get t(): string {
+    return this.db.tenantId;
+  }
+
+  async policy(): Promise<PolicyRow | null> {
+    const r = await this.db.query<PolicyRow>(
+      `SELECT max_failed_attempts, lockout_minutes, password_min_length, password_min_classes,
+              password_max_age_days, idle_timeout_minutes, absolute_timeout_minutes, mfa_for_all_users
+         FROM auth_policies WHERE tenant_id = $1`,
+      [this.t],
+    );
+    return r[0] ?? null;
+  }
+
+  /** Username or email, case-insensitive. Locks the row for the attempt counter. */
+  async findUserForLogin(login: string): Promise<UserRow | null> {
+    const r = await this.db.query<UserRow>(
+      `SELECT ${USER_COLS} FROM users
+        WHERE tenant_id = $1 AND (lower(username) = lower($2) OR lower(email) = lower($2))
+        ORDER BY (lower(username) = lower($2)) DESC LIMIT 1 FOR UPDATE`,
+      [this.t, login],
+    );
+    return r[0] ?? null;
+  }
+
+  async findUser(id: string): Promise<UserRow | null> {
+    const r = await this.db.query<UserRow>(
+      `SELECT ${USER_COLS} FROM users WHERE tenant_id = $1 AND id = $2`,
+      [this.t, id],
+    );
+    return r[0] ?? null;
+  }
+
+  async recordFailure(userId: string, lockUntil: Date | null): Promise<number> {
+    const r = await this.db.query<{ failed_attempts: number }>(
+      `UPDATE users SET failed_attempts = failed_attempts + 1,
+              locked_until = COALESCE($3, locked_until), updated_at = now()
+        WHERE tenant_id = $1 AND id = $2 RETURNING failed_attempts`,
+      [this.t, userId, lockUntil],
+    );
+    return r[0]?.failed_attempts ?? 0;
+  }
+
+  async setLock(userId: string, lockUntil: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE users SET locked_until = $3, updated_at = now() WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId, lockUntil],
+    );
+  }
+
+  async recordSuccessReset(userId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId],
+    );
+  }
+
+  async recordSuccess(userId: string, now: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = $3,
+              updated_at = now() WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId, now],
+    );
+  }
+
+  async updatePasswordHash(userId: string, hash: string, now: Date, byUser: string | null) {
+    await this.db.query(
+      `UPDATE users SET password_hash = $3, password_changed_at = $4, must_change_password = false,
+              updated_at = now(), updated_by = $5, version = version + 1
+        WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId, hash, now, byUser],
+    );
+  }
+
+  /** Rehash on login keeps password_changed_at (not a password change). */
+  async upgradeHash(userId: string, hash: string): Promise<void> {
+    await this.db.query(`UPDATE users SET password_hash = $3 WHERE tenant_id = $1 AND id = $2`, [
+      this.t,
+      userId,
+      hash,
+    ]);
+  }
+
+  async setMfaSecret(userId: string, sealed: string | null): Promise<void> {
+    await this.db.query(
+      `UPDATE users SET mfa_secret_enc = $3, mfa_enrolled_at = NULL, mfa_last_step = NULL,
+              updated_at = now() WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId, sealed],
+    );
+  }
+
+  async markMfaEnrolled(userId: string, now: Date, step: number): Promise<void> {
+    await this.db.query(
+      `UPDATE users SET mfa_enrolled_at = $3, mfa_last_step = $4, updated_at = now(),
+              version = version + 1 WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId, now, step],
+    );
+  }
+
+  async setMfaLastStep(userId: string, step: number): Promise<void> {
+    await this.db.query(`UPDATE users SET mfa_last_step = $3 WHERE tenant_id = $1 AND id = $2`, [
+      this.t,
+      userId,
+      step,
+    ]);
+  }
+
+  async replaceRecoveryCodes(userId: string, rows: { id: string; hash: string }[]) {
+    await this.db.query(`DELETE FROM mfa_recovery_codes WHERE tenant_id = $1 AND user_id = $2`, [
+      this.t,
+      userId,
+    ]);
+    for (const r of rows) {
+      await this.db.query(
+        `INSERT INTO mfa_recovery_codes (id, tenant_id, user_id, code_hash) VALUES ($1, $2, $3, $4)`,
+        [r.id, this.t, userId, r.hash],
+      );
+    }
+  }
+
+  /** Marks the code used; returns false if it does not exist or was used already. */
+  async consumeRecoveryCode(userId: string, hash: string, now: Date): Promise<boolean> {
+    const r = await this.db.query(
+      `UPDATE mfa_recovery_codes SET used_at = $4
+        WHERE tenant_id = $1 AND user_id = $2 AND code_hash = $3 AND used_at IS NULL
+        RETURNING 1`,
+      [this.t, userId, hash, now],
+    );
+    return r.length > 0;
+  }
+
+  async remainingRecoveryCodes(userId: string): Promise<number> {
+    const r = await this.db.query<{ n: string }>(
+      `SELECT count(*) AS n FROM mfa_recovery_codes
+        WHERE tenant_id = $1 AND user_id = $2 AND used_at IS NULL`,
+      [this.t, userId],
+    );
+    return Number(r[0]?.n ?? 0);
+  }
+
+  // ---- sessions ----
+
+  async createSession(s: {
+    id: string;
+    userId: string;
+    refreshHash: string;
+    mfaVerified: boolean;
+    now: Date;
+    idleExpiresAt: Date;
+    absoluteExpiresAt: Date;
+    ip: string | null;
+    userAgent: string | null;
+  }): Promise<void> {
+    await this.db.query(
+      `INSERT INTO staff_sessions (id, tenant_id, user_id, refresh_hash, mfa_verified, created_at,
+         last_seen_at, idle_expires_at, absolute_expires_at, ip, user_agent)
+       VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10)`,
+      [
+        s.id,
+        this.t,
+        s.userId,
+        s.refreshHash,
+        s.mfaVerified,
+        s.now,
+        s.idleExpiresAt,
+        s.absoluteExpiresAt,
+        s.ip,
+        s.userAgent ? s.userAgent.slice(0, 512) : null,
+      ],
+    );
+  }
+
+  async findSession(id: string): Promise<SessionRow | null> {
+    const r = await this.db.query<SessionRow>(
+      `SELECT id, user_id, refresh_hash, previous_refresh_hash, mfa_verified, last_seen_at,
+              idle_expires_at, absolute_expires_at, revoked_at
+         FROM staff_sessions WHERE tenant_id = $1 AND id = $2`,
+      [this.t, id],
+    );
+    return r[0] ?? null;
+  }
+
+  /** Current or previous refresh hash; FOR UPDATE serialises concurrent refreshes. */
+  async findSessionByRefresh(hash: string): Promise<(SessionRow & { reused: boolean }) | null> {
+    const r = await this.db.query<SessionRow & { reused: boolean }>(
+      `SELECT id, user_id, refresh_hash, previous_refresh_hash, mfa_verified, last_seen_at,
+              idle_expires_at, absolute_expires_at, revoked_at,
+              (refresh_hash <> $2) AS reused
+         FROM staff_sessions
+        WHERE tenant_id = $1 AND (refresh_hash = $2 OR previous_refresh_hash = $2)
+        FOR UPDATE`,
+      [this.t, hash],
+    );
+    return r[0] ?? null;
+  }
+
+  async rotateRefresh(id: string, newHash: string, now: Date, idleExpiresAt: Date) {
+    await this.db.query(
+      `UPDATE staff_sessions SET previous_refresh_hash = refresh_hash, refresh_hash = $3,
+              last_seen_at = $4, idle_expires_at = $5
+        WHERE tenant_id = $1 AND id = $2`,
+      [this.t, id, newHash, now, idleExpiresAt],
+    );
+  }
+
+  async touch(id: string, now: Date, idleExpiresAt: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE staff_sessions SET last_seen_at = $3, idle_expires_at = LEAST($4, absolute_expires_at)
+        WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`,
+      [this.t, id, now, idleExpiresAt],
+    );
+  }
+
+  async markSessionMfa(id: string): Promise<void> {
+    await this.db.query(
+      `UPDATE staff_sessions SET mfa_verified = true WHERE tenant_id = $1 AND id = $2`,
+      [this.t, id],
+    );
+  }
+
+  async revokeSession(id: string, reason: SessionRevokeReason, now: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE staff_sessions SET revoked_at = $3, revoked_reason = $4
+        WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL`,
+      [this.t, id, now, reason],
+    );
+  }
+
+  async revokeUserSessions(
+    userId: string,
+    reason: SessionRevokeReason,
+    now: Date,
+    exceptSessionId?: string,
+  ): Promise<void> {
+    await this.db.query(
+      `UPDATE staff_sessions SET revoked_at = $3, revoked_reason = $4
+        WHERE tenant_id = $1 AND user_id = $2 AND revoked_at IS NULL
+          AND ($5::uuid IS NULL OR id <> $5::uuid)`,
+      [this.t, userId, now, reason, exceptSessionId ?? null],
+    );
+  }
+}
