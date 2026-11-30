@@ -12,8 +12,9 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `baselines` | code (only maharashtra-mcs-1982, D-16), version, description |
 | `government_resolutions` | gr_no, gr_date, subject_en/mr, issuing_department, statewide_effective_from, document storage_key (ADR-005) |
 | `body_type_presets` | body_type (MUNICIPAL_CORPORATION/MUNICIPAL_COUNCIL/NAGAR_PANCHAYAT/ZILLA_PARISHAD), version, defaults jsonb (workflows, payment_route, bill template, payment file format, checklists, number patterns; never rule values) |
-| `baseline_rule_revisions` | baseline_id, rule_key, value jsonb, government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status |
-| `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit |
+| `baseline_rule_revisions` | baseline_id, rule_key, category, value jsonb, confidence (CONFIRMED_OBS/CANDIDATE/TO_CONFIRM, from the seed file; TO_CONFIRM ⇒ value NULL), government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status (DRAFT/PENDING_APPROVAL/ACTIVE/SUPERSEDED/REJECTED), used, source_version |
+| `baseline_rate_tables` | baseline_id, table_key, confidence, rows jsonb, meta jsonb (note, applies_to…), government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status, used |
+| `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit (categories and document types are copied into the tenant's own tables when the tenant is set up) |
 | `platform_users` | onPoint staff; MFA mandatory |
 | `support_sessions` | platform_user_id, owner_tenant_id, reason, started_at, expires_at |
 | `platform_audit_events` | owner_tenant_id (nullable), actor_type, actor_id, action, entity_type, entity_id, before jsonb, after jsonb, reason, ip, user_agent, created_at (**append-only**; platform role only) |
@@ -21,7 +22,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 ## 2. Tenant configuration
 | Table | Key columns |
 |---|---|
-| `tenant_profile` | address, letterhead, ddo_code, treasury, head_of_account jsonb, tan, fy_start_month, default_lang, payment_route (OWN_FUND_BANK/TREASURY) |
+| `tenant_profile` | product_name_en/mr, fy_start_month, payment_route (OWN_FUND_BANK/TREASURY), bill_template, payment_file_format (from the body-type preset), details jsonb (address, letterhead, ddo_code, treasury, head_of_account, tan) |
 | `signatories` | designation_id, display_name_en/mr, role_in_docs (PPO_SIGNER, BILL_DDO…), effective_from/to |
 | `departments` | code, name_en/mr, parent_id, active |
 | `offices` (wards/zones) | code, name_en/mr, type, parent_id |

@@ -11,7 +11,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
 | 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-005); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |
-| 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ☐ |
+| 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ◐ Loader, presets for the 4 body types, config tables and `pp_apply_tenant_setup` done; sample users wait on 0.4/0.5 |
 | 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
 
 **Exit:** two tenants exist; users of TMC cannot see KMC data (automated test); audit records every action.
@@ -76,7 +76,7 @@ OCR extraction in shadow mode → assisted confirmation; mismatch flags; anomaly
 Not yet scheduled into a phase number. Priority P0 = do before the slice it extends, P3 = only after the tenant confirms the case occurs.
 | Priority | Slice | Extends | Status |
 |---|---|---|---|
-| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ☐ |
+| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ◐ seed/presets/*.json loaded; used by 0.8 next |
 | P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☐ |
 | P0 | GR register (`government_resolutions`) linked to rule revisions | 1.7 | ☐ |
 | P1 | GR adoption per tenant (own effective date, decline with reason) + impact simulation dry-run | 1.7 | ☐ |
