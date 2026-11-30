@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
 import {
   AUTH_COOKIES,
+  inviteAcceptSchema,
   loginRequestSchema,
   mfaEnrolConfirmSchema,
   mfaVerifyRequestSchema,
@@ -64,6 +65,19 @@ export class AuthController {
     if (!ticket) throw unauthorized("auth.mfa.ticketInvalid");
     const input = parse(mfaVerifyRequestSchema, body);
     return this.respond(res, await this.auth.verifyMfa(ticket, input, metaOf(req)));
+  }
+
+  /** Invite link: set a password, then continue like a login (usually MFA enrolment). */
+  @Public()
+  @Post("invites/accept")
+  @HttpCode(200)
+  async acceptInvite(
+    @Req() req: Request,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginResponse | { code: string; message: string }> {
+    const { token, password } = parse(inviteAcceptSchema, body);
+    return this.respond(res, await this.auth.acceptInvite(token, password, metaOf(req)));
   }
 
   @OptionalAuth()

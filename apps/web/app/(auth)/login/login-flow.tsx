@@ -14,13 +14,14 @@ type Step =
   | { kind: "enrol"; setup: MfaEnrolmentStart | null }
   | { kind: "recovery-codes"; codes: string[]; then: LoginStatus }
   | { kind: "password" }
-  | { kind: "step-up" };
+  | { kind: "step-up" }
+  | { kind: "invite" };
 
 export interface LoginFlowProps {
   tenantCode: string;
   next: string;
   /** Set by the staff layout when the session owes a password change or MFA step-up. */
-  initial?: "password" | "step-up" | "expired";
+  initial?: "password" | "step-up" | "expired" | "invite";
 }
 
 /**
@@ -36,7 +37,9 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
       ? { kind: "password" }
       : initial === "step-up"
         ? { kind: "step-up" }
-        : { kind: "checking" },
+        : initial === "invite"
+          ? { kind: "invite" }
+          : { kind: "checking" },
   );
   const [error, setError] = useState<string | null>(
     initial === "expired" ? t("login.sessionEnded") : null,
@@ -164,6 +167,32 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
       }),
     );
     if (r?.ok) done();
+  }
+
+  async function onInvite(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const token = window.location.hash.slice(1);
+    if (!token) {
+      setError(t("login.inviteMissing"));
+      return;
+    }
+    const f = new FormData(e.currentTarget);
+    const password = String(f.get("newPassword") ?? "");
+    if (password !== String(f.get("confirmPassword") ?? "")) {
+      setError(t("login.passwordMismatch"));
+      return;
+    }
+    const r = await run(() =>
+      api<LoginResponse>(tenantCode, "/auth/invites/accept", {
+        method: "POST",
+        body: { token, password },
+      }),
+    );
+    if (r?.ok) {
+      // The link is spent: drop the token from the address bar and history.
+      window.history.replaceState(null, "", window.location.pathname);
+      await follow(r.body.status);
+    }
   }
 
   async function onStepUp() {
@@ -335,6 +364,23 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
           </Field>
           <Button type="submit" disabled={busy}>
             {busy ? t("login.working") : t("login.passwordSubmit")}
+          </Button>
+        </form>,
+      );
+
+    case "invite":
+      return frame(
+        t("login.inviteTitle"),
+        t("login.inviteIntro"),
+        <form className="flex flex-col gap-4" onSubmit={onInvite} noValidate>
+          <Field label={t("login.newPassword")} hint={t("login.passwordRules")} required>
+            <Input name="newPassword" type="password" autoComplete="new-password" required />
+          </Field>
+          <Field label={t("login.confirmPassword")} required>
+            <Input name="confirmPassword" type="password" autoComplete="new-password" required />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            {busy ? t("login.working") : t("login.inviteSubmit")}
           </Button>
         </form>,
       );

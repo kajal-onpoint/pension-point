@@ -38,6 +38,17 @@ test.describe("signed out", () => {
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
+
+  test("an invite link without its token explains what to do", async ({ page }) => {
+    await page.goto("/invite");
+    await expect(page.getByRole("heading", { name: "Set up your account" })).toBeVisible();
+    await page
+      .getByRole("textbox", { name: "New password", exact: true })
+      .fill("Synthetic-Pass-2026");
+    await page.getByLabel("Confirm new password").fill("Synthetic-Pass-2026");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText(/invite link is incomplete/)).toBeVisible();
+  });
 });
 
 test("the clerk sees only the menu items their role allows", async ({ page }) => {

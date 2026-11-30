@@ -186,7 +186,11 @@
     "unavailable": "The server can't be reached right now. Try again in a minute.",
     "retry": "Try again",
     "errorTitle": "There is a problem",
-    "sessionEnded": "Your session ended. Please sign in again."
+    "sessionEnded": "Your session ended. Please sign in again.",
+    "inviteTitle": "Set up your account",
+    "inviteIntro": "Choose a password to finish setting up your Pension Point account.",
+    "inviteSubmit": "Create account",
+    "inviteMissing": "This invite link is incomplete. Open the full link from your invitation, or ask your administrator for a new one."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -208,6 +212,12 @@
         "tooFewClasses": "Use more kinds of characters.",
         "containsUsername": "Do not include your username.",
         "sameAsOld": "Choose a password you have not just used."
+      },
+      "invite": {
+        "invalid": "This invite link has expired or was already used. Ask your administrator for a new one.",
+        "userExists": "A user with this username or email already exists.",
+        "alreadyActive": "This user has already set up their account.",
+        "emailInvalid": "Enter a valid email address."
       }
     },
     "common": {

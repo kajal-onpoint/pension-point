@@ -83,6 +83,79 @@ export class AuthRepository {
     return r[0] ?? null;
   }
 
+  // ---- invites ----
+
+  async insertInvitedUser(u: {
+    id: string;
+    username: string;
+    name: string;
+    email: string;
+    by: string | null;
+  }): Promise<void> {
+    await this.db.query(
+      `INSERT INTO users (id, tenant_id, username, name, email, status, created_by, updated_by)
+       VALUES ($1, $2, $3, $4, $5, 'INVITED', $6, $6)`,
+      [u.id, this.t, u.username, u.name, u.email, u.by],
+    );
+  }
+
+  /** Any earlier link for the same user stops working when a new one is issued. */
+  async replaceInvite(i: {
+    id: string;
+    userId: string;
+    tokenHash: string;
+    expiresAt: Date;
+    now: Date;
+    by: string | null;
+  }): Promise<void> {
+    await this.db.query(
+      `UPDATE user_invites SET revoked_at = $3
+        WHERE tenant_id = $1 AND user_id = $2 AND accepted_at IS NULL AND revoked_at IS NULL`,
+      [this.t, i.userId, i.now],
+    );
+    await this.db.query(
+      `INSERT INTO user_invites (id, tenant_id, user_id, token_hash, expires_at, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [i.id, this.t, i.userId, i.tokenHash, i.expiresAt, i.by],
+    );
+  }
+
+  /** Locks the invite so two accepts of the same link cannot both succeed. */
+  async findInviteForAccept(tokenHash: string): Promise<{
+    id: string;
+    user_id: string;
+    expires_at: Date;
+    accepted_at: Date | null;
+    revoked_at: Date | null;
+  } | null> {
+    const r = await this.db.query<{
+      id: string;
+      user_id: string;
+      expires_at: Date;
+      accepted_at: Date | null;
+      revoked_at: Date | null;
+    }>(
+      `SELECT id, user_id, expires_at, accepted_at, revoked_at FROM user_invites
+        WHERE tenant_id = $1 AND token_hash = $2 FOR UPDATE`,
+      [this.t, tokenHash],
+    );
+    return r[0] ?? null;
+  }
+
+  async acceptInvite(inviteId: string, userId: string, hash: string, now: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE user_invites SET accepted_at = $3 WHERE tenant_id = $1 AND id = $2`,
+      [this.t, inviteId, now],
+    );
+    await this.db.query(
+      `UPDATE users SET status = 'ACTIVE', password_hash = $3, password_changed_at = $4,
+              must_change_password = false, failed_attempts = 0, locked_until = NULL,
+              updated_at = now(), updated_by = $2, version = version + 1
+        WHERE tenant_id = $1 AND id = $2 AND status = 'INVITED'`,
+      [this.t, userId, hash, now],
+    );
+  }
+
   async findUser(id: string): Promise<UserRow | null> {
     const r = await this.db.query<UserRow>(
       `SELECT ${USER_COLS} FROM users WHERE tenant_id = $1 AND id = $2`,

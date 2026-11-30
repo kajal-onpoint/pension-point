@@ -47,6 +47,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | Table | Key columns |
 |---|---|
 | `users` | username, email, mobile, name, password_hash, mfa_secret_enc, status, last_login_at |
+| `user_invites` | user_id, token_hash (sha256 only), expires_at (72 h), accepted_at, revoked_at; single use, a reissue revokes the earlier link |
 | `roles` | code, name, is_builtin |
 | `role_permissions` | role_id, permission_code |
 | `postings` | user_id, designation_id (nullable only for admin-only postings with no workflow role), scope_type (ALL/DEPARTMENTS/OFFICES), scope_ids uuid[], from_date, to_date |

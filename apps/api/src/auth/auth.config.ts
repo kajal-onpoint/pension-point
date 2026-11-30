@@ -15,6 +15,8 @@ export interface AuthConfig {
   mfaKey: Buffer;
   accessTtlSeconds: number;
   mfaTicketTtlSeconds: number;
+  /** How long an invite link stays usable. */
+  inviteTtlHours: number;
   cookieSecure: boolean;
   /** Issuer shown in authenticator apps; the tenant code is prefixed. */
   totpIssuer: string;
@@ -35,6 +37,7 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
     mfaKey,
     accessTtlSeconds: 300,
     mfaTicketTtlSeconds: 300,
+    inviteTtlHours: 72,
     cookieSecure: env.AUTH_COOKIE_SECURE !== "false",
     totpIssuer: "Pension Point",
   };

@@ -164,3 +164,34 @@ export const AUTH_COOKIES = {
   csrf: "pp_csrf",
 } as const;
 export const CSRF_HEADER = "x-csrf-token";
+
+/**
+ * Invite a staff user (POST /users/invites, and the platform's first-tenant-admin setup).
+ * The user is created INVITED with one posting; they choose their own password.
+ */
+export const inviteCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    username: usernameSchema,
+    email: z.string().trim().email("auth.invite.emailInvalid").max(254),
+    roleCodes: z.array(z.string().min(1)).min(1),
+    designationId: z.string().uuid().nullable().default(null),
+    scopeType: z.enum(SCOPE_TYPES).default("ALL"),
+    scopeIds: z.array(z.string().uuid()).default([]),
+  })
+  .strict();
+export type InviteCreateRequest = z.infer<typeof inviteCreateSchema>;
+
+export interface InviteCreated {
+  userId: string;
+  /** Single-use secret for the invite link (/invite#<token>). Shown once; stored only as a hash. */
+  token: string;
+  expiresAt: string;
+}
+
+export const inviteAcceptSchema = z
+  .object({
+    token: z.string().min(20).max(200),
+    password: z.string().min(1).max(256),
+  })
+  .strict();

@@ -16,6 +16,7 @@ import { hashPassword } from "./crypto/password";
 import { totpAt } from "./crypto/totp";
 import { uuidv7 } from "./ids";
 import { CLOCK, type Clock } from "./ports";
+import { UsersService } from "./users.service";
 
 const PASSWORD = "Synthetic-Pass-2026";
 const TMC = "tmc.pensionpoint.in";
@@ -369,6 +370,80 @@ describe.skipIf(!HAS_DB)("staff auth and access over HTTP", () => {
         permissions: [],
         version: 1,
         reason: "Tidy up roles",
+      })
+      .expect(403);
+  });
+
+  it("invites a user who sets a password through a single-use, expiring link", async () => {
+    const invites = app.get(UsersService);
+    const invite = (key: string, roleCodes: string[]) =>
+      db.runInTenant(fx.tmc, () =>
+        invites.createInvite(null, {
+          name: `Synthetic ${key}`,
+          username: `${tag}.${key}`,
+          email: `${tag}.${key}@example.test`,
+          roleCodes,
+          designationId: null,
+          scopeType: "ALL",
+          scopeIds: [],
+        }),
+      );
+
+    // An invited user cannot sign in before accepting.
+    const admin = await invite("admin", ["TENANT_ADMIN"]);
+    const c = await client();
+    await c.post("/auth/login", { username: `${tag}.admin`, password: PASSWORD }).expect(401);
+
+    // Weak password refused; then accept, and an admin goes straight to MFA enrolment.
+    const weak = await c.post("/auth/invites/accept", { token: admin.token, password: "short" });
+    expect(weak.status).toBe(400);
+    expect(weak.body.code).toBe("auth.password.policy");
+    const ok = await c
+      .post("/auth/invites/accept", { token: admin.token, password: PASSWORD })
+      .expect(200);
+    expect(ok.body).toEqual({ status: "MFA_ENROLMENT_REQUIRED" });
+
+    // The link works once only.
+    const again = await (
+      await client()
+    ).post("/auth/invites/accept", {
+      token: admin.token,
+      password: PASSWORD,
+    });
+    expect(again.body.code).toBe("auth.invite.invalid");
+    expect(await auditActions(fx.tmc, admin.userId)).toEqual(
+      expect.arrayContaining(["auth.user_invited", "auth.invite_accepted"]),
+    );
+
+    // Same username twice is a conflict; a reissued link replaces the old one; links expire.
+    await expect(invite("admin", ["CLERK"])).rejects.toMatchObject({ status: 409 });
+    const late = await invite("late", ["CLERK"]);
+    const fresh = await db.runInTenant(fx.tmc, () => invites.reissueInvite(null, late.userId));
+    const old = await (
+      await client()
+    ).post("/auth/invites/accept", {
+      token: late.token,
+      password: PASSWORD,
+    });
+    expect(old.body.code).toBe("auth.invite.invalid");
+    clock.advance(73 * 60 * 60_000);
+    const expired = await (
+      await client()
+    ).post("/auth/invites/accept", {
+      token: fresh.token,
+      password: PASSWORD,
+    });
+    expect(expired.body.code).toBe("auth.invite.invalid");
+
+    // Only users.manage holders may invite over HTTP.
+    const clerk = await client();
+    await clerk.post("/auth/login", { username: users.clerk!.username, password: PASSWORD });
+    await clerk
+      .post("/users/invites", {
+        name: "X",
+        username: `${tag}.x`,
+        email: "x@example.test",
+        roleCodes: ["CLERK"],
       })
       .expect(403);
   });
