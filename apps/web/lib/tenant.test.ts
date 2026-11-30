@@ -2,8 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { validateBranding } from "@pp/ui";
 import { describe, expect, it } from "vitest";
-import { resolveTenant } from "./tenant";
-import { TENANTS } from "./tenant-registry";
+import { UNAVAILABLE_SHELL, tenantCodeForHost, toShellConfig } from "./tenant";
 
 const seed = (code: string) =>
   JSON.parse(
@@ -13,35 +12,74 @@ const seed = (code: string) =>
     ),
   ).tenant;
 
-describe("resolveTenant", () => {
-  it("resolves by subdomain", () => {
-    expect(resolveTenant("kmc.pensionpoint.in").code).toBe("KMC");
-    expect(resolveTenant("tmc.localhost:3000").code).toBe("TMC");
+describe("tenantCodeForHost", () => {
+  it("reads the subdomain", () => {
+    expect(tenantCodeForHost("kmc.pensionpoint.in")).toBe("KMC");
+    expect(tenantCodeForHost("tmc.localhost:3000")).toBe("TMC");
   });
-  it("falls back to TMC for bare hosts", () => {
-    expect(resolveTenant("localhost:3000").code).toBe("TMC");
-    expect(resolveTenant(null).code).toBe("TMC");
+  it("falls back to TMC for bare and preview hosts", () => {
+    expect(tenantCodeForHost("localhost:3000")).toBe("TMC");
+    expect(tenantCodeForHost(null)).toBe("TMC");
+    expect(tenantCodeForHost("pension-point-web-abc123.vercel.app")).toBe("TMC");
   });
 });
 
-describe("tenant registry stub", () => {
-  it.each(TENANTS.map((t) => [t.subdomain, t] as const))("%s mirrors its seed file", (sub, t) => {
-    const s = seed(sub);
-    expect(t.code).toBe(s.code);
-    expect(t.nameEn).toBe(s.name_en);
-    expect(t.nameMr).toBe(s.name_mr);
-    expect(t.productNameEn).toBe(s.product_name);
-    expect(t.defaultLang).toBe(s.default_lang);
-    const b = s.branding;
-    expect(t.branding).toEqual({
-      primary: b.primary,
-      secondary: b.secondary,
-      accent: b.accent,
-      accent2: b.accent2,
-      background: b.background,
+describe("toShellConfig", () => {
+  const api = {
+    code: "KMC",
+    nameEn: "Kolhapur Municipal Corporation",
+    nameMr: "कोल्हापूर महानगरपालिका",
+    productNameEn: "KMC – Pension Point",
+    productNameMr: "कोल्हापूर मनपा – पेन्शन पॉइंट",
+    status: "SETUP",
+    defaultLang: "en",
+    branding: {
+      primary: "#5B1A1A",
+      secondary: "#A23B2A",
+      accent: "#E3A21A",
+      accent2: "#2E6B4F",
+      background: "#F7F3EC",
+      logo: "x",
+    },
+  };
+  it("maps the tenancy API response", () => {
+    const s = toShellConfig(api)!;
+    expect(s).toMatchObject({
+      code: "KMC",
+      productNameMr: api.productNameMr,
+      logoSrc: "/tenants/kmc/logo.svg",
+    });
+    expect(s.branding).toEqual({
+      primary: "#5B1A1A",
+      secondary: "#A23B2A",
+      accent: "#E3A21A",
+      accent2: "#2E6B4F",
+      background: "#F7F3EC",
     });
   });
-  it.each(TENANTS.map((t) => [t.code, t] as const))("%s palette passes WCAG AA", (_c, t) => {
-    expect(validateBranding(t.branding)).toEqual([]);
+  it("defends against bad fields", () => {
+    const s = toShellConfig({
+      ...api,
+      status: "WEIRD",
+      defaultLang: "fr",
+      branding: { primary: "red" },
+      productNameMr: null,
+    })!;
+    expect(s.status).toBe("SETUP");
+    expect(s.defaultLang).toBe("en");
+    expect(s.branding.primary).toBe(UNAVAILABLE_SHELL.branding.primary);
+    expect(s.productNameMr).toBe(api.productNameEn);
+    expect(toShellConfig({})).toBeNull();
+  });
+  it("the neutral shell is not a tenant and shows the DRAFT watermark", () => {
+    expect(UNAVAILABLE_SHELL.code).toBe("");
+    expect(UNAVAILABLE_SHELL.status).not.toBe("LIVE");
+  });
+});
+
+describe("seeded tenant palettes", () => {
+  it.each(["tmc", "kmc"])("%s passes WCAG AA", (code) => {
+    const { primary, secondary, accent, accent2, background } = seed(code).branding;
+    expect(validateBranding({ primary, secondary, accent, accent2, background })).toEqual([]);
   });
 });

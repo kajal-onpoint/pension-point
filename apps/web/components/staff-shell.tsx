@@ -67,7 +67,7 @@ function can(_permission: string): boolean {
 
 export interface StaffShellProps {
   productName: string;
-  logoSrc: string;
+  logoSrc: string | undefined;
   environmentLabel?: string;
   queueCount?: number;
   children: ReactNode;

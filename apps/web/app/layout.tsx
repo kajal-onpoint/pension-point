@@ -9,19 +9,19 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 import { Providers } from "../components/providers";
-import { resolveTenant } from "../lib/tenant";
+import { getTenantShell } from "../lib/tenant";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const tenant = resolveTenant((await headers()).get("host"));
+  const tenant = await getTenantShell((await headers()).get("host"));
   const locale = await getLocale();
   return {
     title: locale === "mr" ? tenant.productNameMr : tenant.productNameEn,
-    icons: { icon: tenant.logoSrc },
+    ...(tenant.logoSrc ? { icons: { icon: tenant.logoSrc } } : {}),
   };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const tenant = resolveTenant((await headers()).get("host"));
+  const tenant = await getTenantShell((await headers()).get("host"));
   const locale = await getLocale();
   return (
     <html

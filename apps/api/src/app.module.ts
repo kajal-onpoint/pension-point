@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AuditModule } from "./audit/audit.module";
 import { DbModule } from "./db/db.module";
 import { HealthController } from "./health.controller";
+import { PlatformModule } from "./platform/platform.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
 
 /**
@@ -9,7 +10,7 @@ import { TenancyModule } from "./tenancy/tenancy.module";
  * global TenantGuard runs before any auth guard.
  */
 @Module({
-  imports: [DbModule, TenancyModule, AuditModule],
+  imports: [DbModule, TenancyModule, AuditModule, PlatformModule],
   controllers: [HealthController],
 })
 export class AppModule {}
