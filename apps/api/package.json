@@ -14,10 +14,17 @@
     "@nestjs/core": "11.2.12",
     "@nestjs/platform-express": "11.2.12",
     "@pp/shared": "workspace:*",
+    "drizzle-orm": "0.44.7",
+    "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
   "devDependencies": {
-    "@nestjs/cli": "11.0.24"
+    "@nestjs/cli": "11.0.24",
+    "@nestjs/testing": "11.2.12",
+    "@types/express": "5.0.3",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "6.0.3",
+    "supertest": "7.1.4"
   }
 }

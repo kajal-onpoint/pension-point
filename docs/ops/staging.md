@@ -22,7 +22,7 @@ Railway project: `adaptable-tranquility`, environment `production`, region US Ea
 
 - Two database credentials. The **owner** (`DATABASE_URL = ${{Postgres.DATABASE_URL}}`) exists only on `db-migrate`. The API and worker get only `APP_DATABASE_URL` for `app_user`.
 - The `app_user` password is generated once and stored only as `APP_DB_PASSWORD` on `db-migrate`. The API and worker reference it; nobody needs to copy it.
-- `pnpm db:roles` creates or updates `app_user` as `NOSUPERUSER NOBYPASSRLS`, then fails if `app_user` is, or is a member of, any superuser or BYPASSRLS role. `db-migrate` runs it before and after every migration.
+- `pnpm db:roles` creates or updates `app_user` as `NOSUPERUSER NOBYPASSRLS`, then fails if `app_user` is, or is a member of, any superuser or BYPASSRLS role, or holds a grant it must never have (UPDATE/DELETE/TRUNCATE on `audit_events`, any direct access to `platform_audit_events`, `tenants`, `tenant_domains`). It sets default privileges only; per-table grants and revokes live in the migrations, so re-running it never reopens an append-only table. `db-migrate` runs it before and after every migration.
 - Never set `DATABASE_URL` on `@pp/api` or `@pp/worker`.
 
 ## Variables

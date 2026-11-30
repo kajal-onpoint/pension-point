@@ -6,6 +6,7 @@
 - **Deployment flexibility:** the same build can run as (a) the shared multi-tenant cloud (default), or (b) a dedicated single-tenant deployment for a corporation whose policy requires its own data centre. Code must never assume a single deployment model; tenant context is always explicit.
 - **Object storage:** keys are prefixed `tenants/{tenant_id}/…`. Optional per-tenant encryption key.
 - **Subdomains:** `tmc.pensionpoint.in`, `kmc.pensionpoint.in`; `admin.pensionpoint.in` for the platform. Custom domains are allowed (e.g. `pension.thanecity.gov.in`), mapped in the `tenant_domains` table.
+- **Resolution order (story 0.2):** (1) a host `{code}.<base domain>` (base domains from `TENANT_BASE_DOMAINS`, default `pensionpoint.in,localhost`; reserved labels `admin`, `api`, `www`, `app`, `static`, `verify` never name a tenant); (2) an exact `tenant_domains.hostname`; (3) the `X-Tenant-Code` header, for the mobile app and API hosts that are not tenant subdomains. If the host names a tenant and the header names another, the request is rejected (400). Unknown tenant → 404; SUSPENDED → 403. Routes marked `@NoTenant()` (health, platform) skip resolution.
 
 ## 2. Configuration layers (inheritance)
 ```

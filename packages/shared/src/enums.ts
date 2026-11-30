@@ -19,3 +19,12 @@ export type RuleStatus = (typeof RULE_STATUSES)[number];
 
 export const TENANT_STATUSES = ["SETUP", "UAT", "LIVE", "SUSPENDED"] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
+
+export const AUDIT_ACTOR_TYPES = [
+  "USER",
+  "PLATFORM_USER",
+  "PENSIONER",
+  "SYSTEM",
+  "ANONYMOUS",
+] as const;
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
