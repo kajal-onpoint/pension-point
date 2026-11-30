@@ -1,6 +1,8 @@
 import { Controller, Get } from "@nestjs/common";
 import { LANGUAGES } from "@pp/shared";
+import { NoTenant } from "./tenancy/no-tenant.decorator";
 
+@NoTenant()
 @Controller("health")
 export class HealthController {
   @Get()
