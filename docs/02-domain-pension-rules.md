@@ -7,6 +7,7 @@
 > Nothing in this file is a code constant. Each parameter below has a `key` that exists in `seed/rules/maharashtra-mcs-1982.v0.json`. The engine reads it from the active rule revision for the tenant and event date.
 
 ## 1. Legal framework
+- **Scope: Maharashtra only (D-16).** Every tenant is a Maharashtra local body on the single baseline `maharashtra-mcs-1982`. Differences between local bodies are tenant choices, adoption dates and resolutions, never a second baseline (ADR-005).
 - **Maharashtra Civil Services (Pension) Rules, 1982** (MCS Pension Rules), as adopted by each municipal corporation, sometimes with local General Body resolutions.
 - **Maharashtra Civil Services (Commutation of Pension) Rules, 1984.**
 - Government Resolutions (GRs) revise DR, ceilings, commutation tables and pay commission fixation. Each revision is a `rule_revision` with its GR number and date.
@@ -186,3 +187,19 @@ Each transition has an effective date, a reason and a document. The roll engine 
 9. Rounding; part-month rule; recovery cap.
 10. LC cycle month, grace period, exemptions.
 11. Lump-sum routing; bill format; head of account; treasury mode.
+
+## 14. Rule areas not yet in the baseline (from the domain brainstorm, 30 Nov 2026)
+These are known to exist in Maharashtra practice but have no key in `seed/rules/maharashtra-mcs-1982.v0.json` yet. Each needs confirmation (doc 14, Q-27 onward) and then a key added through `/rule-change`, with value null and status TO_CONFIRM until confirmed. Until then the engine must not compute them; staff handle them as manual adjustments with a reason.
+
+| Area | What must be modelled | Proposed key or entity | Question |
+|---|---|---|---|
+| Interest on delayed gratuity or pension | Rate schedule, grace period from the due date, who bears it | `delay_interest_rate` (schedule), `delay_interest_grace_days` | Q-31 |
+| Departmental or judicial proceedings | Provisional pension, gratuity withheld until conclusion, pension cut or withholding by order | `departmental_proceedings` entity linked to the case | Q-32 |
+| More than one eligible spouse | Family pension split in equal shares; a share passes on when a spouse dies or becomes ineligible | `fp_share_rule` + beneficiary `share_fraction` | Q-07 |
+| Death before commutation becomes absolute | No commutation; family gets the full pension; lump sum not paid | `commutation_absolute_rule` | Q-33 |
+| Missing employee or pensioner | Waiting period after a police report, indemnity bond, then family pension and gratuity | Category `MISSING` + `missing_waiting_months` | Q-30 |
+| Service in another local body or state government | Qualifying service counted; liability shared with the other body | `liability_shares` entity | Q-29 |
+| Leap-day birth (29 Feb) | Which date is the birthday in non-leap years | `leap_day_birthday_rule` | Q-22 |
+| Regularised temporary or daily-wage service | Counted fully, half or not at all | `regularised_service_rule` | Q-34 |
+| Bulk revision (pay commission, minimum pension GR) | Concordance table or multiplier applied to every existing pension, with arrears | `revision_batches` + concordance `rate_tables` | Q-35 |
+

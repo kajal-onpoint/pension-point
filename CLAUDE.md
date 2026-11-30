@@ -1,6 +1,6 @@
 # CLAUDE.md — Pension Point
 
-You are building **Pension Point**, a multi-tenant pension management platform for Maharashtra municipal corporations, built by onPoint Nexus. One codebase and one deployment serve many corporations ("tenants"). Each tenant has its own branding, departments, users, approval workflows, pension rule overrides, document templates and data. TMC (Thane) is tenant #1 and KMC (Kolhapur) is tenant #2.
+You are building **Pension Point**, a multi-tenant pension management platform for Maharashtra local bodies (municipal corporations first; councils, nagar panchayats and zilla parishads later; Maharashtra only, D-16), built by onPoint Nexus. One codebase and one deployment serve many corporations ("tenants"). Each tenant has its own branding, departments, users, approval workflows, pension rule overrides, document templates and data. TMC (Thane) is tenant #1 and KMC (Kolhapur) is tenant #2.
 
 Read this file fully before any task. For details, read the doc that matches the task (map at the bottom). When a doc and this file disagree, this file wins; flag the conflict.
 

@@ -20,6 +20,7 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | D-13 | One rule revision per GR; DR is one rate per revision; table rules are replaced whole | 30 Nov 2026 | Product Owner |
 | D-14 | One hosted environment during the build phase (synthetic data only): web on Vercel; API, worker, migrations, Postgres and Redis on Railway. Stage/UAT/prod split and India hosting are decided when the app is complete (docs/ops/staging.md) | 30 Nov 2026 | Product Owner |
 | D-15 | English is the default language everywhere: staff web (seeded tenants `default_lang: en`) and the pensioner app (PP-12-7). Marathi stays available via a language switch to show multilingual support | 30 Nov 2026 | Product Owner |
+| D-16 | Scope is Maharashtra only. One baseline (`maharashtra-mcs-1982`); configurability means across Maharashtra local bodies (corporations, councils, nagar panchayats, zilla parishads), never other states | 30 Nov 2026 | Product Owner |
 
 ## B. Open questions — to confirm with each corporation (TMC first)
 | ID | Question | Area | Owner | Blocks |
@@ -50,6 +51,15 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-24 | Data retention period for pension files and audit logs | Compliance | TMC | — |
 | Q-25 | In ZP's first bill for a new pensioner (golden row RL-05), the commutation lump sum is paid but CVP1 is not deducted that month. When does the reduced pension start relative to the lump-sum payment: the payment month or the month after? | Rules | Accounts | 2.2 |
 | Q-26 | Amount in words in Marathi on orders and bills: exact wording conventions (e.g. "रुपये … फक्त", paise wording). `amountInWords` is English-only until confirmed | Documents | TMC Accounts | 1.13 |
+| Q-27 | Which local-body types come after TMC and KMC (councils, nagar panchayats, zilla parishads), and any named prospects? Decides when the ZP treasury preset is built | Scope | Product Owner | ADR-005 presets |
+| Q-28 | Does TMC adopt DR and pay commission GRs from the state's effective date or from a later General Body date? Does TMC issue the PPO itself, or does Local Fund Audit or a chief auditor authorise it? | Rules / Workflow | TMC Accounts | GR adoption |
+| Q-29 | How many staff have service in state government or another local body, and is the other body billed for its share? Do municipal teachers carry a state share of pension liability? | Rules | TMC Accounts | liability shares |
+| Q-30 | How are missing-employee cases handled today (waiting period, indemnity bond), and how many are open? | Rules | TMC Accounts | MISSING category |
+| Q-31 | What interest is paid on delayed gratuity or pension, from when, and on whose order? | Rules | TMC Accounts | delay interest |
+| Q-32 | How are departmental or judicial proceedings reflected today: provisional pension, gratuity withheld, pension cut? | Rules | TMC GAD/Accounts | proceedings |
+| Q-33 | If an employee dies after applying to commute but before commutation becomes absolute, what does TMC do? | Rules | TMC Accounts | commutation |
+| Q-34 | How is regularised temporary or daily-wage service counted for qualifying service? | Rules | TMC GAD | QS |
+| Q-35 | For the 7th pay commission revision of existing pensioners, was a multiplier or a concordance table used, and is the working sheet available? | Rules | TMC Accounts | bulk revision |
 
 ## C. Risks
 | Risk | Mitigation |
