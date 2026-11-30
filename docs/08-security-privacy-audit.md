@@ -11,7 +11,7 @@
 
 ## 3. Authorization
 Permission catalogue (excerpt; the full, authoritative list lives in `packages/shared/permissions.ts`, created in story 0.5 and also covering e.g. `case.reassign`, `delegation.manage`, `config.export`, `support.session`, `pensioner.aadhaar.view`): `case.create`, `case.edit.own`, `case.view.scope`, `case.view.all`, `case.action.stage`, `calc.run`, `calc.override`, `doc.issue`, `doc.reissue`, `pensioner.view`, `pensioner.bank.unmask`, `pensioner.event.record`, `roll.prepare`, `roll.freeze`, `roll.verify`, `bill.approve`, `bill.sign`, `treasury.update`, `recon.import`, `adjustment.create`, `adjustment.approve`, `lc.record`, `request.resolve`, `report.view`, `report.export`, `config.*.edit`, `config.*.publish`, `rules.edit`, `rules.activate`, `users.manage`, `audit.view`, `platform.*`.
-Checks = permission ∧ scope (department/ward) ∧ workflow stage eligibility. Enforced in API guards. The UI hides what you can't do, but the API is the authority.
+Each catalogue entry also says whether it forces MFA, whether a delegation carries it (stage work only; never config, rules, users or audit) and whether the posting's department/office scope narrows it. Checks = permission ∧ scope (department/ward) ∧ workflow stage eligibility. Enforced in API guards. The UI hides what you can't do, but the API is the authority.
 
 ## 4. Data protection
 | Data | Rule |

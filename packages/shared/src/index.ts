@@ -4,3 +4,7 @@ export * from "./seed.js";
 export * from "./tenant-setup.js";
 export * from "./audit.js";
 export * from "./tenant-lifecycle.js";
+export * from "./permissions.js";
+export * from "./access.js";
+export * from "./auth.js";
+export * from "./access-dto.js";

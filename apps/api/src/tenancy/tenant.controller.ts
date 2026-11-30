@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Req } from "@nestjs/common";
 import type { Request } from "express";
+import { Public } from "../auth/decorators";
 import { TenantDb } from "./tenant-db.service";
 
 export interface TenantShell {
@@ -14,6 +15,7 @@ export interface TenantShell {
 }
 
 /** Public shell data for the resolved tenant (used by the web header and login page). */
+@Public()
 @Controller("tenant")
 export class TenantController {
   constructor(@Inject(TenantDb) private readonly db: TenantDb) {}

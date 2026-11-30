@@ -10,6 +10,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../app.module";
 import { AuditService } from "../audit/audit.service";
+import { AuthGuard } from "../auth/auth.guard";
 import { APP_URL, HAS_DB, ensureTenants, type Fixture } from "../test-support/db";
 import { TenantDb } from "./tenant-db.service";
 
@@ -22,9 +23,14 @@ describe.skipIf(!HAS_DB)("tenancy over HTTP", () => {
     fx = await ensureTenants();
     process.env.APP_DATABASE_URL = APP_URL;
     process.env.TENANT_BASE_DOMAINS = "pensionpoint.in,localhost";
-    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    // This suite tests tenancy and the audit viewer, not login: swap the real AuthGuard for a
+    // stand-in that trusts a test header (auth itself is covered in auth/auth.e2e.db.test.ts).
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = mod.createNestApplication();
-    // Stand-in for the auth guard (story 0.4): a test header becomes req.principal.
+    // A test header becomes req.principal.
     app.use((req: Request, _res: Response, next: NextFunction) => {
       const h = req.headers["x-test-principal"];
       if (typeof h === "string") req.principal = JSON.parse(h);

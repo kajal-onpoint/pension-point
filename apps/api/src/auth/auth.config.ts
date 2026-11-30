@@ -1,0 +1,41 @@
+/**
+ * Auth secrets and token lifetimes from the environment. In production the API refuses to start without them;
+ * local dev and tests fall back to fixed dev-only keys.
+ *
+ *   AUTH_JWT_SECRET   >= 32 chars, signs access tokens and MFA tickets
+ *   AUTH_MFA_KEY      base64 of 32 random bytes, encrypts TOTP secrets at rest
+ *   AUTH_COOKIE_SECURE "false" only for plain-http local dev
+ */
+import { createHash } from "node:crypto";
+
+export const AUTH_CONFIG = Symbol("AUTH_CONFIG");
+
+export interface AuthConfig {
+  jwtKey: Buffer;
+  mfaKey: Buffer;
+  accessTtlSeconds: number;
+  mfaTicketTtlSeconds: number;
+  cookieSecure: boolean;
+  /** Issuer shown in authenticator apps; the tenant code is prefixed. */
+  totpIssuer: string;
+}
+
+export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig {
+  // Production (Railway sets NODE_ENV=production) must supply real keys; anything else is dev.
+  const dev = env.NODE_ENV !== "production";
+  const jwt = env.AUTH_JWT_SECRET ?? (dev ? "dev-only-jwt-secret-change-me-0123456789" : "");
+  if (jwt.length < 32) throw new Error("AUTH_JWT_SECRET must be set (at least 32 characters)");
+  const mfaRaw =
+    env.AUTH_MFA_KEY ??
+    (dev ? createHash("sha256").update("dev-only-mfa-key").digest("base64") : "");
+  const mfaKey = Buffer.from(mfaRaw, "base64");
+  if (mfaKey.length !== 32) throw new Error("AUTH_MFA_KEY must be base64 of exactly 32 bytes");
+  return {
+    jwtKey: Buffer.from(jwt, "utf8"),
+    mfaKey,
+    accessTtlSeconds: 300,
+    mfaTicketTtlSeconds: 300,
+    cookieSecure: env.AUTH_COOKIE_SECURE !== "false",
+    totpIssuer: "Pension Point",
+  };
+}
