@@ -15,7 +15,12 @@ import {
 /** Cross-checks the engine against the real baseline seed (seed/rules/maharashtra-mcs-1982.v0.json). */
 interface Seed {
   default_revision: { effective_from: string; effective_to: string | null };
-  parameters: { key: string; value: unknown }[];
+  parameters: {
+    key: string;
+    value: unknown;
+    effective_from?: string;
+    effective_to?: string | null;
+  }[];
   rate_tables: Record<string, { rows: unknown[] }>;
   dr_rate_revisions: {
     rule_key: string;
@@ -35,8 +40,8 @@ function seedRevisions(): RuleRevision[] {
     id: `seed:${p.key}`,
     rule_key: p.key,
     value: p.value,
-    effective_from: d.effective_from,
-    effective_to: d.effective_to,
+    effective_from: p.effective_from ?? d.effective_from,
+    effective_to: p.effective_to !== undefined ? p.effective_to : d.effective_to,
   }));
   for (const [table, t] of Object.entries(seed.rate_tables)) {
     const key = RATE_TABLE_RULE_KEYS[table];
