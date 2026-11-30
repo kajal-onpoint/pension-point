@@ -7,7 +7,7 @@
     "type": "MUNICIPAL_CORPORATION",
     "district": "Kolhapur",
     "subdomain": "kmc",
-    "default_lang": "mr",
+    "default_lang": "en",
     "fy_start_month": 4,
     "baseline": "maharashtra-mcs-1982",
     "branding": {
