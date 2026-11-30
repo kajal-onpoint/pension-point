@@ -63,6 +63,8 @@ Tenant config and active rule sets cached in Redis with explicit invalidation on
 ## 9. Environments
 `local` (docker compose), `dev`, `uat` (per-tenant UAT data), `prod`. Config bundles are promoted UAT → Prod via export/import. Seeds only in local/dev.
 
+`dev` is hosted as **staging** (synthetic data only): web on Vercel, API, worker, Postgres, Redis and object storage on Railway. See `docs/ops/staging.md`. UAT and prod run in India on a MeitY-empanelled cloud or state data centre from the same container images (D-14).
+
 ## 10. Observability
 Structured JSON logs (no PII; request id, tenant code, user id hash), OpenTelemetry traces, metrics (queue depth, job failures, p95 latency per route, roll generation time). Alerting on job failures and SLA breaches.
 

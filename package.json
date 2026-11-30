@@ -16,7 +16,8 @@
     "test": "turbo run test",
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/db-migrate.ts",
-    "db:seed": "tsx scripts/db-seed.ts"
+    "db:seed": "tsx scripts/db-seed.ts",
+    "db:roles": "tsx scripts/db-roles.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
