@@ -41,7 +41,7 @@ added_service       = any weightage/added years allowed by rule (rare; default 0
 qualifying_service  = gross − non_qualifying + added
 ```
 - The break types and whether each is qualifying are configuration (`break_types[]`).
-- `half_year_units` = completed six-month periods of QS **[CANDIDATE]**. Rounding of a fractional period is `qs_fraction_rule = THREE_MONTHS_OR_MORE_COUNTS_AS_HALF_YEAR` **[CANDIDATE, low confidence]**.
+- `half_year_units` = completed six-month periods of QS **[CANDIDATE]**. Rounding of a fractional period is `qs_fraction_rule = THREE_MONTHS_OR_MORE_AS_HALF_YEAR` **[CANDIDATE, low confidence]**.
 - Store QS as years, months and days, plus the derived half-year units.
 
 ### 3.3 Pensionable pay

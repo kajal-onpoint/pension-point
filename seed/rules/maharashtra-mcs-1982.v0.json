@@ -48,7 +48,7 @@
     },
     {
       "key": "qs_fraction_rule",
-      "value": "THREE_MONTHS_OR_MORE_COUNTS_AS_HALF_YEAR",
+      "value": "THREE_MONTHS_OR_MORE_AS_HALF_YEAR",
       "status": "CANDIDATE",
       "note": "Low confidence best-answer default; TMC to confirm."
     },
@@ -224,7 +224,7 @@
     },
     {
       "key": "service_gratuity_rule",
-      "value": "HALF_MONTH_PER_HALF_YEAR",
+      "value": "HALF_MONTH_EMOLUMENTS_PER_HALF_YEAR",
       "status": "CANDIDATE",
       "note": "Half a month of emoluments per completed six-monthly period of QS when QS is below the minimum for pension; best-answer default."
     },
@@ -323,256 +323,256 @@
       "status": "CANDIDATE",
       "gr_ref": "PEN-2019/C.R.58/SER-4",
       "applies_to": "Retirements on or after 2019-01-01 (para 8, 8.2); retirements 2016-01-01 to 2018-12-31 do not get the revised table",
-      "note": "Values as printed in the GR copy read on 30 Nov 2026. Ages 52 (8.708) and 76 (5.057) break the declining pattern and may be typos in the source: verify against the official GR before activation. Do NOT use the 9.073 test fixture in production.",
+      "note": "Values as printed in the GR copy read on 30 Nov 2026. Ages 52 (8.708) and 76 (5.057) break the declining pattern and may be typos in the source: verify against the official GR before activation. Do NOT use the 9.073 test fixture in production. Row key \"age\" is the age on the next birthday.",
       "rows": [
         {
-          "age_next_birthday": 20,
+          "age": 20,
           "factor": 9.19
         },
         {
-          "age_next_birthday": 21,
+          "age": 21,
           "factor": 9.187
         },
         {
-          "age_next_birthday": 22,
+          "age": 22,
           "factor": 9.186
         },
         {
-          "age_next_birthday": 23,
+          "age": 23,
           "factor": 9.185
         },
         {
-          "age_next_birthday": 24,
+          "age": 24,
           "factor": 9.184
         },
         {
-          "age_next_birthday": 25,
+          "age": 25,
           "factor": 9.183
         },
         {
-          "age_next_birthday": 26,
+          "age": 26,
           "factor": 9.182
         },
         {
-          "age_next_birthday": 27,
+          "age": 27,
           "factor": 9.18
         },
         {
-          "age_next_birthday": 28,
+          "age": 28,
           "factor": 9.178
         },
         {
-          "age_next_birthday": 29,
+          "age": 29,
           "factor": 9.176
         },
         {
-          "age_next_birthday": 30,
+          "age": 30,
           "factor": 9.173
         },
         {
-          "age_next_birthday": 31,
+          "age": 31,
           "factor": 9.169
         },
         {
-          "age_next_birthday": 32,
+          "age": 32,
           "factor": 9.164
         },
         {
-          "age_next_birthday": 33,
+          "age": 33,
           "factor": 9.159
         },
         {
-          "age_next_birthday": 34,
+          "age": 34,
           "factor": 9.152
         },
         {
-          "age_next_birthday": 35,
+          "age": 35,
           "factor": 9.145
         },
         {
-          "age_next_birthday": 36,
+          "age": 36,
           "factor": 9.136
         },
         {
-          "age_next_birthday": 37,
+          "age": 37,
           "factor": 9.126
         },
         {
-          "age_next_birthday": 38,
+          "age": 38,
           "factor": 9.116
         },
         {
-          "age_next_birthday": 39,
+          "age": 39,
           "factor": 9.103
         },
         {
-          "age_next_birthday": 40,
+          "age": 40,
           "factor": 9.09
         },
         {
-          "age_next_birthday": 41,
+          "age": 41,
           "factor": 9.075
         },
         {
-          "age_next_birthday": 42,
+          "age": 42,
           "factor": 9.059
         },
         {
-          "age_next_birthday": 43,
+          "age": 43,
           "factor": 9.04
         },
         {
-          "age_next_birthday": 44,
+          "age": 44,
           "factor": 9.019
         },
         {
-          "age_next_birthday": 45,
+          "age": 45,
           "factor": 8.996
         },
         {
-          "age_next_birthday": 46,
+          "age": 46,
           "factor": 8.971
         },
         {
-          "age_next_birthday": 47,
+          "age": 47,
           "factor": 8.943
         },
         {
-          "age_next_birthday": 48,
+          "age": 48,
           "factor": 8.913
         },
         {
-          "age_next_birthday": 49,
+          "age": 49,
           "factor": 8.881
         },
         {
-          "age_next_birthday": 50,
+          "age": 50,
           "factor": 8.846
         },
         {
-          "age_next_birthday": 51,
+          "age": 51,
           "factor": 8.808
         },
         {
-          "age_next_birthday": 52,
+          "age": 52,
           "factor": 8.708,
           "suspect": true
         },
         {
-          "age_next_birthday": 53,
+          "age": 53,
           "factor": 8.724
         },
         {
-          "age_next_birthday": 54,
+          "age": 54,
           "factor": 8.678
         },
         {
-          "age_next_birthday": 55,
+          "age": 55,
           "factor": 8.627
         },
         {
-          "age_next_birthday": 56,
+          "age": 56,
           "factor": 8.572
         },
         {
-          "age_next_birthday": 57,
+          "age": 57,
           "factor": 8.512
         },
         {
-          "age_next_birthday": 58,
+          "age": 58,
           "factor": 8.446
         },
         {
-          "age_next_birthday": 59,
+          "age": 59,
           "factor": 8.371
         },
         {
-          "age_next_birthday": 60,
+          "age": 60,
           "factor": 8.287
         },
         {
-          "age_next_birthday": 61,
+          "age": 61,
           "factor": 8.194
         },
         {
-          "age_next_birthday": 62,
+          "age": 62,
           "factor": 8.093
         },
         {
-          "age_next_birthday": 63,
+          "age": 63,
           "factor": 7.982
         },
         {
-          "age_next_birthday": 64,
+          "age": 64,
           "factor": 7.862
         },
         {
-          "age_next_birthday": 65,
+          "age": 65,
           "factor": 7.731
         },
         {
-          "age_next_birthday": 66,
+          "age": 66,
           "factor": 7.591
         },
         {
-          "age_next_birthday": 67,
+          "age": 67,
           "factor": 7.431
         },
         {
-          "age_next_birthday": 68,
+          "age": 68,
           "factor": 7.262
         },
         {
-          "age_next_birthday": 69,
+          "age": 69,
           "factor": 7.083
         },
         {
-          "age_next_birthday": 70,
+          "age": 70,
           "factor": 6.897
         },
         {
-          "age_next_birthday": 71,
+          "age": 71,
           "factor": 6.703
         },
         {
-          "age_next_birthday": 72,
+          "age": 72,
           "factor": 6.502
         },
         {
-          "age_next_birthday": 73,
+          "age": 73,
           "factor": 6.296
         },
         {
-          "age_next_birthday": 74,
+          "age": 74,
           "factor": 6.085
         },
         {
-          "age_next_birthday": 75,
+          "age": 75,
           "factor": 5.872
         },
         {
-          "age_next_birthday": 76,
+          "age": 76,
           "factor": 5.057,
           "suspect": true
         },
         {
-          "age_next_birthday": 77,
+          "age": 77,
           "factor": 5.443
         },
         {
-          "age_next_birthday": 78,
+          "age": 78,
           "factor": 5.229
         },
         {
-          "age_next_birthday": 79,
+          "age": 79,
           "factor": 5.018
         },
         {
-          "age_next_birthday": 80,
+          "age": 80,
           "factor": 4.812
         },
         {
-          "age_next_birthday": 81,
+          "age": 81,
           "factor": 4.611
         }
       ],
