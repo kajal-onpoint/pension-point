@@ -1,7 +1,9 @@
 import { Controller, Get, Req } from "@nestjs/common";
 import type { Request } from "express";
+import { Public } from "../auth/decorators";
 
 /** Public shell data for the resolved tenant (used by the web header and login page). */
+@Public()
 @Controller("tenant")
 export class TenantController {
   @Get()
