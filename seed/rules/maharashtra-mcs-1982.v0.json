@@ -1,6 +1,6 @@
 {
   "baseline": "maharashtra-mcs-1982",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "prepared": "2026-11-30",
   "warning": "Every value is a candidate until confirmed by each tenant's Accounts & Legal. Statuses: CONFIRMED_OBS = verified by arithmetic on ZP output; CANDIDATE = believed correct, confirm; TO_CONFIRM = unknown, engine must block while null. A TO_CONFIRM parameter always has value null. Operational settings (LC cycle, lump-sum routing) live in tenant cycle_settings, not here.",
   "default_revision": {
@@ -8,6 +8,15 @@
     "effective_from": "1982-01-01",
     "effective_to": null
   },
+  "government_resolutions": [
+    {
+      "gr_no": "PEN-2019/C.R.58/SER-4",
+      "gr_date": "2019-03-01",
+      "subject_en": "Pension provisions of the Maharashtra Civil Services (Revised Pay) Rules 2019 (7th pay commission): pension, family pension, gratuity, commutation",
+      "issuing_department": "Finance Department, Government of Maharashtra",
+      "statewide_effective_from": "2016-01-01"
+    }
+  ],
   "parameters": [
     {
       "key": "superannuation_age_years",
@@ -28,9 +37,9 @@
     },
     {
       "key": "birthday_on_first_rule",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "If DOB is 1st of month. Candidate value PREVIOUS_MONTH_END (Q-22)."
+      "value": "PREVIOUS_MONTH_END",
+      "status": "CANDIDATE",
+      "note": "Retire on the last day of the previous month when DOB is the 1st (Maharashtra service rules; Q-22). Best-answer default, 30 Nov 2026."
     },
     {
       "key": "service_end_inclusive",
@@ -39,15 +48,17 @@
     },
     {
       "key": "qs_fraction_rule",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "How a fractional half-year counts for half-year units"
+      "value": "THREE_MONTHS_OR_MORE_COUNTS_AS_HALF_YEAR",
+      "status": "CANDIDATE",
+      "note": "Low confidence best-answer default; TMC to confirm."
     },
     {
       "key": "pensionable_pay_basis",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "LAST_PAY | AVG_10 | MAX_OF_BOTH. Sources disagree: research workbook uses MAX_OF_BOTH, briefing says AVG_10 (Q-03)."
+      "value": "MAX_OF_BOTH",
+      "status": "CANDIDATE",
+      "note": "50% of last basic pay or of the 10-month average, whichever is more beneficial: GR PEN-2019/C.R.58/SER-4 dated 1 Mar 2019 para 5.1 (Q-03). Confirm TMC adopted the GR.",
+      "gr_ref": "PEN-2019/C.R.58/SER-4",
+      "gr_date": "2019-03-01"
     },
     {
       "key": "avg_pay_months",
@@ -102,14 +113,23 @@
       "value": 7,
       "status": "CONFIRMED_OBS",
       "unit": "years",
-      "note": "ZP PPO wording"
+      "note": "Death AFTER retirement only (Rule 116(4)(a)(ii), unchanged by the 2019 GR para 7.2). ZP PPO wording."
+    },
+    {
+      "key": "fp_enhanced_years_death_in_service",
+      "value": 10,
+      "status": "CANDIDATE",
+      "unit": "years",
+      "note": "Enhanced family pension for 10 years from the date of death, no age limit, for death in service on or after 1 Jan 2016: GR PEN-2019/C.R.58/SER-4 dated 1 Mar 2019 para 7.1 (amends Rule 116(4)(a)(i)). Earlier deaths: fp_enhanced_years and fp_enhanced_until_age.",
+      "gr_ref": "PEN-2019/C.R.58/SER-4",
+      "gr_date": "2019-03-01"
     },
     {
       "key": "fp_enhanced_until_age",
       "value": 65,
       "status": "CONFIRMED_OBS",
       "unit": "years",
-      "note": "ZP PPO wording"
+      "note": "Death AFTER retirement only. For death in service the age limit was deleted (2019 GR para 7.1). ZP PPO wording."
     },
     {
       "key": "fp_enhanced_cap_to_service_pension",
@@ -118,15 +138,59 @@
     },
     {
       "key": "minimum_family_pension",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "unit": "INR/month"
+      "value": 7500,
+      "status": "CANDIDATE",
+      "unit": "INR/month",
+      "note": "Assumed equal to minimum pension; TMC to confirm (Q-07)."
     },
     {
       "key": "family_eligibility_rules",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "Order and conditions of eligible members"
+      "value": {
+        "order": [
+          {
+            "member": "SPOUSE",
+            "ends_on": [
+              "DEATH",
+              "REMARRIAGE"
+            ],
+            "note": "More than one eligible spouse: equal shares"
+          },
+          {
+            "member": "SON",
+            "ends_on": [
+              "DEATH",
+              "AGE_25",
+              "MARRIAGE",
+              "EMPLOYMENT"
+            ]
+          },
+          {
+            "member": "DAUGHTER",
+            "ends_on": [
+              "DEATH",
+              "AGE_25",
+              "MARRIAGE",
+              "EMPLOYMENT"
+            ]
+          },
+          {
+            "member": "DISABLED_CHILD",
+            "ends_on": [
+              "DEATH",
+              "EMPLOYMENT"
+            ],
+            "note": "For life, with periodic disability certificate"
+          },
+          {
+            "member": "DEPENDENT_PARENT",
+            "ends_on": [
+              "DEATH"
+            ]
+          }
+        ]
+      },
+      "status": "CANDIDATE",
+      "note": "Best-answer default; remarriage and unmarried/widowed/divorced daughter rules to confirm with TMC (Q-07). Children take turns eldest first."
     },
     {
       "key": "gratuity_rate_per_half_year",
@@ -145,22 +209,24 @@
     },
     {
       "key": "gratuity_ceiling",
-      "value": null,
-      "status": "TO_CONFIRM",
+      "value": 1400000,
+      "status": "CANDIDATE",
       "unit": "INR",
-      "note": "Monetary ceiling; engine blocks while null"
+      "note": "Rs 14 lakh for retirements/deaths from 1 Jan 2016: GR PEN-2019/C.R.58/SER-4 dated 1 Mar 2019 para 6 and 6.1. Cabinet approved Rs 20 lakh in Oct 2024; add a new revision when that GR and its effective date are known (Q-04).",
+      "gr_ref": "PEN-2019/C.R.58/SER-4",
+      "gr_date": "2019-03-01"
     },
     {
       "key": "gratuity_emoluments_basis",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "BASIC | BASIC_PLUS_DA. Research workbook uses BASIC (Q-04)."
+      "value": "BASIC",
+      "status": "CANDIDATE",
+      "note": "Matches the research workbook and golden GC-02; low confidence, TMC to confirm (Q-04)."
     },
     {
       "key": "service_gratuity_rule",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "Gratuity when QS < minimum (gratuity-only cases)"
+      "value": "HALF_MONTH_PER_HALF_YEAR",
+      "status": "CANDIDATE",
+      "note": "Half a month of emoluments per completed six-monthly period of QS when QS is below the minimum for pension; best-answer default."
     },
     {
       "key": "commutation_max_pct",
@@ -186,9 +252,9 @@
     },
     {
       "key": "commutation_reduction_start_rule",
-      "value": "EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE",
+      "value": "FROM_MONTH_AFTER_PAYMENT",
       "status": "CANDIDATE",
-      "note": "ZP CPO wording. Alternative FROM_MONTH_AFTER_PAYMENT matches ZP bill row ZP-E / golden RL-05 (Q-25)."
+      "note": "Matches ZP bill row ZP-E / golden RL-05; the 2019 GR is silent (Q-25). Alternative: EARLIER_OF_3_MONTHS_FROM_ORDER_OR_PAYMENT_DATE (ZP CPO wording)."
     },
     {
       "key": "rounding_rule",
@@ -197,9 +263,9 @@
     },
     {
       "key": "part_month_rule",
-      "value": null,
-      "status": "TO_CONFIRM",
-      "note": "PRO_RATA_CALENDAR_DAYS expected; confirm"
+      "value": "PRO_RATA_CALENDAR_DAYS",
+      "status": "CANDIDATE",
+      "note": "Standard practice; TMC to confirm (Q-09)."
     },
     {
       "key": "additional_pension_effective_rule",
@@ -254,9 +320,263 @@
       ]
     },
     "COMMUTATION_FACTOR": {
-      "status": "TO_CONFIRM",
-      "rows": [],
-      "note": "Load the factor table from the applicable GR. Engine blocks if age missing. Do NOT use the 9.073 test fixture in production."
+      "status": "CANDIDATE",
+      "gr_ref": "PEN-2019/C.R.58/SER-4",
+      "applies_to": "Retirements on or after 2019-01-01 (para 8, 8.2); retirements 2016-01-01 to 2018-12-31 do not get the revised table",
+      "note": "Values as printed in the GR copy read on 30 Nov 2026. Ages 52 (8.708) and 76 (5.057) break the declining pattern and may be typos in the source: verify against the official GR before activation. Do NOT use the 9.073 test fixture in production.",
+      "rows": [
+        {
+          "age_next_birthday": 20,
+          "factor": 9.19
+        },
+        {
+          "age_next_birthday": 21,
+          "factor": 9.187
+        },
+        {
+          "age_next_birthday": 22,
+          "factor": 9.186
+        },
+        {
+          "age_next_birthday": 23,
+          "factor": 9.185
+        },
+        {
+          "age_next_birthday": 24,
+          "factor": 9.184
+        },
+        {
+          "age_next_birthday": 25,
+          "factor": 9.183
+        },
+        {
+          "age_next_birthday": 26,
+          "factor": 9.182
+        },
+        {
+          "age_next_birthday": 27,
+          "factor": 9.18
+        },
+        {
+          "age_next_birthday": 28,
+          "factor": 9.178
+        },
+        {
+          "age_next_birthday": 29,
+          "factor": 9.176
+        },
+        {
+          "age_next_birthday": 30,
+          "factor": 9.173
+        },
+        {
+          "age_next_birthday": 31,
+          "factor": 9.169
+        },
+        {
+          "age_next_birthday": 32,
+          "factor": 9.164
+        },
+        {
+          "age_next_birthday": 33,
+          "factor": 9.159
+        },
+        {
+          "age_next_birthday": 34,
+          "factor": 9.152
+        },
+        {
+          "age_next_birthday": 35,
+          "factor": 9.145
+        },
+        {
+          "age_next_birthday": 36,
+          "factor": 9.136
+        },
+        {
+          "age_next_birthday": 37,
+          "factor": 9.126
+        },
+        {
+          "age_next_birthday": 38,
+          "factor": 9.116
+        },
+        {
+          "age_next_birthday": 39,
+          "factor": 9.103
+        },
+        {
+          "age_next_birthday": 40,
+          "factor": 9.09
+        },
+        {
+          "age_next_birthday": 41,
+          "factor": 9.075
+        },
+        {
+          "age_next_birthday": 42,
+          "factor": 9.059
+        },
+        {
+          "age_next_birthday": 43,
+          "factor": 9.04
+        },
+        {
+          "age_next_birthday": 44,
+          "factor": 9.019
+        },
+        {
+          "age_next_birthday": 45,
+          "factor": 8.996
+        },
+        {
+          "age_next_birthday": 46,
+          "factor": 8.971
+        },
+        {
+          "age_next_birthday": 47,
+          "factor": 8.943
+        },
+        {
+          "age_next_birthday": 48,
+          "factor": 8.913
+        },
+        {
+          "age_next_birthday": 49,
+          "factor": 8.881
+        },
+        {
+          "age_next_birthday": 50,
+          "factor": 8.846
+        },
+        {
+          "age_next_birthday": 51,
+          "factor": 8.808
+        },
+        {
+          "age_next_birthday": 52,
+          "factor": 8.708,
+          "suspect": true
+        },
+        {
+          "age_next_birthday": 53,
+          "factor": 8.724
+        },
+        {
+          "age_next_birthday": 54,
+          "factor": 8.678
+        },
+        {
+          "age_next_birthday": 55,
+          "factor": 8.627
+        },
+        {
+          "age_next_birthday": 56,
+          "factor": 8.572
+        },
+        {
+          "age_next_birthday": 57,
+          "factor": 8.512
+        },
+        {
+          "age_next_birthday": 58,
+          "factor": 8.446
+        },
+        {
+          "age_next_birthday": 59,
+          "factor": 8.371
+        },
+        {
+          "age_next_birthday": 60,
+          "factor": 8.287
+        },
+        {
+          "age_next_birthday": 61,
+          "factor": 8.194
+        },
+        {
+          "age_next_birthday": 62,
+          "factor": 8.093
+        },
+        {
+          "age_next_birthday": 63,
+          "factor": 7.982
+        },
+        {
+          "age_next_birthday": 64,
+          "factor": 7.862
+        },
+        {
+          "age_next_birthday": 65,
+          "factor": 7.731
+        },
+        {
+          "age_next_birthday": 66,
+          "factor": 7.591
+        },
+        {
+          "age_next_birthday": 67,
+          "factor": 7.431
+        },
+        {
+          "age_next_birthday": 68,
+          "factor": 7.262
+        },
+        {
+          "age_next_birthday": 69,
+          "factor": 7.083
+        },
+        {
+          "age_next_birthday": 70,
+          "factor": 6.897
+        },
+        {
+          "age_next_birthday": 71,
+          "factor": 6.703
+        },
+        {
+          "age_next_birthday": 72,
+          "factor": 6.502
+        },
+        {
+          "age_next_birthday": 73,
+          "factor": 6.296
+        },
+        {
+          "age_next_birthday": 74,
+          "factor": 6.085
+        },
+        {
+          "age_next_birthday": 75,
+          "factor": 5.872
+        },
+        {
+          "age_next_birthday": 76,
+          "factor": 5.057,
+          "suspect": true
+        },
+        {
+          "age_next_birthday": 77,
+          "factor": 5.443
+        },
+        {
+          "age_next_birthday": 78,
+          "factor": 5.229
+        },
+        {
+          "age_next_birthday": 79,
+          "factor": 5.018
+        },
+        {
+          "age_next_birthday": 80,
+          "factor": 4.812
+        },
+        {
+          "age_next_birthday": 81,
+          "factor": 4.611
+        }
+      ],
+      "gr_date": "2019-03-01"
     },
     "DEATH_GRATUITY_SLABS": {
       "status": "CANDIDATE",
