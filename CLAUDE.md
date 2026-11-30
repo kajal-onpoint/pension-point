@@ -1,6 +1,6 @@
 # CLAUDE.md — Pension Point
 
-You are building **Pension Point**, a multi-tenant pension management platform for Maharashtra local bodies (municipal corporations first; councils, nagar panchayats and zilla parishads later; Maharashtra only, D-14), built by onPoint Nexus. One codebase and one deployment serve many corporations ("tenants"). Each tenant has its own branding, departments, users, approval workflows, pension rule overrides, document templates and data. TMC (Thane) is tenant #1 and KMC (Kolhapur) is tenant #2.
+You are building **Pension Point**, a multi-tenant pension management platform for Maharashtra local bodies (municipal corporations first; councils, nagar panchayats and zilla parishads later; Maharashtra only, D-16), built by onPoint Nexus. One codebase and one deployment serve many corporations ("tenants"). Each tenant has its own branding, departments, users, approval workflows, pension rule overrides, document templates and data. TMC (Thane) is tenant #1 and KMC (Kolhapur) is tenant #2.
 
 Read this file fully before any task. For details, read the doc that matches the task (map at the bottom). When a doc and this file disagree, this file wins; flag the conflict.
 
@@ -19,7 +19,7 @@ Pension Point digitises two cycles. **(1) The pension case cycle:** a clerk open
 7. **Returns, rejections and overrides need a written reason.** Enforce this in the API, not just the UI.
 8. **Privacy by default.** Never store a full Aadhaar number. Store only the last 4 digits plus an optional vault token. Mask bank accounts (••1234) everywhere except where a permission explicitly allows unmasking, and audit every unmask. No PII in logs, error messages, analytics or URLs. Do not collect religion, caste or similar fields unless a tenant rule explicitly requires them.
 9. **No AI in the decision path.** Phase 1–3 ship with no AI features. When OCR assistance arrives (Phase 4), it may only *suggest* values that a human confirms. It never calculates, approves or overwrites data.
-10. **Bilingual.** All user-facing strings go through i18n (`en`, `mr`). English is the default language for every tenant and the app; Marathi is fully supported and selectable, to show the multilingual capability (D-15). Official documents support Marathi and English. Dates are displayed as DD/MM/YYYY. Amounts appear in figures and in words (Indian numbering: lakh, crore).
+10. **Bilingual.** All user-facing strings go through i18n (`en`, `mr`). Official documents support Marathi and English. Dates are displayed as DD/MM/YYYY. Amounts appear in figures and in words (Indian numbering: lakh, crore).
 11. **The prototype banner rule.** Until a tenant signs off, generated documents carry a "DRAFT / SAMPLE" watermark and placeholder signatories.
 
 ## 3. Tech stack (see `docs/adr/ADR-001-stack.md`)

@@ -9,7 +9,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 |---|---|
 | `tenants` | code (unique), name_en, name_mr, type (body type, see `body_type_presets`), preset_version, district, status (SETUP/UAT/LIVE/SUSPENDED), baseline_id, go_live_date, branding jsonb |
 | `tenant_domains` | owner_tenant_id, hostname (unique), is_primary (read through the SECURITY DEFINER function `resolve_tenant(hostname)`, because it runs before tenant context exists) |
-| `baselines` | code (only maharashtra-mcs-1982, D-14), version, description |
+| `baselines` | code (only maharashtra-mcs-1982, D-16), version, description |
 | `government_resolutions` | gr_no, gr_date, subject_en/mr, issuing_department, statewide_effective_from, document storage_key (ADR-005) |
 | `body_type_presets` | body_type (MUNICIPAL_CORPORATION/MUNICIPAL_COUNCIL/NAGAR_PANCHAYAT/ZILLA_PARISHAD), version, defaults jsonb (workflows, payment_route, bill template, payment file format, checklists, number patterns; never rule values) |
 | `baseline_rule_revisions` | baseline_id, rule_key, value jsonb, government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status |
@@ -21,7 +21,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 ## 2. Tenant configuration
 | Table | Key columns |
 |---|---|
-| `tenant_profile` | address, letterhead, ddo_code, treasury, head_of_account jsonb, tan, fy_start_month, default_lang (default `en`, D-15), payment_route (OWN_FUND_BANK/TREASURY) |
+| `tenant_profile` | address, letterhead, ddo_code, treasury, head_of_account jsonb, tan, fy_start_month, default_lang, payment_route (OWN_FUND_BANK/TREASURY) |
 | `signatories` | designation_id, display_name_en/mr, role_in_docs (PPO_SIGNER, BILL_DDO…), effective_from/to |
 | `departments` | code, name_en/mr, parent_id, active |
 | `offices` (wards/zones) | code, name_en/mr, type, parent_id |

@@ -8,7 +8,7 @@ Reference prototype (TMC, clickable): https://claude.ai/artifact/CZwi45iyVcjBD5Z
 3. **Explain numbers.** Every computed amount can expand to show its formula, inputs and rule revision.
 4. **Never lose work.** Autosave drafts; warn before leaving with unsaved edits.
 5. **Plain language, bilingual.** Marathi and English toggle; official terms with tooltips (glossary).
-6. **Seniors first (app).** 18px+ base text, large buttons, high contrast, minimal typing, English default with Marathi one tap away (D-15), voice-friendly labels.
+6. **Seniors first (app).** 18px+ base text, large buttons, high contrast, minimal typing, Marathi default, voice-friendly labels.
 
 ## 2. Layout (staff web)
 - Header: tenant logo and name ("TMC – Pension Point"), environment badge (UAT/DRAFT), user name, designation, language toggle, switch posting (if multiple).

@@ -18,10 +18,8 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | D-11 | Workflow conditions are JSONLogic, not string expressions | 30 Nov 2026 | Product Owner |
 | D-12 | A PPO is its own entity; beneficiaries (original pensioner, then family pensioner) are pensioner records under it | 30 Nov 2026 | Product Owner |
 | D-13 | One rule revision per GR; DR is one rate per revision; table rules are replaced whole | 30 Nov 2026 | Product Owner |
-| D-14 | Scope is Maharashtra only. One baseline (`maharashtra-mcs-1982`); configurability means across Maharashtra local bodies (corporations, councils, nagar panchayats, zilla parishads), never other states | 30 Nov 2026 | Product Owner |
-| D-15 | English is the default language; Marathi is fully supported and selectable to show multilingual capability | 30 Nov 2026 | Product Owner |
-| D-16 | Use the existing Railway account as the single environment until the app is complete; no staging/production split for now | 30 Nov 2026 | Product Owner |
 | D-14 | Staging (`dev`, synthetic data only) runs web on Vercel and API, worker, Postgres 16, Redis and S3-compatible storage on Railway (Singapore). UAT and prod stay India-hosted, built from the same `infra/docker/*.Dockerfile` (docs/ops/staging.md) | 30 Nov 2026 | Proposed, awaiting Product Owner |
+| D-16 | Scope is Maharashtra only. One baseline (`maharashtra-mcs-1982`); configurability means across Maharashtra local bodies (corporations, councils, nagar panchayats, zilla parishads), never other states | 30 Nov 2026 | Product Owner |
 
 ## B. Open questions — to confirm with each corporation (TMC first)
 | ID | Question | Area | Owner | Blocks |

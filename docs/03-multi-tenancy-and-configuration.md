@@ -1,7 +1,7 @@
 # 03 — Multi-tenancy and Configuration
 
 ## 1. Tenancy model
-- **Tenant** = one Maharashtra local body running its own pension office: a municipal corporation now; a municipal council, nagar panchayat or zilla parishad later. Maharashtra only (D-14). Branded "<CODE> – Pension Point".
+- **Tenant** = one Maharashtra local body running its own pension office: a municipal corporation now; a municipal council, nagar panchayat or zilla parishad later. Maharashtra only (D-16). Branded "<CODE> – Pension Point".
 - **One platform, shared schema, row-level isolation** (ADR-002): every tenant-owned row has `tenant_id`. Postgres RLS policies use `current_setting('app.tenant_id')`. The API sets it per request inside a transaction (`SET LOCAL`).
 - **Deployment flexibility:** the same build can run as (a) the shared multi-tenant cloud (default), or (b) a dedicated single-tenant deployment for a corporation whose policy requires its own data centre. Code must never assume a single deployment model; tenant context is always explicit.
 - **Object storage:** keys are prefixed `tenants/{tenant_id}/…`. Optional per-tenant encryption key.
@@ -40,7 +40,7 @@ See ADR-005.
 ## 4. Configuration catalogue (what is configurable)
 
 ### 4.1 Corporation profile
-`code`, `name_en`, `name_mr`, `type` (MUNICIPAL_CORPORATION | MUNICIPAL_COUNCIL | NAGAR_PANCHAYAT | ZILLA_PARISHAD | OTHER), `payment_route` (OWN_FUND_BANK | TREASURY), district, address EN/MR, phone, email, website, logo, letterhead header/footer (EN/MR), primary/accent colours, default language (`en` unless the tenant asks otherwise, D-15), financial year start month, timezone (Asia/Kolkata), DDO code, treasury/sub-treasury name and code, head of account (demand no., major/minor/sub/detailed/sub-detailed heads, scheme code), PAN/TAN for TDS, go-live date.
+`code`, `name_en`, `name_mr`, `type` (MUNICIPAL_CORPORATION | MUNICIPAL_COUNCIL | NAGAR_PANCHAYAT | ZILLA_PARISHAD | OTHER), `payment_route` (OWN_FUND_BANK | TREASURY), district, address EN/MR, phone, email, website, logo, letterhead header/footer (EN/MR), primary/accent colours, default language, financial year start month, timezone (Asia/Kolkata), DDO code, treasury/sub-treasury name and code, head of account (demand no., major/minor/sub/detailed/sub-detailed heads, scheme code), PAN/TAN for TDS, go-live date.
 
 ### 4.2 Organisation
 - **Departments** (code, name EN/MR, parent, active).

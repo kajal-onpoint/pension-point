@@ -28,7 +28,7 @@ export const TENANTS: readonly TenantShellConfig[] = [
     nameMr: "ठाणे महानगरपालिका",
     productNameEn: "TMC – Pension Point",
     productNameMr: "ठाणे मनपा – पेन्शन पॉइंट",
-    defaultLang: "en",
+    defaultLang: "mr",
     status: "SETUP",
     branding: {
       primary: "#0A3A5E",
@@ -46,7 +46,7 @@ export const TENANTS: readonly TenantShellConfig[] = [
     nameMr: "कोल्हापूर महानगरपालिका",
     productNameEn: "KMC – Pension Point",
     productNameMr: "कोल्हापूर मनपा – पेन्शन पॉइंट",
-    defaultLang: "en",
+    defaultLang: "mr",
     status: "SETUP",
     branding: {
       primary: "#5B1A1A",

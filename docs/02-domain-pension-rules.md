@@ -7,7 +7,7 @@
 > Nothing in this file is a code constant. Each parameter below has a `key` that exists in `seed/rules/maharashtra-mcs-1982.v0.json`. The engine reads it from the active rule revision for the tenant and event date.
 
 ## 1. Legal framework
-- **Scope: Maharashtra only (D-14).** Every tenant is a Maharashtra local body on the single baseline `maharashtra-mcs-1982`. Differences between local bodies are tenant choices, adoption dates and resolutions, never a second baseline (ADR-005).
+- **Scope: Maharashtra only (D-16).** Every tenant is a Maharashtra local body on the single baseline `maharashtra-mcs-1982`. Differences between local bodies are tenant choices, adoption dates and resolutions, never a second baseline (ADR-005).
 - **Maharashtra Civil Services (Pension) Rules, 1982** (MCS Pension Rules), as adopted by each municipal corporation, sometimes with local General Body resolutions.
 - **Maharashtra Civil Services (Commutation of Pension) Rules, 1984.**
 - Government Resolutions (GRs) revise DR, ceilings, commutation tables and pay commission fixation. Each revision is a `rule_revision` with its GR number and date.

@@ -7,7 +7,7 @@
     "type": "MUNICIPAL_CORPORATION",
     "district": "Thane",
     "subdomain": "tmc",
-    "default_lang": "en",
+    "default_lang": "mr",
     "fy_start_month": 4,
     "baseline": "maharashtra-mcs-1982",
     "branding": {

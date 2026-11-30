@@ -2,7 +2,7 @@
 Status: Proposed · Date: 30 Nov 2026
 
 ## Context
-Pension Point serves Maharashtra local bodies only (D-14). Municipal corporations, municipal councils, nagar panchayats and zilla parishads all apply the Maharashtra Civil Services (Pension) Rules 1982 and the Commutation Rules 1984. They differ in how they apply them:
+Pension Point serves Maharashtra local bodies only (D-16). Municipal corporations, municipal councils, nagar panchayats and zilla parishads all apply the Maharashtra Civil Services (Pension) Rules 1982 and the Commutation Rules 1984. They differ in how they apply them:
 
 - **Payment route.** Corporations and councils pay pensions from their own fund through a bank. Zilla parishad staff are paid through the district treasury (the ZP bill is MTR-44A).
 - **Audit and approvals.** Who audits (Local Fund Audit, a chief auditor), who signs the PPO, and the approval chain.
