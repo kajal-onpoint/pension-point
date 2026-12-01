@@ -257,8 +257,8 @@ const DEMO_CASES: DemoCase[] = [
       eventDate: "2005-03-31",
       lastPay: 12450,
       monthlyPay: [8125, 8125, 8125, 8125, 8125, 8300, 8300, 8300, 8300, 8300],
-      commutationPct: 0.4,
-      commutationPaymentDate: "2005-06-15",
+      // no commutation: only the 2019 commutation factor table is configured so far
+      commutationPct: null,
       bankIfsc: "TJSB0000012",
       bankAccountLast4: "3071",
     },
@@ -292,8 +292,8 @@ const DEMO_CASES: DemoCase[] = [
       eventDate: "2015-09-30",
       lastPay: 19070,
       monthlyPay: null,
-      commutationPct: 0.4,
-      commutationPaymentDate: "2015-12-15",
+      // no commutation: only the 2019 commutation factor table is configured so far
+      commutationPct: null,
       bankIfsc: "MAHB0000981",
       bankAccountLast4: "5528",
     },

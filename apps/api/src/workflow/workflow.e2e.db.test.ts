@@ -449,9 +449,10 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
     const byName = (n: string) => list.find((c) => c.employeeName.startsWith(n))!.id;
     const old = (await clerk.get(`/cases/${byName("Madhukar")}`).expect(200)).body;
     expect(old.details.pay.payCommissionCode).toBe("5PC");
-    expect(old.calc.summary.pensionable_pay).toBe("12450");
+    // 10-month average of basic + dearness pay: (8125 + 4062.50) x 5 and (8300 + 4150) x 5
+    expect(old.calc.summary.pensionable_pay).toBe("12319");
     const vrs = (await clerk.get(`/cases/${byName("Rekha")}`).expect(200)).body;
-    expect(vrs.calc.status).toBe("OK");
+    expect([vrs.calc.status, vrs.calc.blockedCode, vrs.calc.flags]).toEqual(["OK", null, []]);
     expect(Number(vrs.calc.summary.net_gratuity)).toBe(
       Number(vrs.calc.summary.gratuity) - 150000 - 75000,
     );
@@ -475,15 +476,17 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
       documents: { COURT_ORDER: ["FAMILY"] },
       version: view.version,
     };
-    await admin.put("/intake-config").send(body).expect(400); // no reason
+    await admin.put("/intake-config", body).expect(400); // no reason
     await admin
-      .put("/intake-config")
-      .send({ ...body, config: { fields: { "personal.religion": {} } }, reason: "Local form" })
+      .put("/intake-config", {
+        ...body,
+        config: { fields: { "personal.religion": {} } },
+        reason: "Local form",
+      })
       .expect(400); // not a field the product captures
     const saved = (
       await admin
-        .put("/intake-config")
-        .send({ ...body, reason: "Match the TMC pension form" })
+        .put("/intake-config", { ...body, reason: "Match the TMC pension form" })
         .expect(200)
     ).body;
     expect(saved.version).toBe(view.version + 1);
@@ -492,15 +495,21 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
     expect(
       saved.documents.find((d: { code: string }) => d.code === "COURT_ORDER").mandatoryFor,
     ).toEqual(["FAMILY"]);
-    await admin
-      .put("/intake-config")
-      .send({ ...body, reason: "Again" })
-      .expect(409); // stale version
+    await admin.put("/intake-config", { ...body, reason: "Again" }).expect(409); // stale version
     const opts = (await as("tmc.clerk.health").get("/cases/form-options").expect(200)).body;
     expect(opts.intake.fields["personal.pan"].label.en).toBe("PAN (as on the PPO form)");
     await as("tmc.clerk.health")
-      .put("/intake-config")
-      .send({ ...body, reason: "x".repeat(10) })
+      .put("/intake-config", { ...body, reason: "x".repeat(10) })
       .expect(403);
+    // put the tenant back as it was
+    const court = view.documents.find((d: { code: string }) => d.code === "COURT_ORDER");
+    await admin
+      .put("/intake-config", {
+        config: view.tenant ?? {},
+        documents: { COURT_ORDER: court.mandatoryFor },
+        version: saved.version,
+        reason: "Restore after test",
+      })
+      .expect(200);
   });
 });

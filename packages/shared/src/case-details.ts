@@ -14,6 +14,7 @@
  */
 import { z } from "zod";
 import { INTAKE_FIELDS, isRequired, isVisible, type IntakeConfig } from "./intake-config.js";
+import { PAY_COMMISSION_CODES, type PayCommissionCode } from "./enums.js";
 
 // ---------------------------------------------------------------- vocabularies
 
@@ -29,12 +30,9 @@ export const PENSIONER_TYPES = ["SELF", "FAMILY"] as const;
 export const PENSION_SCHEMES = ["OPS", "NPS", "RNPS"] as const;
 export const CASE_SOURCES = ["RETIREMENT_LIST", "DEATH_INTIMATION", "APPLICATION"] as const;
 /**
- * Pay commission codes, matching the pay-commission master's codes (GR / pay commission
- * thread). Level codes on pay rows: 7PC 'S-1'..'S-30', 6PC '<band>/<grade pay>' e.g.
- * 'PB-2/4300', 5PC and 4PC the scale string without spaces e.g. '5500-175-9000'.
+ * Level codes on pay rows: 7PC 'S-1'..'S-30', 6PC '<band>/<grade pay>' e.g. 'PB-2/4300',
+ * 5PC and 4PC the scale string without spaces e.g. '5500-175-9000'.
  */
-export const PAY_COMMISSION_CODES = ["4PC", "5PC", "6PC", "7PC"] as const;
-export type PayCommissionCode = (typeof PAY_COMMISSION_CODES)[number];
 export const PAY_STRUCTURE_OF: Record<PayCommissionCode, "SCALE" | "PAY_BAND_GP" | "PAY_MATRIX"> = {
   "4PC": "SCALE",
   "5PC": "SCALE",

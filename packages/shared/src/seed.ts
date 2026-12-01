@@ -6,7 +6,15 @@
  * Unknown keys are kept (passthrough) so a newer seed file does not break an older loader.
  */
 import { z } from "zod";
-import { BODY_TYPES, LANGUAGES, PAYMENT_ROUTES, RULE_STATUSES } from "./enums.js";
+import {
+  BODY_TYPES,
+  GR_CONFIDENCES,
+  GR_TYPES,
+  LANGUAGES,
+  PAY_COMMISSION_CODES,
+  PAYMENT_ROUTES,
+  RULE_STATUSES,
+} from "./enums.js";
 import { tenantCodeSchema } from "./tenant.js";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
@@ -22,19 +30,36 @@ export const seedRevisionSchema = z
     effective_to: isoDate.nullable().optional(),
     gr_ref: z.string().min(1).optional(),
     gr_date: isoDate.nullable().optional(),
+    /** per-revision confidence; defaults to the parameter's status (an older era may be less certain) */
+    status: z.enum(RULE_STATUSES).optional(),
+    note: z.string().optional(),
   })
-  .passthrough();
+  .passthrough()
+  .superRefine((r, ctx) => {
+    if (r.status === "TO_CONFIRM" && r.value !== null && r.value !== undefined)
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "A TO_CONFIRM rule must have value null",
+      });
+  });
 export type SeedRevision = z.infer<typeof seedRevisionSchema>;
 
 /**
  * TO_CONFIRM means "unknown": the value must be null so the engine blocks (docs/02).
  */
 function toConfirmIsNull(
-  p: { status: string; value?: unknown; revisions?: { value?: unknown }[] | undefined },
+  p: {
+    status: string;
+    value?: unknown;
+    revisions?: { value?: unknown; status?: string | undefined }[] | undefined;
+  },
   ctx: z.RefinementCtx,
 ): void {
   if (p.status !== "TO_CONFIRM") return;
-  const values = [p.value, ...(p.revisions ?? []).map((r) => r.value)];
+  const values = [
+    p.value,
+    ...(p.revisions ?? []).filter((r) => r.status === undefined).map((r) => r.value),
+  ];
   if (values.some((v) => v !== null && v !== undefined)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -80,6 +105,14 @@ export const governmentResolutionSchema = z
     subject_mr: z.string().optional(),
     issuing_department: z.string().optional(),
     statewide_effective_from: isoDate.nullable().optional(),
+    gr_type: z.enum(GR_TYPES).optional(),
+    pay_commission: z.enum(PAY_COMMISSION_CODES).optional(),
+    /** READ = the GR text was read; VERIFY = entered from memory or secondary sources (DRAFT) */
+    confidence: z.enum(GR_CONFIDENCES).optional(),
+    summary_en: z.string().optional(),
+    summary_mr: z.string().optional(),
+    note: z.string().optional(),
+    source_url: z.string().url().optional(),
   })
   .passthrough();
 export type GovernmentResolutionSeed = z.infer<typeof governmentResolutionSchema>;
@@ -260,9 +293,35 @@ export type TenantIdentity = z.infer<typeof tenantIdentitySchema>;
  * A tenant setup file. Every section except `tenant` is optional: a missing section is taken
  * from the body-type preset; a present section replaces the preset's section entirely.
  */
+/**
+ * Sample GR adoptions for a seeded tenant (D-18). Real adoptions go through maker-checker in the
+ * app; seeded ones carry source SEED so they are never mistaken for an approved decision.
+ */
+export const grAdoptionSeedSchema = z
+  .object({
+    mode: z.enum(["ALL_AT_STATEWIDE_DATE", "NONE"]),
+    resolution_ref: z.string().min(1).optional(),
+    except: z
+      .array(
+        z
+          .object({
+            gr_no: z.string().min(1),
+            decision: z.enum(["ADOPTED", "DECLINED", "NOT_YET"]),
+            effective_from: isoDate.optional(),
+            resolution_ref: z.string().optional(),
+            reason: z.string().optional(),
+          })
+          .passthrough(),
+      )
+      .optional(),
+  })
+  .passthrough();
+export type GrAdoptionSeed = z.infer<typeof grAdoptionSeedSchema>;
+
 export const tenantSeedSchema = z
   .object({
     tenant: tenantIdentitySchema.passthrough(),
+    gr_adoptions: grAdoptionSeedSchema.optional(),
     profile: z.record(z.unknown()).optional(),
     departments: z
       .array(

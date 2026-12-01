@@ -9,6 +9,8 @@ import {
   calculateCommutation,
   calculateRollLine,
   isOptionKey,
+  ruleKeyDef,
+  validateRuleValue,
   type RuleRevision,
 } from "./index.js";
 
@@ -17,11 +19,12 @@ interface Seed {
   default_revision: { effective_from: string; effective_to: string | null };
   parameters: {
     key: string;
-    value: unknown;
+    value?: unknown;
     effective_from?: string;
     effective_to?: string | null;
+    revisions?: { value: unknown; effective_from: string; effective_to?: string | null }[];
   }[];
-  rate_tables: Record<string, { rows: unknown[] }>;
+  rate_tables: Record<string, { rows: unknown[]; effective_from?: string }>;
   dr_rate_revisions: {
     rule_key: string;
     revisions: { value: number; effective_from: string; effective_to: string | null }[];
@@ -36,13 +39,25 @@ const seed = JSON.parse(
 
 function seedRevisions(): RuleRevision[] {
   const d = seed.default_revision;
-  const revs: RuleRevision[] = seed.parameters.map((p) => ({
-    id: `seed:${p.key}`,
-    rule_key: p.key,
-    value: p.value,
-    effective_from: p.effective_from ?? d.effective_from,
-    effective_to: p.effective_to !== undefined ? p.effective_to : d.effective_to,
-  }));
+  const revs: RuleRevision[] = seed.parameters.flatMap((p) =>
+    p.revisions
+      ? p.revisions.map((r, i) => ({
+          id: `seed:${p.key}:${i}`,
+          rule_key: p.key,
+          value: r.value,
+          effective_from: r.effective_from,
+          effective_to: r.effective_to ?? null,
+        }))
+      : [
+          {
+            id: `seed:${p.key}`,
+            rule_key: p.key,
+            value: p.value,
+            effective_from: p.effective_from ?? d.effective_from,
+            effective_to: p.effective_to !== undefined ? p.effective_to : d.effective_to,
+          },
+        ],
+  );
   for (const [table, t] of Object.entries(seed.rate_tables)) {
     const key = RATE_TABLE_RULE_KEYS[table];
     if (!key) throw new Error(`no rule key for table ${table}`);
@@ -50,7 +65,7 @@ function seedRevisions(): RuleRevision[] {
       id: `seed:${table}`,
       rule_key: key,
       value: t.rows,
-      effective_from: d.effective_from,
+      effective_from: t.effective_from ?? d.effective_from,
       effective_to: null,
     });
   }
@@ -63,9 +78,11 @@ function seedRevisions(): RuleRevision[] {
 describe("baseline seed compatibility", () => {
   it("every option-valued seed parameter uses a registered code", () => {
     for (const p of seed.parameters) {
-      if (!isOptionKey(p.key) || p.value === null) continue;
+      if (!isOptionKey(p.key)) continue;
       const values: Record<string, string> = OPTION_REGISTRY[p.key].values;
-      expect(Object.keys(values), p.key).toContain(p.value);
+      for (const v of p.revisions ? p.revisions.map((r) => r.value) : [p.value]) {
+        if (v !== null) expect(Object.keys(values), p.key).toContain(v);
+      }
     }
   });
 
@@ -113,7 +130,26 @@ describe("baseline seed compatibility", () => {
     expect(o.commutation?.reduction_from).toBe("2026-09-01"); // FROM_MONTH_AFTER_PAYMENT
     expect(o.commutation?.restoration_date).toBe("2041-08-10");
     expect(r.rule_revision_ids).toContain("seed:COMMUTATION_FACTOR");
-    expect(r.rule_revision_ids).toContain("seed:pensionable_pay_basis");
+    expect(r.rule_revision_ids).toContain("seed:pensionable_pay_basis:2");
+  });
+
+  it("every seed parameter is a catalogue key with a value of the right shape", () => {
+    for (const p of seed.parameters) {
+      expect(ruleKeyDef(p.key), p.key).toBeDefined();
+      for (const v of p.revisions ? p.revisions.map((r) => r.value) : [p.value])
+        expect(validateRuleValue(p.key, v ?? null), p.key).toBeNull();
+    }
+  });
+
+  it("resolves the era of the event date: 5th, 6th and 7th PC values", () => {
+    const at = (date: string) => RuleSet.fromRevisions(seedRevisions(), { eventDate: date });
+    expect(at("2004-06-30").param("full_pension_service_years").value).toBe(33);
+    expect(at("2004-06-30").param("pensionable_pay_basis").value).toBe("AVG_10");
+    expect(at("2004-06-30").param("gratuity_ceiling").value).toBe(350000);
+    expect(at("2010-06-30").param("gratuity_ceiling").value).toBe(700000);
+    expect(at("2020-06-30").param("gratuity_ceiling").value).toBe(1400000);
+    expect(at("2010-06-30").param("dr_rate").value).toBe(0.35);
+    expect(at("2026-03-01").param("dr_rate").value).toBe(0.6);
   });
 
   it("refuses a suspect commutation factor row", () => {
