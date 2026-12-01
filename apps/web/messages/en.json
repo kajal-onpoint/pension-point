@@ -22,7 +22,8 @@
     "requests": "Requests",
     "reports": "Reports",
     "admin": "Admin",
-    "uiKit": "UI kit"
+    "uiKit": "UI kit",
+    "settings": "Settings"
   },
   "user": {
     "sampleName": "A. Sample",
@@ -218,13 +219,402 @@
         "userExists": "A user with this username or email already exists.",
         "alreadyActive": "This user has already set up their account.",
         "emailInvalid": "Enter a valid email address."
+      },
+      "users": {
+        "cannotDisableSelf": "You cannot disable your own account.",
+        "alreadyDisabled": "This user is already disabled.",
+        "notDisabled": "This user is not disabled."
       }
     },
     "common": {
-      "validation": "Check the highlighted fields."
+      "validation": "Check the highlighted fields.",
+      "reasonRequired": "Write a reason of at least 5 characters.",
+      "staleVersion": "Someone else changed this just now. Reload and try again.",
+      "notFound": "Not found.",
+      "required": "Required.",
+      "dateFormat": "Use a valid date.",
+      "dateRange": "The end date is before the start date."
     },
     "platform": {
       "ipNotAllowed": "Platform access is not allowed from this network."
+    },
+    "access": {
+      "forbidden": "You do not have permission to do this.",
+      "posting": {
+        "scopeMismatch": "Pick departments or wards, or choose the whole corporation.",
+        "unknownRole": "One of the roles does not exist.",
+        "unknownReference": "A designation, department or ward was not found.",
+        "invalidEndDate": "The end date must be within the posting."
+      }
+    },
+    "config": {
+      "codeFormat": "Use capital letters, digits and _ only.",
+      "codeTaken": "This code is already used.",
+      "unknownParent": "The parent was not found.",
+      "parentIsSelf": "An item cannot be its own parent.",
+      "unknownDesignation": "Designation not found.",
+      "signatory": {
+        "overlap": "This designation already signs these orders for part of that period.",
+        "invalidEndDate": "The last day must be on or after the start date."
+      },
+      "makerChecker": {
+        "sameUser": "The person who proposed a change cannot approve it."
+      },
+      "profile": {
+        "phoneFormat": "Enter a valid phone number.",
+        "emailFormat": "Enter a valid email address."
+      },
+      "branding": {
+        "hexFormat": "Use a colour like #0A3A5E."
+      },
+      "cycle": {
+        "cutoffBeforeOpen": "The cut-off day cannot be before the opening day."
+      },
+      "numberSeries": {
+        "unsafePattern": "This pattern could issue the same number twice.",
+        "noChange": "Nothing changed.",
+        "nothingPending": "There is no change waiting for approval.",
+        "notConfigured": "No number series is set up for this document.",
+        "duplicate": "This number was already issued.",
+        "empty": "Enter a pattern.",
+        "tooLong": "The pattern is too long (80 characters at most).",
+        "unknownToken": "Unknown token; use the tokens listed below.",
+        "missingSeq": "Add '{SEQ}' so every number is different.",
+        "badSeqWidth": "Only '{SEQ}' takes a width, from 1 to 10, e.g. '{SEQ:5}'.",
+        "resetNeedsYear": "A series that restarts each year must show '{YYYY}' or '{FY}'.",
+        "resetNeedsFy": "A series that restarts each financial year must show '{FY}'.",
+        "resetNeedsMonth": "A series that restarts each month must show '{MM}'.",
+        "badCharacters": "Use letters, digits, / - _ . and tokens only."
+      }
+    }
+  },
+  "admin": {
+    "localeCode": "en",
+    "title": "Tenant administration",
+    "eyebrow": "Administration",
+    "noAccess": "You do not have access to the administration screens.",
+    "sections": "Administration sections",
+    "nav": {
+      "overview": "Overview",
+      "profile": "Corporation profile",
+      "organisation": "Departments & designations",
+      "users": "Users & postings",
+      "numberSeries": "Number series",
+      "cycle": "Monthly cycle",
+      "grs": "GR register"
+    },
+    "overviewIntro": "Set up the corporation in this order. Every change is recorded in the audit trail with who made it and when.",
+    "stats": {
+      "departments": "Departments",
+      "offices": "Wards & offices",
+      "designations": "Designations",
+      "users": "Users",
+      "pendingApprovals": "Waiting for approval"
+    },
+    "setupTitle": "Setup checklist",
+    "setup": {
+      "profile": "Corporation profile: address, DDO code, treasury",
+      "signatories": "Authorised signatories for PPO, GPO, CPO and bills",
+      "departments": "Departments, wards and offices",
+      "designations": "Designations, including approving designations",
+      "users": "Users and their postings",
+      "numberSeries": "Number series for case, PPO, GPO, CPO and bill"
+    },
+    "done": "Done",
+    "toDo": "To do",
+    "tenantStatus": {
+      "SETUP": "Setting up",
+      "UAT": "User testing",
+      "LIVE": "Live",
+      "SUSPENDED": "Suspended"
+    },
+    "bodyType": {
+      "MUNICIPAL_CORPORATION": "Municipal corporation",
+      "MUNICIPAL_COUNCIL": "Municipal council",
+      "NAGAR_PANCHAYAT": "Nagar panchayat",
+      "ZILLA_PARISHAD": "Zilla parishad",
+      "OTHER": "Other"
+    },
+    "paymentRoute": {
+      "OWN_FUND_BANK": "Own fund, through the bank",
+      "TREASURY": "Through the treasury"
+    },
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    },
+    "reason": "Reason",
+    "reasonHint": "Required. At least 5 characters; kept in the audit trail.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved.",
+    "add": "Add",
+    "edit": "Edit",
+    "end": "End",
+    "actions": "Actions",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "yes": "Yes",
+    "no": "No",
+    "choose": "Choose…",
+    "empty": "Nothing here yet.",
+    "from": "From",
+    "to": "To",
+    "current": "Current",
+    "lastDay": "Last day",
+    "profile": {
+      "title": "Corporation profile",
+      "tabProfile": "Profile",
+      "tabBranding": "Branding",
+      "tabSignatories": "Signatories",
+      "identity": "Product name and financial year",
+      "officeDetails": "Office, accounts and letterhead",
+      "fyHint": "Number series and reports use this to work out the financial year.",
+      "paymentRoute": "Payment route",
+      "paymentRouteHint": "Set by onPoint from the body-type preset.",
+      "placeholderHint": "Placeholder from setup: replace with the confirmed value.",
+      "f": {
+        "productNameEn": "Product name (English)",
+        "productNameMr": "Product name (Marathi)",
+        "fyStartMonth": "Financial year starts in",
+        "addressEn": "Office address (English)",
+        "addressMr": "Office address (Marathi)",
+        "phone": "Phone",
+        "email": "Office email",
+        "website": "Website",
+        "letterheadLine": "Letterhead line",
+        "ddoCode": "DDO code",
+        "treasury": "Treasury",
+        "subTreasury": "Sub-treasury",
+        "headOfAccount": "Head of account",
+        "outwardNoFormat": "Outward number format",
+        "version": "Version"
+      }
+    },
+    "branding": {
+      "colours": "Colours",
+      "preview": "Preview",
+      "primary": "Primary",
+      "primaryHint": "Header, main buttons and the active menu item.",
+      "secondary": "Secondary",
+      "secondaryHint": "Links and in-progress status.",
+      "accent": "Accent",
+      "accentHint": "Highlights such as the environment badge.",
+      "accent2": "Second accent",
+      "accent2Hint": "Counts and returned-state accents.",
+      "background": "Page background",
+      "backgroundHint": "Behind cards and tables.",
+      "contrastOk": "These colours meet the WCAG AA contrast rules.",
+      "issue": {
+        "INVALID_COLOUR": "Use a colour like #0A3A5E.",
+        "PRIMARY_TEXT_CONTRAST": "Text on the primary colour would be hard to read.",
+        "PRIMARY_UI_CONTRAST": "The primary colour is too light against white.",
+        "SECONDARY_TEXT_CONTRAST": "The secondary colour is too light for links.",
+        "ACCENT_TEXT_CONTRAST": "Text on the accent would be hard to read.",
+        "BACKGROUND_TEXT_CONTRAST": "Text on this background would be hard to read."
+      },
+      "sampleCard": "Pension case TMC/PEN/2026-27/00046",
+      "sampleLink": "View calculation",
+      "sampleButton": "Forward",
+      "logoNote": "Logo upload arrives with document storage; the current logo stays until then.",
+      "confirmTitle": "Save branding colours",
+      "saved": "Branding saved. Reload to see it everywhere."
+    },
+    "signatories": {
+      "title": "Authorised signatories",
+      "intro": "Orders are signed by the signatory in force on the order date. Ending one keeps the history; nothing is deleted.",
+      "add": "Add signatory",
+      "purpose": "Signs",
+      "designation": "Designation",
+      "name": "Name",
+      "nameEn": "Name (English)",
+      "nameMr": "Name (Marathi)",
+      "endTitle": "End this signatory",
+      "p": {
+        "PPO": "PPO (pension order)",
+        "GPO": "GPO (gratuity order)",
+        "CPO": "CPO (commutation order)",
+        "BILL": "Monthly pension bill",
+        "GENERAL": "General letters"
+      }
+    },
+    "org": {
+      "title": "Departments & designations",
+      "intro": "Departments, wards and designations drive who sees which case and who approves it. Deactivate instead of deleting; history stays intact.",
+      "departments": "Departments",
+      "offices": "Wards & offices",
+      "designations": "Designations",
+      "code": "Code",
+      "codeHint": "Capital letters, digits and _ (e.g. HEALTH).",
+      "nameEn": "Name (English)",
+      "nameMr": "Name (Marathi)",
+      "type": "Type",
+      "group": "Group",
+      "groupLabel": "Group {group}",
+      "approver": "Approves",
+      "approverLabel": "This designation approves cases (appears in workflows)",
+      "retirementAge": "Retirement age",
+      "retirementAgeHint": "Leave empty to use the pension rule (e.g. 58, or 60 for Group D).",
+      "ruleDefault": "As per rule",
+      "activeLabel": "Active",
+      "editTitle": "Edit {code}",
+      "add": {
+        "departments": "Add department",
+        "offices": "Add ward or office",
+        "designations": "Add designation"
+      }
+    },
+    "officeType": {
+      "HEAD_OFFICE": "Head office",
+      "PRABHAG_SAMITI": "Prabhag samiti",
+      "WARD_OFFICE": "Ward office",
+      "ZONE": "Zone",
+      "DIVISIONAL_OFFICE": "Divisional office",
+      "OTHER": "Other"
+    },
+    "users": {
+      "title": "Users & postings",
+      "intro": "Each user has one or more postings: a designation, the departments or wards they cover, and their roles. Disabling a user signs them out at once.",
+      "count": "{count} users",
+      "name": "Name",
+      "username": "Username",
+      "usernameHint": "Letters, digits, dots, e.g. tmc.clerk.water",
+      "email": "Email",
+      "designation": "Designation",
+      "noDesignation": "No designation",
+      "scope": "Covers",
+      "scopeAll": "Whole corporation",
+      "scopeDepartments": "Selected departments",
+      "scopeOffices": "Selected wards / offices",
+      "scopePick": "Pick the departments or wards",
+      "roles": "Roles",
+      "lastLogin": "Last sign-in",
+      "postings": "Postings",
+      "acting": "acting charge",
+      "actingLabel": "Acting / additional charge",
+      "status": {
+        "ACTIVE": "Active",
+        "INVITED": "Invited",
+        "DISABLED": "Disabled"
+      },
+      "pickOne": "User details",
+      "pickHint": "Select a user in the table to see their postings.",
+      "invite": "Invite user",
+      "inviteHint": "The user gets a one-time link to set their password. It works for 72 hours.",
+      "sendInvite": "Create invite",
+      "inviteReady": "Invite link for {name} (share it securely; shown once):",
+      "inviteExpires": "Expires",
+      "reissue": "New invite link",
+      "addPosting": "Add posting",
+      "addPostingFor": "Add posting for {name}",
+      "endPosting": "End posting",
+      "deactivate": "Disable user",
+      "reactivate": "Enable user",
+      "deactivateTitle": "Disable {name}?",
+      "reactivateTitle": "Enable {name}?",
+      "deactivateHint": "They are signed out now. Cases waiting with them stay with the stage for its other eligible users.",
+      "pickRole": "Pick at least one role.",
+      "pickScope": "Pick at least one department or ward."
+    },
+    "ns": {
+      "title": "Number series",
+      "intro": "Case, PPO, GPO, CPO and bill numbers come from these patterns. A number is never reused. A change is proposed here and takes effect only after a second authorised user approves it.",
+      "document": "Document",
+      "pattern": "Pattern",
+      "reset": "Restarts",
+      "issued": "Issued so far",
+      "next": "Next number",
+      "pendingApproval": "Waiting for approval",
+      "published": "In use",
+      "change": "Change",
+      "waiting": "Changes waiting for approval",
+      "current": "Now",
+      "proposed": "Proposed",
+      "proposedBy": "Proposed by",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectTitle": "Reject this change",
+      "needsChecker": "A second authorised user (for example CAFO) must approve this.",
+      "approved": "{docType} pattern approved and now in use.",
+      "proposedOk": "Change sent for approval.",
+      "changeTitle": "Change the {docType} pattern",
+      "changeHint": "The sequence continues from the last issued number.",
+      "preview": "Next numbers would look like",
+      "fixFirst": "Fix the pattern to see a preview.",
+      "submitForApproval": "Send for approval",
+      "tokens": "Tokens:",
+      "resetPolicy": {
+        "NEVER": "Never",
+        "YEARLY": "Every calendar year",
+        "FINANCIAL_YEAR": "Every financial year",
+        "MONTHLY": "Every month"
+      },
+      "doc": {
+        "CASE": "Pension case",
+        "PPO": "PPO",
+        "GPO": "GPO",
+        "CPO": "CPO",
+        "BILL": "Monthly bill",
+        "REQUEST": "Pensioner request"
+      }
+    },
+    "cycle": {
+      "title": "Monthly pension cycle",
+      "intro": "How the monthly roll and bill run for this corporation. The bill's approval stages are set in the workflow designer.",
+      "calendar": "Calendar",
+      "openDay": "Roll opens on day",
+      "dayHint": "Day of the month, 1 to 28.",
+      "cutoffDay": "Changes cut-off day",
+      "cutoffHint": "Changes after this day go to next month's roll.",
+      "payment": "Payment",
+      "lumpSum": "Gratuity and commutation",
+      "lumpSumHint": "Paid in the monthly bill or in a separate bill.",
+      "lumpSumOpt": {
+        "MONTHLY_BILL": "In the monthly bill",
+        "SEPARATE_BILL": "Separate bill"
+      },
+      "treasuryMode": "Treasury submission",
+      "treasuryOpt": {
+        "MANUAL": "Manual (print and submit)",
+        "FILE_UPLOAD": "File upload",
+        "API": "Direct API"
+      },
+      "bankFile": "Bank payment file",
+      "bankOpt": {
+        "CSV_GENERIC": "Generic CSV",
+        "NEFT_BULK": "NEFT bulk upload",
+        "SBI_CMP": "SBI CMP",
+        "PFMS": "PFMS"
+      },
+      "lc": "Life certificate",
+      "lcDueMonth": "Due every year in",
+      "lcGrace": "Grace months",
+      "lcGraceHint": "Empty: decided by the pension rules (to confirm, Q-16).",
+      "lcExempt": "New pensioners exempt for (months)",
+      "lcExemptHint": "Empty: no exemption.",
+      "autoDetach": "Hold pension automatically when the life certificate is overdue",
+      "confirmTitle": "Save monthly cycle settings"
+    },
+    "grs": {
+      "title": "GR register",
+      "intro": "Government resolutions behind the Maharashtra pension baseline, and the rule parameters that cite them. Adopting a GR with the corporation's own date comes with the rules workbench.",
+      "grNo": "GR number",
+      "grDate": "Date",
+      "subject": "Subject",
+      "department": "Issued by",
+      "effective": "Effective from",
+      "rules": "Rule parameters"
     }
   }
 }

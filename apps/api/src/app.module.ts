@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AccessModule } from "./access/access.module";
 import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
+import { TenantConfigModule } from "./config/config.module";
 import { DbModule } from "./db/db.module";
 import { HealthController } from "./health.controller";
 import { PlatformModule } from "./platform/platform.module";
@@ -21,6 +22,7 @@ import { TenancyModule } from "./tenancy/tenancy.module";
     PlatformModule,
     AuthModule,
     PlatformAuthModule,
+    TenantConfigModule,
   ],
   controllers: [HealthController],
 })

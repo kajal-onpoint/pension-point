@@ -32,39 +32,48 @@
   "departments": [
     {
       "code": "GAD",
-      "name_en": "General Administration"
+      "name_en": "General Administration",
+      "name_mr": "सामान्य प्रशासन विभाग"
     },
     {
       "code": "ACC",
-      "name_en": "Accounts & Finance"
+      "name_en": "Accounts & Finance",
+      "name_mr": "लेखा व वित्त विभाग"
     },
     {
       "code": "HEALTH",
-      "name_en": "Health"
+      "name_en": "Health",
+      "name_mr": "आरोग्य विभाग"
     },
     {
       "code": "WATER",
-      "name_en": "Water Supply"
+      "name_en": "Water Supply",
+      "name_mr": "पाणीपुरवठा विभाग"
     },
     {
       "code": "FIRE",
-      "name_en": "Fire Brigade"
+      "name_en": "Fire Brigade",
+      "name_mr": "अग्निशमन दल"
     },
     {
       "code": "ENGG",
-      "name_en": "Engineering"
+      "name_en": "Engineering",
+      "name_mr": "अभियांत्रिकी विभाग"
     },
     {
       "code": "EDU",
-      "name_en": "Education"
+      "name_en": "Education",
+      "name_mr": "शिक्षण विभाग"
     },
     {
       "code": "SWM",
-      "name_en": "Solid Waste Management"
+      "name_en": "Solid Waste Management",
+      "name_mr": "घनकचरा व्यवस्थापन विभाग"
     },
     {
       "code": "AUDIT",
-      "name_en": "Municipal Audit"
+      "name_en": "Municipal Audit",
+      "name_mr": "महापालिका लेखापरीक्षण"
     }
   ],
   "offices": {
@@ -86,59 +95,69 @@
     {
       "code": "EST_CLERK",
       "name_en": "Establishment Clerk",
-      "group": "C"
+      "group": "C",
+      "name_mr": "आस्थापना लिपिक"
     },
     {
       "code": "WARD_OFFICER",
       "name_en": "Ward Officer",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "प्रभाग अधिकारी"
     },
     {
       "code": "HOD",
       "name_en": "Head of Department",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "विभागप्रमुख"
     },
     {
       "code": "ADDL_COMMISSIONER",
       "name_en": "Additional Municipal Commissioner",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "अतिरिक्त महापालिका आयुक्त"
     },
     {
       "code": "DY_COMMISSIONER_GAD",
       "name_en": "Deputy Commissioner (GAD)",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "उपायुक्त (सामान्य प्रशासन)"
     },
     {
       "code": "MUNICIPAL_AUDIT_OFFICER",
       "name_en": "Municipal Audit Officer",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "महापालिका लेखापरीक्षण अधिकारी"
     },
     {
       "code": "CAFO",
       "name_en": "Chief Accounts & Finance Officer",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "मुख्य लेखा व वित्त अधिकारी"
     },
     {
       "code": "AO_CASH",
       "name_en": "Accounts Officer (Cash)",
       "group": "A",
-      "is_approver": true
+      "is_approver": true,
+      "name_mr": "लेखाधिकारी (रोख)"
     },
     {
       "code": "PENSION_CELL",
       "name_en": "Pension Disbursing Cell Officer",
-      "group": "B"
+      "group": "B",
+      "name_mr": "निवृत्तीवेतन वितरण कक्ष अधिकारी"
     },
     {
       "code": "COMMISSIONER",
       "name_en": "Municipal Commissioner",
-      "group": "A"
+      "group": "A",
+      "name_mr": "महापालिका आयुक्त"
     }
   ],
   "number_series": {

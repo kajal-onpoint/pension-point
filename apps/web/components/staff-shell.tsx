@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutDashboard,
   Palette,
+  Settings2,
   ReceiptIndianRupee,
   Upload,
   Users,
@@ -32,7 +33,8 @@ type NavKey =
   | "arrears"
   | "pensioners"
   | "reports"
-  | "uiKit";
+  | "uiKit"
+  | "settings";
 
 interface NavEntry {
   key: NavKey;
@@ -64,7 +66,10 @@ const NAV: { section?: "admin"; items: NavEntry[] }[] = [
   },
   {
     section: "admin",
-    items: [{ key: "uiKit", href: "/ui-kit", icon: Palette, anyOf: ["config.profile.edit"] }],
+    items: [
+      { key: "settings", href: "/admin", icon: Settings2, anyOf: ["config.view", "users.view"] },
+      { key: "uiKit", href: "/ui-kit", icon: Palette, anyOf: ["config.profile.edit"] },
+    ],
   },
 ];
 
@@ -101,7 +106,7 @@ export function StaffShell({
         href: i.href,
         label: t(`nav.${i.key}`),
         icon: i.icon,
-        active: pathname === i.href,
+        active: i.href === "/admin" ? pathname.startsWith("/admin") : pathname === i.href,
         ...(i.key === "myQueue" && queueCount ? { count: queueCount } : {}),
       })),
   })).filter((s) => s.items.length > 0);
