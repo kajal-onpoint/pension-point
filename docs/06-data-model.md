@@ -15,7 +15,8 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `baseline_rule_revisions` | baseline_id, rule_key, category, value jsonb, confidence (CONFIRMED_OBS/CANDIDATE/TO_CONFIRM, from the seed file; TO_CONFIRM ⇒ value NULL), government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status (DRAFT/PENDING_APPROVAL/ACTIVE/SUPERSEDED/REJECTED), used, source_version |
 | `baseline_rate_tables` | baseline_id, table_key, confidence, rows jsonb, meta jsonb (note, applies_to…), government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status, used |
 | `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit (categories and document types are copied into the tenant's own tables when the tenant is set up) |
-| `platform_users` | onPoint staff; MFA mandatory |
+| `platform_users` | username, name, password_hash, mfa_secret_enc, mfa_enrolled_at, permissions text[] (PLATFORM_PERMISSIONS), status, failed_attempts, locked_until; MFA mandatory |
+| `platform_sessions` | user_id, token_hash (sha256 only), idle_expires_at, absolute_expires_at, revoked_at, ip, user_agent |
 | `support_sessions` | platform_user_id, owner_tenant_id, reason, started_at, expires_at |
 | `platform_audit_events` | owner_tenant_id (nullable), actor_type, actor_id, action, entity_type, entity_id, before jsonb, after jsonb, reason, ip, user_agent, created_at (**append-only**; platform role only) |
 
@@ -47,6 +48,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | Table | Key columns |
 |---|---|
 | `users` | username, email, mobile, name, password_hash, mfa_secret_enc, status, last_login_at |
+| `user_invites` | user_id, token_hash (sha256 only), expires_at (72 h), accepted_at, revoked_at; single use, a reissue revokes the earlier link |
 | `roles` | code, name, is_builtin |
 | `role_permissions` | role_id, permission_code |
 | `postings` | user_id, designation_id (nullable only for admin-only postings with no workflow role), scope_type (ALL/DEPARTMENTS/OFFICES), scope_ids uuid[], from_date, to_date |

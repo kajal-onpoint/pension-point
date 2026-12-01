@@ -9,6 +9,7 @@ import pg from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../app.module";
+import { PlatformAuthGuard } from "../platform-auth/platform-auth.guard";
 import { APP_URL, HAS_DB, OWNER_URL, asApp } from "../test-support/db";
 import { PLATFORM_TENANTS_PERMISSION } from "./platform-admin.guard";
 
@@ -49,7 +50,12 @@ describe.skipIf(!HAS_DB)("platform tenants API", () => {
   beforeAll(async () => {
     process.env.APP_DATABASE_URL = APP_URL;
     process.env.TENANT_BASE_DOMAINS = "pensionpoint.in,localhost";
-    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    // Sign-in, CSRF and the IP allowlist are covered by platform-auth.e2e.db.test.ts; here the
+    // principal comes from the x-test-principal header so these tests exercise the tenants API.
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PlatformAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = mod.createNestApplication();
     app.use((req: Request, _res: Response, next: NextFunction) => {
       const h = req.headers["x-test-principal"];

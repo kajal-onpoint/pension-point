@@ -16,6 +16,20 @@ describe("loadAuthConfig", () => {
     ).toThrow(/32 bytes/);
   });
 
+  it("needs an explicit platform IP allowlist in production", () => {
+    const prod = {
+      NODE_ENV: "production",
+      AUTH_JWT_SECRET: "x".repeat(40),
+      AUTH_MFA_KEY: Buffer.alloc(32).toString("base64"),
+    };
+    expect(() => loadAuthConfig(prod)).toThrow(/PLATFORM_IP_ALLOWLIST/);
+    expect(loadAuthConfig({ ...prod, PLATFORM_IP_ALLOWLIST: "*" }).platformIpAllowlist).toBeNull();
+    expect(
+      loadAuthConfig({ ...prod, PLATFORM_IP_ALLOWLIST: "203.0.113.0/24, 2001:db8::1" })
+        .platformIpAllowlist,
+    ).toEqual(["203.0.113.0/24", "2001:db8::1"]);
+  });
+
   it("uses dev keys and secure cookies by default outside production", () => {
     const c = loadAuthConfig({});
     expect(c.mfaKey).toHaveLength(32);

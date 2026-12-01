@@ -17,13 +17,13 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
-    "db:roles": "tsx scripts/db-roles.ts"
+    "db:roles": "tsx scripts/db-roles.ts",
+    "platform:user": "tsx scripts/platform-user.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@node-rs/argon2": "2.2.2",
     "@playwright/test": "1.63.0",
-    "@pp/shared": "workspace:*",
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",
     "eslint": "9.39.5",

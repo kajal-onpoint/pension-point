@@ -1,5 +1,6 @@
 "use client";
 
+import type { PermissionCode } from "@pp/shared";
 import { AppShell, type NavSection } from "@pp/ui";
 import {
   BarChart3,
@@ -17,7 +18,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { navAllowed } from "../lib/nav-access";
 import { LanguageToggle } from "./language-toggle";
+import { SessionActions } from "./session-actions";
 
 type NavKey =
   | "dashboard"
@@ -35,41 +38,45 @@ interface NavEntry {
   key: NavKey;
   href: string;
   icon: NavSection["items"][number]["icon"];
-  /** Permission that will gate this item once roles land (story 0.5). */
-  permission: string;
+  /** Shown when the user holds any of these (null: every signed-in user). The API still enforces. */
+  anyOf: PermissionCode[] | null;
 }
 
 /** Order from docs/11 §2. Hrefs without a page yet are placeholders for later stories. */
 const NAV: { section?: "admin"; items: NavEntry[] }[] = [
   {
     items: [
-      { key: "dashboard", href: "/", icon: LayoutDashboard, permission: "dashboard.view" },
-      { key: "myQueue", href: "/cases", icon: Inbox, permission: "case.view" },
-      { key: "cases", href: "/cases/all", icon: FileStack, permission: "case.view" },
-      { key: "newCase", href: "/cases/new", icon: FilePlus2, permission: "case.create" },
-      { key: "import", href: "/imports", icon: Upload, permission: "import.run" },
-      { key: "monthlyBill", href: "/roll", icon: ReceiptIndianRupee, permission: "roll.view" },
-      { key: "arrears", href: "/adjustments", icon: HandCoins, permission: "adjustment.view" },
-      { key: "pensioners", href: "/pensioners", icon: Users, permission: "pensioner.view" },
-      { key: "reports", href: "/reports", icon: BarChart3, permission: "report.view" },
+      { key: "dashboard", href: "/", icon: LayoutDashboard, anyOf: null },
+      { key: "myQueue", href: "/cases", icon: Inbox, anyOf: ["case.action.stage"] },
+      {
+        key: "cases",
+        href: "/cases/all",
+        icon: FileStack,
+        anyOf: ["case.view.scope", "case.view.all"],
+      },
+      { key: "newCase", href: "/cases/new", icon: FilePlus2, anyOf: ["case.create"] },
+      { key: "import", href: "/imports", icon: Upload, anyOf: ["import.run"] },
+      { key: "monthlyBill", href: "/roll", icon: ReceiptIndianRupee, anyOf: ["roll.view"] },
+      { key: "arrears", href: "/adjustments", icon: HandCoins, anyOf: ["adjustment.view"] },
+      { key: "pensioners", href: "/pensioners", icon: Users, anyOf: ["pensioner.view"] },
+      { key: "reports", href: "/reports", icon: BarChart3, anyOf: ["report.view"] },
     ],
   },
   {
     section: "admin",
-    items: [{ key: "uiKit", href: "/ui-kit", icon: Palette, permission: "platform.ui-kit" }],
+    items: [{ key: "uiKit", href: "/ui-kit", icon: Palette, anyOf: ["config.profile.edit"] }],
   },
 ];
-
-/** Placeholder until story 0.5 supplies the session's permissions. Shows everything. */
-function can(_permission: string): boolean {
-  return true;
-}
 
 export interface StaffShellProps {
   productName: string;
   logoSrc: string | undefined;
   environmentLabel?: string;
   queueCount?: number;
+  tenantCode: string;
+  user: { name: string; designation: string };
+  /** The session's effective permissions, from GET /auth/me. */
+  permissions: string[];
   children: ReactNode;
 }
 
@@ -78,6 +85,9 @@ export function StaffShell({
   logoSrc,
   environmentLabel,
   queueCount,
+  tenantCode,
+  user,
+  permissions,
   children,
 }: StaffShellProps) {
   const t = useTranslations();
@@ -86,7 +96,7 @@ export function StaffShell({
   const nav: NavSection[] = NAV.map((s) => ({
     ...(s.section ? { label: t(`nav.${s.section}`) } : {}),
     items: s.items
-      .filter((i) => can(i.permission))
+      .filter((i) => navAllowed(i.anyOf, permissions))
       .map((i) => ({
         href: i.href,
         label: t(`nav.${i.key}`),
@@ -100,8 +110,13 @@ export function StaffShell({
     <AppShell
       tenant={{ productName, logoSrc, logoAlt: "" }}
       {...(environmentLabel ? { environmentLabel } : {})}
-      user={{ name: t("user.sampleName"), designation: t("user.sampleDesignation") }}
-      headerActions={<LanguageToggle />}
+      user={user}
+      headerActions={
+        <>
+          <LanguageToggle />
+          <SessionActions tenantCode={tenantCode} />
+        </>
+      }
       nav={nav}
       navLabel={t("common.mainNav")}
       openMenuLabel={t("common.openMenu")}

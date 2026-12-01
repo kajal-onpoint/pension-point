@@ -73,7 +73,7 @@ export class AuthGuard implements CanActivate {
   }
 }
 
-function checkCsrf(req: Request): void {
+export function checkCsrf(req: Request): void {
   const header = req.headers[CSRF_HEADER];
   const sent = Array.isArray(header) ? header[0] : header;
   const expected = cookie(req, AUTH_COOKIES.csrf);

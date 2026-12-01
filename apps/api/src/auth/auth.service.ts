@@ -425,6 +425,38 @@ export class AuthService {
     });
   }
 
+  // ------------------------------------------------------------------ invites
+
+  /**
+   * Accept an invite link: the user chooses a password, becomes ACTIVE, and continues exactly
+   * like a login (MFA enrolment next when their roles need it).
+   */
+  async acceptInvite(token: string, password: string, meta: RequestMeta): Promise<LoginResult> {
+    const now = this.clock.now();
+    const invite = await this.repo.findInviteForAccept(sha256(token));
+    const user = invite ? await this.repo.findUser(invite.user_id) : null;
+    if (
+      !invite ||
+      !user ||
+      invite.accepted_at ||
+      invite.revoked_at ||
+      invite.expires_at <= now ||
+      user.status !== "INVITED"
+    ) {
+      throw badRequest("auth.invite.invalid");
+    }
+    const problems = checkPassword(await this.policy(), password, { username: user.username });
+    if (problems.length) throw badRequest("auth.password.policy", { problems });
+    await this.repo.acceptInvite(invite.id, user.id, await hashPassword(password), now);
+    await this.audit.record({
+      action: "auth.invite_accepted",
+      entityType: "user",
+      entityId: user.id,
+      actor: { type: "USER", id: user.id },
+    });
+    return this.login(user.username, password, meta);
+  }
+
   // ------------------------------------------------------------------ helpers
 
   private async registerFailure(user: UserRow, policy: AuthPolicy, now: Date, reason: string) {
