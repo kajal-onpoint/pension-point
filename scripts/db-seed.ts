@@ -15,7 +15,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import pg from "pg";
-import { seedUsers, type SampleUser } from "./seed-users.js";
+import {
+  SAMPLE_PLATFORM_USER,
+  seedPlatformUser,
+  seedUsers,
+  type SampleUser,
+} from "./seed-users.js";
 import {
   baselineSeedSchema,
   bodyTypePresetSchema,
@@ -494,6 +499,13 @@ try {
         `ok   tenant ${t.code}${ins.rowCount ? " created" : ""}: ${made.length ? made.join(", ") : "nothing new"}`,
       );
     });
+  }
+  // Sample onPoint platform admin for the demo console, under the same switch as users_sample.
+  if (process.env.SEED_DEV_PASSWORD) {
+    const made = await seedPlatformUser(client, process.env.SEED_DEV_PASSWORD);
+    console.log(
+      `${made ? "ok  " : "skip"} platform user ${SAMPLE_PLATFORM_USER.username}${made ? " created" : " exists"}`,
+    );
   }
   console.log("seed complete");
 } finally {

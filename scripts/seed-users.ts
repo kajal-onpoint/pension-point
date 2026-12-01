@@ -15,6 +15,7 @@ import {
   BUILTIN_ROLE_TEMPLATES,
   checkPassword,
   DEFAULT_AUTH_POLICY,
+  PLATFORM_PERMISSIONS,
 } from "../packages/shared/src/index.js";
 import type pg from "pg";
 
@@ -163,4 +164,33 @@ export async function seedUsers(
     created++;
   }
   return { created, skipped };
+}
+
+/** Synthetic onPoint platform admin for the demo console (build phase only, like users_sample). */
+export const SAMPLE_PLATFORM_USER = { username: "onpoint.admin", name: "onPoint Demo Admin" };
+
+/**
+ * Creates the sample platform admin with every platform permission. Idempotent: an existing
+ * user (and its password or MFA) is left alone.
+ */
+export async function seedPlatformUser(client: pg.ClientBase, password: string): Promise<boolean> {
+  const problems = checkPassword(DEFAULT_AUTH_POLICY, password);
+  if (problems.length) throw new Error(`SEED_DEV_PASSWORD fails the password policy: ${problems}`);
+  const passwordHash = await hash(password, {
+    algorithm: 2,
+    memoryCost: 19456,
+    timeCost: 2,
+    parallelism: 1,
+  });
+  const r = await client.query(
+    `INSERT INTO platform_users (username, name, password_hash, permissions)
+     VALUES ($1, $2, $3, $4) ON CONFLICT (lower(username)) DO NOTHING`,
+    [
+      SAMPLE_PLATFORM_USER.username,
+      SAMPLE_PLATFORM_USER.name,
+      passwordHash,
+      [...PLATFORM_PERMISSIONS],
+    ],
+  );
+  return (r.rowCount ?? 0) > 0;
 }

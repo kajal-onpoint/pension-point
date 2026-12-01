@@ -38,7 +38,7 @@ Railway project: `adaptable-tranquility`, environment `production`, region US Ea
 | `AUTH_JWT_SECRET` | @pp/api | random 64 hex chars, set once; rotating it signs everyone out |
 | `AUTH_MFA_KEY` | @pp/api | base64 of 32 random bytes, set once; **never rotate without re-encrypting** `users.mfa_secret_enc`, or every enrolled user loses MFA |
 | `PLATFORM_IP_ALLOWLIST` | @pp/api | **required in production**: comma-separated IPs/CIDRs allowed to reach `/api/v1/platform`; `*` allows any address (trial only) |
-| `SEED_DEV_PASSWORD` | db-migrate (when seeding) | password for the synthetic `users_sample` accounts |
+| `SEED_DEV_PASSWORD` | db-migrate (when seeding) | password for the synthetic `users_sample` accounts and the demo platform admin `onpoint.admin` (platform console at `/platform`) |
 | `API_ORIGIN` | Vercel | `https://ppapi-production-4891bdad.up.railway.app` |
 
 ## Deploys
