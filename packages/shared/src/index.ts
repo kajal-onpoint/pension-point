@@ -12,3 +12,4 @@ export * from "./number-series.js";
 export * from "./config-dto.js";
 export * from "./workflow.js";
 export * from "./gr.js";
+export * from "./pay-commission.js";

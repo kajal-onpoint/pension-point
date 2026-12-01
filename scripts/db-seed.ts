@@ -3,6 +3,7 @@
  *   1. the Maharashtra rule baseline   seed/rules/maharashtra-mcs-1982.v0.json
  *   2. the body-type presets           seed/presets/*.json          (ADR-005)
  *   3. the tenants                     seed/tenants/*.json          (TMC, KMC)
+ *   4. the pay-commission master       seed/pay/maharashtra-pay-commissions.v0.json
  *
  *   pnpm db:seed            validate everything, then load (owner role, DATABASE_URL)
  *   pnpm db:seed --check    validate only; touches no database (used in CI)
@@ -24,6 +25,7 @@ import {
 import {
   baselineSeedSchema,
   bodyTypePresetSchema,
+  payMasterSeedSchema,
   checkBaseline,
   checkTenantSetup,
   planBaselineRateTables,
@@ -33,6 +35,7 @@ import {
   type BaselineSeed,
   type BodyTypePreset,
   type GrAdoptionSeed,
+  type PayMasterSeed,
   type TenantSetup,
 } from "../packages/shared/src/index.js";
 
@@ -72,6 +75,20 @@ const baseline = parse<BaselineSeed>(
   errors,
 );
 if (baseline) errors.push(...checkBaseline(baseline).map((e) => `seed/${baselineFile}: ${e}`));
+
+const payFile = "pay/maharashtra-pay-commissions.v0.json";
+const payMaster = parse<PayMasterSeed>(
+  payMasterSeedSchema,
+  await readJson(payFile),
+  payFile,
+  errors,
+);
+if (payMaster && baseline) {
+  const grNos = new Set((baseline.government_resolutions ?? []).map((g) => g.gr_no));
+  for (const p of payMaster.pay_commissions)
+    if (p.gr_no && !grNos.has(p.gr_no))
+      errors.push(`seed/${payFile}: ${p.code}: unknown gr_no ${p.gr_no}`);
+}
 
 const presets: BodyTypePreset[] = [];
 for (const f of (await readdir(join(root, "presets"))).filter((x) => x.endsWith(".json")).sort()) {
@@ -203,7 +220,8 @@ async function seedAdoptions(tenantId: string, a: GrAdoptionSeed): Promise<numbe
               to_char(g.gr_date, 'YYYY-MM-DD') AS gr_date
          FROM government_resolutions g
         WHERE EXISTS (SELECT 1 FROM baseline_rule_revisions r WHERE r.government_resolution_id = g.id)
-           OR EXISTS (SELECT 1 FROM baseline_rate_tables r WHERE r.government_resolution_id = g.id)`,
+           OR EXISTS (SELECT 1 FROM baseline_rate_tables r WHERE r.government_resolution_id = g.id)
+           OR EXISTS (SELECT 1 FROM pay_commissions p WHERE p.government_resolution_id = g.id)`,
     )
   ).rows;
   let n = 0;
@@ -517,6 +535,58 @@ try {
         );
       }
     }
+
+    // Pay-commission master: platform data, follows the file (keyed by code).
+    let payChanged = 0;
+    for (const p of payMaster?.pay_commissions ?? []) {
+      const r = await client.query(
+        `INSERT INTO pay_commissions (code, name_en, name_mr, structure_type, effective_from, effective_to,
+           government_resolution_id, confidence, note, fitment, concordance_from, concordance, levels, meta)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12::jsonb,$13::jsonb,$14::jsonb)
+         ON CONFLICT (code) DO UPDATE SET name_en = EXCLUDED.name_en, name_mr = EXCLUDED.name_mr,
+           structure_type = EXCLUDED.structure_type, effective_from = EXCLUDED.effective_from,
+           effective_to = EXCLUDED.effective_to, government_resolution_id = EXCLUDED.government_resolution_id,
+           confidence = EXCLUDED.confidence, note = EXCLUDED.note, fitment = EXCLUDED.fitment,
+           concordance_from = EXCLUDED.concordance_from, concordance = EXCLUDED.concordance,
+           levels = EXCLUDED.levels, meta = EXCLUDED.meta, updated_at = now()
+         WHERE (pay_commissions.levels, pay_commissions.concordance, pay_commissions.effective_from,
+                pay_commissions.note, pay_commissions.fitment)
+               IS DISTINCT FROM (EXCLUDED.levels, EXCLUDED.concordance, EXCLUDED.effective_from,
+                EXCLUDED.note, EXCLUDED.fitment)`,
+        [
+          p.code,
+          p.name_en,
+          p.name_mr ?? null,
+          p.structure_type,
+          p.effective_from,
+          p.effective_to ?? null,
+          p.gr_no ? (grIds.get(p.gr_no) ?? null) : null,
+          p.confidence,
+          p.note ?? null,
+          json(p.fitment ?? null),
+          p.concordance_from ?? null,
+          JSON.stringify(p.concordance ?? []),
+          JSON.stringify(p.levels),
+          JSON.stringify({
+            master_version: payMaster!.version,
+            matrix_rule: p.matrix_rule ?? null,
+          }),
+        ],
+      );
+      payChanged += r.rowCount ?? 0;
+    }
+    if (payChanged > 0)
+      await platformAudit(
+        null,
+        "platform.pay_master_loaded",
+        "pay_commission",
+        payMaster!.version,
+        {
+          version: payMaster!.version,
+          changed: payChanged,
+        },
+      );
+    console.log(`ok   pay master ${payMaster?.version}: ${payChanged} loaded or changed`);
 
     if (stats.inserted + stats.updated + stats.superseded > 0) {
       await platformAudit(null, "platform.baseline_loaded", "baseline", id, {

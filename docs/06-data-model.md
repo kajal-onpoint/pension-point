@@ -28,7 +28,8 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `departments` | code, name_en/mr, parent_id, active |
 | `offices` (wards/zones) | code, name_en/mr, type, parent_id |
 | `designations` | code, name_en/mr, group (A/B/C/D), superannuation_age_override, is_approver |
-| `pay_commissions`, `pay_levels` | code, label, effective dates |
+| `pay_commissions` (platform) | Pay-commission master (migration 0710): code (free, format-checked, so an 8th commission is a record), name_en/mr, structure_type (SCALE/PAY_BAND_GP/PAY_MATRIX), effective_from/to, government_resolution_id (the tenant adopts that GR to bring the commission into force from its own date), confidence (READ/VERIFY), note, fitment {factor, round_up_to}, concordance_from + concordance [{from_level, to_level}], levels jsonb [{code, scale \| band, band_min, band_max, grade_pay \| cells[]}]. Seeded from seed/pay. Read through `pp_list_pay_commissions()`. |
+| `tenant_pay_commissions` | A commission the tenant records itself (new, or its own tables for a state code), same columns plus gr_ref/gr_date, status DRAFT→PENDING_APPROVAL→ACTIVE (or REJECTED/WITHDRAWN; SUPERSEDED by a new version), supersedes_id, maker/checker; one ACTIVE per code; immutable once decided (trigger). |
 | `banks`, `bank_branches` | ifsc (unique per tenant or global master), bank, branch, address |
 | `holidays` | date, name (for SLA working days) |
 | `categories` | code, enabled, label_en/mr, rule_ref |
