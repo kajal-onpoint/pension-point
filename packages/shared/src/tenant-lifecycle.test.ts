@@ -59,7 +59,11 @@ describe("createTenantRequestSchema", () => {
         background: "#FFFFFF",
       },
     },
+    firstAdmin: { name: "Synthetic Admin", username: "smc.admin", email: "admin@example.test" },
   };
+  it("requires the first Tenant Admin", () => {
+    expect(createTenantRequestSchema.safeParse({ tenant: ok.tenant }).success).toBe(false);
+  });
   it("accepts a minimal request and defaults language and FY start", () => {
     const r = createTenantRequestSchema.parse(ok);
     expect(r.tenant.default_lang).toBe("en");

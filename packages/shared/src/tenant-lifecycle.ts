@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import type { TenantStatus } from "./enums.js";
+import { usernameSchema } from "./auth.js";
 import { tenantIdentitySchema } from "./seed.js";
 
 export const TENANT_TRANSITIONS: Readonly<Record<TenantStatus, readonly TenantStatus[]>> = {
@@ -40,12 +41,13 @@ export type LiveChecklistItem = (typeof LIVE_CHECKLIST)[number];
 export const createTenantRequestSchema = z.object({
   // subdomain is always the lower-cased code (tenancy resolves hosts that way), so it is not sent.
   tenant: tenantIdentitySchema.omit({ baseline: true, subdomain: true }),
-  firstAdmin: z
-    .object({
-      name: z.string().min(2).max(120),
-      email: z.string().email().max(200),
-    })
-    .optional(),
+  // The first Tenant Admin (PP-1-1): created INVITED with the TENANT_ADMIN role; the
+  // response carries the one-time invite link.
+  firstAdmin: z.object({
+    name: z.string().trim().min(2).max(120),
+    username: usernameSchema,
+    email: z.string().trim().email().max(254),
+  }),
 });
 export type CreateTenantRequest = z.infer<typeof createTenantRequestSchema>;
 
