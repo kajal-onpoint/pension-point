@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Req,
   UseGuards,
 } from "@nestjs/common";
@@ -48,5 +49,19 @@ export class PlatformTenantsController {
   @HttpCode(200)
   setStatus(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
     return this.tenants.setStatus(id, body, req.principal!.userId, metaOf(req));
+  }
+
+  @Put(":id/branding")
+  updateBranding(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ) {
+    return this.tenants.updateBranding(id, body, req.principal!.userId, metaOf(req));
+  }
+
+  @Post(":id/admin-invites")
+  inviteAdmin(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.tenants.inviteAdmin(id, body, metaOf(req));
   }
 }

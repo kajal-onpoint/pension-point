@@ -13,7 +13,9 @@ import {
   checkTenantSetup,
   createTenantRequestSchema,
   resolveTenantSetup,
+  tenantAdminInviteRequestSchema,
   transitionNeedsReason,
+  updateTenantBrandingRequestSchema,
   type BaselineRef,
   type TenantStatus,
 } from "@pp/shared";
@@ -94,15 +96,100 @@ export class PlatformTenantsService {
     return rows.map(toSummary);
   }
 
-  async get(id: string): Promise<TenantSummary & { liveChecklist: Record<string, boolean> }> {
-    const t = (await this.list()).find((x) => x.id === id);
-    if (!t)
-      throw new NotFoundException({ code: "tenant.not_found", message: "errors.tenant.not_found" });
+  async get(id: string): Promise<
+    TenantSummary & {
+      liveChecklist: Record<string, boolean>;
+      branding: Record<string, string>;
+      version: number;
+    }
+  > {
+    const t = await this.summary(id);
     const { rows } = await this.pool.query<{ c: Record<string, boolean> }>(
       "SELECT pp_platform_tenant_live_checklist($1) AS c",
       [id],
     );
-    return { ...t, liveChecklist: rows[0]!.c };
+    const b = await this.pool.query<{ branding: Record<string, string>; version: number }>(
+      "SELECT branding, version FROM pp_platform_tenant_branding($1)",
+      [id],
+    );
+    return {
+      ...t,
+      liveChecklist: rows[0]!.c,
+      branding: b.rows[0]?.branding ?? {},
+      version: b.rows[0]?.version ?? 1,
+    };
+  }
+
+  /** Replace the five brand colours (audited in SQL, optimistic lock on version). */
+  async updateBranding(
+    id: string,
+    body: unknown,
+    actorId: string,
+    meta: RequestMeta,
+  ): Promise<{ branding: Record<string, string>; version: number }> {
+    const parsed = updateTenantBrandingRequestSchema.safeParse(body);
+    if (!parsed.success) throw invalid(parsed.error.issues);
+    await this.summary(id);
+    try {
+      await this.pool.query(
+        "SELECT pp_platform_update_tenant_branding($1, $2::jsonb, $3, $4, $5, $6)",
+        [
+          id,
+          JSON.stringify(parsed.data.branding),
+          parsed.data.version,
+          actorId,
+          meta.ip ?? null,
+          meta.userAgent?.slice(0, 512) ?? null,
+        ],
+      );
+    } catch (e) {
+      if ((e as { code?: string }).code === "40001") {
+        throw new ConflictException({
+          code: "tenant.version_conflict",
+          message: "errors.tenant.version_conflict",
+        });
+      }
+      throw e;
+    }
+    this.resolver.invalidate();
+    const { branding, version } = await this.get(id);
+    return { branding, version };
+  }
+
+  /** Invite another Tenant Admin to an existing tenant (e.g. the first link was lost). */
+  async inviteAdmin(
+    id: string,
+    body: unknown,
+    meta: RequestMeta,
+  ): Promise<CreatedTenant["firstAdminInvite"]> {
+    const parsed = tenantAdminInviteRequestSchema.safeParse(body);
+    if (!parsed.success) throw invalid(parsed.error.issues);
+    await this.summary(id);
+    const admin = parsed.data;
+    const invite = await this.db.runInTenant(
+      id,
+      async () => {
+        await this.access.ensureBuiltinRoles(null);
+        return this.users.createInvite(null, {
+          name: admin.name,
+          username: admin.username,
+          email: admin.email,
+          roleCodes: ["TENANT_ADMIN"],
+          designationId: null,
+          scopeType: "ALL",
+          scopeIds: [],
+        });
+      },
+      { meta },
+    );
+    return { userId: invite.userId, link: `/invite#${invite.token}`, expiresAt: invite.expiresAt };
+  }
+
+  private async summary(id: string): Promise<TenantSummary> {
+    const t = (await this.list()).find((x) => x.id === id);
+    if (!t)
+      throw new NotFoundException({ code: "tenant.not_found", message: "errors.tenant.not_found" });
+    return t;
   }
 
   /**

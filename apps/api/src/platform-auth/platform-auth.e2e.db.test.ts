@@ -113,6 +113,20 @@ describe.skipIf(!HAS_DB)("platform sign-in over HTTP", () => {
     await c2.get("/auth/me").expect(401);
   });
 
+  it("with AUTH_MFA_DISABLED=true signs in with just a password", async () => {
+    process.env.AUTH_MFA_DISABLED = "true";
+    const open = await makeApp(clock);
+    try {
+      const c = await client(open);
+      const r = await c.post("/auth/login", { username, password: PASSWORD }).expect(200);
+      expect(r.body).toEqual({ status: "OK" });
+      await c.get("/auth/me").expect(200);
+    } finally {
+      delete process.env.AUTH_MFA_DISABLED;
+      await open.close();
+    }
+  });
+
   it("refuses writes without the CSRF token", async () => {
     const r = await request(app.getHttpServer())
       .post("/api/v1/platform/auth/login")

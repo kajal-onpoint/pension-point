@@ -56,3 +56,52 @@ export const changeTenantStatusRequestSchema = z.object({
   reason: z.string().trim().min(5).max(500).optional(),
 });
 export type ChangeTenantStatusRequest = z.infer<typeof changeTenantStatusRequestSchema>;
+
+const colour = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Expected #RRGGBB");
+
+/** Platform console: replace a tenant's five brand colours (optimistic lock on version). */
+export const updateTenantBrandingRequestSchema = z
+  .object({
+    branding: z
+      .object({
+        primary: colour,
+        secondary: colour,
+        accent: colour,
+        accent2: colour,
+        background: colour,
+      })
+      .strict(),
+    version: z.number().int().min(1),
+  })
+  .strict();
+export type UpdateTenantBrandingRequest = z.infer<typeof updateTenantBrandingRequestSchema>;
+
+/** Platform console: invite another Tenant Admin to an existing tenant (e.g. a lost link). */
+export const tenantAdminInviteRequestSchema = createTenantRequestSchema.shape.firstAdmin.strict();
+export type TenantAdminInviteRequest = z.infer<typeof tenantAdminInviteRequestSchema>;
+
+/** One tenant as the platform console shows it (GET /platform/tenants and /:id). */
+export interface PlatformTenantSummary {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameMr: string;
+  type: string;
+  district: string | null;
+  status: TenantStatus;
+  presetVersion: number | null;
+  goLiveDate: string | null;
+}
+
+export interface PlatformTenantDetail extends PlatformTenantSummary {
+  liveChecklist: Record<string, boolean>;
+  branding: Record<string, string>;
+  version: number;
+}
+
+/** A Tenant Admin invite: the link path is shown once (only its hash is stored). */
+export interface PlatformTenantInvite {
+  userId: string;
+  link: string;
+  expiresAt: string;
+}

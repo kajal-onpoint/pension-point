@@ -12,6 +12,9 @@ export default getRequestConfig(async () => {
   const locale = isLanguage(saved)
     ? saved
     : (await getTenantShell((await headers()).get("host"))).defaultLang;
-  const messages = (await import(`../messages/${locale}.json`)).default;
+  const base = (await import(`../messages/${locale}.json`)).default;
+  // The platform console keeps its strings in their own file (messages/platform/*.json).
+  const platformConsole = (await import(`../messages/platform/${locale}.json`)).default;
+  const messages = { ...base, platformConsole };
   return { locale, messages, timeZone: "Asia/Kolkata" };
 });
