@@ -16,6 +16,7 @@ import { CasesService } from "../cases/cases.service";
 import { RollService } from "../roll/roll.service";
 import { TenantDb } from "../tenancy/tenant-db.service";
 import { WorkflowRuntime } from "../workflow/workflow-runtime.service";
+import { demoDetails, type DemoExtras } from "./demo-details";
 
 interface Step {
   /** sample user's designation code (resolved to a user with that posting) */
@@ -28,6 +29,8 @@ interface Step {
 interface DemoCase {
   input: Omit<CaseInput, "departmentId"> & { department: string };
   steps: Step[];
+  /** full intake facts (story 1.10); employee number and anything beyond the defaults */
+  extras?: Partial<DemoExtras>;
 }
 
 const FORWARD = (by: string): Step => ({ by, action: "APPROVE" });
@@ -236,7 +239,129 @@ const DEMO_CASES: DemoCase[] = [
     },
     steps: [{ by: "EST_CLERK", action: "SUBMIT" }],
   },
+  /**
+   * Full-intake showcase cases (story 1.10), left with the initiator so every step of the form
+   * can be opened: an old pay commission (5th PC), a 6th PC voluntary retirement with an EOL
+   * break, provisional gratuity and an HBA recovery, and an invalid pension with earlier service
+   * in another local body.
+   */
+  {
+    input: {
+      department: "HEALTH",
+      category: "SUPERANNUATION",
+      employeeName: "Madhukar G. Salunkhe (synthetic)",
+      designationName: "Senior Clerk",
+      gender: "M",
+      dateOfBirth: "1947-03-11",
+      dateOfJoining: "1972-07-01",
+      eventDate: "2005-03-31",
+      lastPay: 12450,
+      monthlyPay: [8125, 8125, 8125, 8125, 8125, 8300, 8300, 8300, 8300, 8300],
+      // no commutation: only the 2019 commutation factor table is configured so far
+      commutationPct: null,
+      bankIfsc: "TJSB0000012",
+      bankAccountLast4: "3071",
+    },
+    steps: [],
+    extras: {
+      employeeNo: "E-04471",
+      payCommission: "5PC",
+      levelCode: "5500-175-9000",
+      monthBasics: [8125, 8125, 8125, 8125, 8125, 8300, 8300, 8300, 8300, 8300],
+      details: {
+        pay: {
+          payCommissionCode: "5PC",
+          levelCode: "5500-175-9000",
+          basicPay: 8300,
+          dearnessPay: 4150,
+          lpcNo: "LPC/2005/4471",
+          lpcDate: "2005-03-31",
+        },
+      },
+    },
+  },
+  {
+    input: {
+      department: "HEALTH",
+      category: "RETIRING",
+      employeeName: "Rekha S. Gharat (synthetic)",
+      designationName: "Laboratory Assistant",
+      gender: "F",
+      dateOfBirth: "1963-02-14",
+      dateOfJoining: "1990-06-18",
+      eventDate: "2015-09-30",
+      lastPay: 19070,
+      monthlyPay: null,
+      // no commutation: only the 2019 commutation factor table is configured so far
+      commutationPct: null,
+      bankIfsc: "MAHB0000981",
+      bankAccountLast4: "5528",
+    },
+    steps: [],
+    extras: {
+      employeeNo: "E-15530",
+      payCommission: "6PC",
+      gradePay: 4200,
+      levelCode: "PB-2/4200",
+      monthBasics: [14420, 14420, 14420, 14420, 14420, 14420, 14870, 14870, 14870, 14870],
+      details: {
+        pay: {
+          payCommissionCode: "6PC",
+          levelCode: "PB-2/4200",
+          basicPay: 14870,
+          gradePay: 4200,
+          lpcNo: "LPC/2015/5530",
+          lpcDate: "2015-09-30",
+          notionalIncrementDate: null,
+        },
+        gratuity: {
+          provisionalPaidAmount: 150000,
+          provisionalOrderNo: "PG/2015/118",
+          provisionalVoucherNo: "V-7781",
+          provisionalPaidOn: "2015-10-20",
+        },
+        recoveries: [
+          {
+            type: "HBA",
+            fromSource: "GRATUITY",
+            sanctionAmount: 300000,
+            fromDate: "2008-04-01",
+            toDate: "2018-03-31",
+            instalmentsTotal: 120,
+            instalmentsPaid: 90,
+            instalmentAmount: 2500,
+            balanceAmount: 75000,
+            orderRef: "HBA/2008/44",
+          },
+        ],
+      },
+    },
+  },
+  {
+    input: {
+      department: "HEALTH",
+      category: "INVALID",
+      employeeName: "Sanjay P. Mhatre (synthetic)",
+      designationName: "Sanitary Worker",
+      gender: "M",
+      dateOfBirth: "1971-08-22",
+      dateOfJoining: "2001-02-01",
+      eventDate: "2026-11-20",
+      lastPay: 36400,
+      monthlyPay: [35300, 35300, 35300, 35300, 35300, 35300, 36400, 36400, 36400, 36400],
+      commutationPct: null,
+      bankIfsc: "SBIN0002211",
+      bankAccountLast4: "6619",
+    },
+    steps: [],
+    extras: { employeeNo: "E-21987", group: "D" },
+  },
 ];
+
+/** Employee number and intake facts of a demo case (synthetic numbering). */
+function demoExtras(dc: DemoCase, i: number): DemoExtras {
+  return { employeeNo: `E-${String(30101 + i)}`, ...dc.extras };
+}
 
 /** Synthetic legacy pensioners already on the roll (the opening roll, story 2.1 will import real ones). */
 const LEGACY: {
@@ -482,9 +607,15 @@ export class DemoService {
       const { department, ...rest } = dc.input;
       void department;
       const clerk = await as("EST_CLERK");
+      const extras = demoExtras(dc, created.length);
       const { id, caseNo } = await this.cases.create(
         clerk,
-        { ...rest, departmentId: dept.id },
+        {
+          ...rest,
+          employeeNo: extras.employeeNo,
+          departmentId: dept.id,
+          details: demoDetails(dc.input, extras),
+        },
         "DEMO",
       );
       let view = await this.cases.calculate(clerk, id);
@@ -519,6 +650,69 @@ export class DemoService {
   }
 
   /** Runs one month through every stage of MONTHLY_BILL, recording the treasury as paid. */
+  /**
+   * Story 1.10 top-up for a tenant whose demo set was loaded before the full intake existed:
+   * attaches intake details to the existing sample cases and adds the full-intake showcase
+   * cases that are missing. Idempotent; refused for a LIVE tenant.
+   */
+  async loadIntake(tenantStatus: string) {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const t = this.db.tenantId;
+    const rows = await this.db.query<{ id: string; employee_name: string; has: boolean }>(
+      `SELECT c.id, c.employee_name,
+              EXISTS (SELECT 1 FROM case_profile p WHERE p.tenant_id = c.tenant_id AND p.case_id = c.id) AS has
+         FROM cases c WHERE c.tenant_id = $1 AND c.source = 'DEMO'`,
+      [t],
+    );
+    const clerk = await this.principalFor("EST_CLERK");
+    const departments = await this.db.query<{ id: string; code: string }>(
+      `SELECT id, code FROM departments WHERE tenant_id = $1`,
+      [t],
+    );
+    let updated = 0;
+    const added: string[] = [];
+    for (const [i, dc] of DEMO_CASES.entries()) {
+      const extras = demoExtras(dc, i);
+      const existing = rows.find((r) => r.employee_name === dc.input.employeeName);
+      if (existing) {
+        if (!existing.has) {
+          await this.cases.backfillDemoDetails(
+            clerk,
+            existing.id,
+            extras.employeeNo,
+            demoDetails(dc.input, extras),
+          );
+          updated++;
+        }
+        continue;
+      }
+      if (dc.steps.length > 0) continue; // staged cases only come with a full load
+      const dept = departments.find((d) => d.code === dc.input.department);
+      if (!dept) continue;
+      const { department, ...rest } = dc.input;
+      void department;
+      const { id, caseNo } = await this.cases.create(
+        clerk,
+        {
+          ...rest,
+          employeeNo: extras.employeeNo,
+          departmentId: dept.id,
+          details: demoDetails(dc.input, extras),
+        },
+        "DEMO",
+      );
+      await this.cases.calculate(clerk, id);
+      added.push(caseNo);
+    }
+    await this.audit.record({
+      action: "demo.intake_loaded",
+      entityType: "tenant",
+      entityId: t,
+      after: { updated, added },
+    });
+    return { updated, added };
+  }
+
   private async runMonth(month: string, as: (d: string) => Promise<Principal>) {
     const cell = await as("PENSION_CELL");
     let v = await this.roll.open(cell, month);

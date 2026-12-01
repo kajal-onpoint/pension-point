@@ -21,4 +21,12 @@ export class DemoController {
   load(@Req() req: Request) {
     return this.svc.load(req.tenant?.status ?? "LIVE", principalOf(req).userId);
   }
+
+  /** Story 1.10: full intake for sample cases loaded earlier, plus the showcase cases. */
+  @RequirePermissions("config.import")
+  @Post("load-intake")
+  @HttpCode(200)
+  loadIntake(@Req() req: Request) {
+    return this.svc.loadIntake(req.tenant?.status ?? "LIVE");
+  }
 }

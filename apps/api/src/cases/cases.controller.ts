@@ -11,11 +11,17 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
-import { caseInputSchema, caseUpdateSchema, workflowActionSchema } from "@pp/shared";
+import {
+  caseInputSchema,
+  caseUpdateSchema,
+  intakeAdminSaveSchema,
+  workflowActionSchema,
+} from "@pp/shared";
 import type { Request } from "express";
 import { RequireAnyPermission, RequirePermissions } from "../access/permission.guard";
 import { principalOf } from "../auth/ports";
 import { parse } from "../auth/validate";
+import { CaseIntakeService } from "./case-intake.service";
 import { CasesService } from "./cases.service";
 
 /** Pension cases: create, edit, calculate, and act on the workflow (stories 1.10-1.12, demo slice). */
@@ -39,6 +45,15 @@ export class CasesController {
   @Post()
   create(@Req() req: Request, @Body() body: unknown) {
     return this.svc.create(principalOf(req), parse(caseInputSchema, body));
+  }
+
+  /** Live what-if for the intake form: engine + readiness, nothing stored. */
+  @RequireAnyPermission("case.create", "case.edit.own")
+  @Post("preview")
+  @HttpCode(200)
+  preview(@Req() req: Request, @Body() body: unknown, @Query("caseId") caseId?: string) {
+    const id = caseId && /^[0-9a-f-]{36}$/i.test(caseId) ? caseId : null;
+    return this.svc.preview(principalOf(req), parse(caseInputSchema, body), id);
   }
 
   @RequireAnyPermission("case.view.scope", "case.view.all", "case.action.stage")
@@ -66,5 +81,24 @@ export class CasesController {
   @HttpCode(200)
   act(@Req() req: Request, @Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.svc.act(principalOf(req), id, parse(workflowActionSchema, body));
+  }
+}
+
+/** Settings > Case intake: which fields are shown/mandatory and the document matrix (D-19). */
+@Controller("intake-config")
+export class IntakeConfigController {
+  constructor(@Inject(CaseIntakeService) private readonly svc: CaseIntakeService) {}
+
+  @RequirePermissions("config.view")
+  @Get()
+  view() {
+    return this.svc.adminView();
+  }
+
+  @RequirePermissions("config.checklist.edit")
+  @Put()
+  save(@Req() req: Request, @Body() body: unknown) {
+    const b = parse(intakeAdminSaveSchema, body);
+    return this.svc.adminSave({ ...b, by: principalOf(req).userId });
   }
 }

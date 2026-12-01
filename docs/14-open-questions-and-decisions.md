@@ -64,6 +64,11 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-34 | How is regularised temporary or daily-wage service counted for qualifying service? | Rules | TMC GAD | QS |
 | Q-35 | For the 7th pay commission revision of existing pensioners, was a multiplier or a concordance table used, and is the working sheet available? | Rules | TMC Accounts | bulk revision |
 | Q-36 | Qualifying service arithmetic: the engine adds and subtracts Y-M-D periods (breaks, added service) with 30 days to a month and 12 months to a year, as in service-book practice. Is that TMC's convention, or are breaks counted in calendar days? | Rules | TMC Accounts | QS |
+| Q-37 | Are extraordinary-leave days without a medical certificate inside the 10-month window excluded from average emoluments, and is the window extended to make up 10 months? The case papers record EOL days per month and warn; the average does not yet adjust. | Rules | TMC Accounts | average pay |
+| Q-38 | Notional increment falling due the day after retirement: is it added to last pay for pension (as some GRs allow)? The papers record the date; the engine does not use it until a GR sets the rule. | Rules | TMC Accounts | last pay |
+| Q-39 | Which documents does TMC require per pension category? The baseline matrix (`mandatory_for` on document types) is a draft; Settings > Case intake changes it per tenant. | Process | TMC Pension cell | documents |
+| Q-40 | Non-qualifying service periods entered in the service book are passed to the engine as a break of type `OTHER` (non-qualifying). Should they have their own break type in the `break_types` rule? | Rules | TMC Accounts | QS |
+| Q-41 | Gratuity emoluments: which pay components (basic, grade pay, dearness pay, NPA, DA) count, by pay commission? The papers capture every component; the engine uses the configured `gratuity_emoluments_basis`. | Rules | TMC Accounts | gratuity |
 
 ## C. Proposed answers loaded as CANDIDATE (D-17, baseline 0.3.0)
 | Q | Proposed answer now in `seed/rules` | Basis |
