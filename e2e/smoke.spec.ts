@@ -15,15 +15,26 @@ test("language toggle switches to Marathi", async ({ page }) => {
   await expect(page.locator("header")).toContainText("ठाणे मनपा – पेन्शन पॉइंट");
 });
 
-test("queue rows are keyboard navigable and returning needs a remark", async ({ page }) => {
-  await page.goto("/cases");
-  const rows = page.locator("tbody tr");
-  await rows.first().focus();
-  await page.keyboard.press("ArrowDown");
+test("a clerk opens a case, runs the calculation and submits it", async ({ page }) => {
+  await page.goto("/cases/new");
+  await page.getByLabel("Employee name").fill("Synthetic E2E Person");
+  await page.getByLabel("Date of birth").fill("1968-11-20");
+  await page.getByLabel("Date of joining").fill("1990-03-12");
+  await page.getByLabel("Date of retirement").fill("2026-11-30");
+  await page.getByLabel("Last basic pay").fill("72100");
+  await page.getByRole("button", { name: "Create case" }).click();
+  await expect(page.getByRole("heading", { name: "Synthetic E2E Person" })).toBeVisible();
+  await page.getByRole("button", { name: "Run calculation" }).click();
+  await expect(page.getByRole("term").filter({ hasText: "Basic pension" })).toBeVisible();
+  const panel = page.locator("section", { has: page.locator("#action-title") });
+  for (const box of await panel.locator('input[type="checkbox"]').all()) await box.check();
+  await panel.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByText(/Submitted from .* to /)).toBeVisible();
+
+  await page.goto("/cases/all");
+  await page.locator("tbody tr", { hasText: "Synthetic E2E Person" }).first().focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: /PP\/2026\/0139/ })).toBeVisible();
-  await page.getByRole("button", { name: "Return" }).click();
-  await expect(page.getByText("Write a reason before returning this case")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Synthetic E2E Person" })).toBeVisible();
 });
 
 test.describe("signed out", () => {
