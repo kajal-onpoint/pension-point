@@ -3,11 +3,15 @@ import { AccessModule } from "./access/access.module";
 import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
 import { TenantConfigModule } from "./config/config.module";
+import { CasesModule } from "./cases/cases.module";
 import { DbModule } from "./db/db.module";
+import { DemoModule } from "./demo/demo.module";
 import { HealthController } from "./health.controller";
 import { PlatformModule } from "./platform/platform.module";
 import { PlatformAuthModule } from "./platform-auth/platform-auth.module";
+import { RollModule } from "./roll/roll.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
+import { WorkflowModule } from "./workflow/workflow.module";
 
 /**
  * Feature modules are added story by story; see docs/07 §2. TenancyModule stays first so its
@@ -23,6 +27,10 @@ import { TenancyModule } from "./tenancy/tenancy.module";
     AuthModule,
     PlatformAuthModule,
     TenantConfigModule,
+    WorkflowModule,
+    CasesModule,
+    RollModule,
+    DemoModule,
   ],
   controllers: [HealthController],
 })

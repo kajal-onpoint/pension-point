@@ -1,0 +1,446 @@
+/**
+ * Pension cases (demo slice of stories 1.10-1.12): create, edit while with the initiator,
+ * calculate with the rules engine, and move through the tenant's PENSION_CASE_NEW workflow.
+ * Hooks from docs/04 §2.4 run in the same transaction as the transition.
+ */
+import { createHash } from "node:crypto";
+import { Inject, Injectable } from "@nestjs/common";
+import { calculateCase } from "@pp/rules-engine";
+import {
+  PENSION_CATEGORIES,
+  scopeOf,
+  type CaseInput,
+  type CaseStatus,
+  type PermissionCode,
+  type WorkflowActionInput,
+} from "@pp/shared";
+import type { InstanceState, Subject, WorkflowAction } from "@pp/workflow-engine";
+import { AccessService } from "../access/access.service";
+import { AuditService } from "../audit/audit.service";
+import { badRequest, conflict, forbidden, notFound } from "../auth/errors";
+import { uuidv7 } from "../auth/ids";
+import type { Principal } from "../auth/ports";
+import { DocNumbers } from "../numbering/doc-numbers.service";
+import { RuleSetService } from "../rules/rule-set.service";
+import { WorkflowRuntime } from "../workflow/workflow-runtime.service";
+import { engineInput, summarise, type CalcSummary } from "./case-calc";
+import { CasesRepository, type CaseRow } from "./cases.repository";
+
+export const CASE_PROCESS = "PENSION_CASE_NEW";
+
+/** Coarse permission per action; stage eligibility is then checked by the engine. */
+const ACTION_PERMISSION: Record<string, PermissionCode> = {
+  SUBMIT: "case.action.stage",
+  APPROVE: "case.action.stage",
+  RETURN: "case.action.stage",
+  HOLD: "case.action.stage",
+  RESUME: "case.action.stage",
+  WITHDRAW: "case.action.stage",
+  REJECT: "case.reject",
+  REASSIGN: "case.reassign",
+};
+
+/** User-facing case status from the workflow state (docs/04 §4). */
+export function caseStatusOf(state: InstanceState, orders: { ppo_no?: string }): CaseStatus {
+  switch (state.status) {
+    case "APPROVED":
+      return "PENSION_ACTIVE";
+    case "REJECTED":
+      return "REJECTED";
+    case "RETURNED":
+      return "RETURNED";
+    case "ON_HOLD":
+      return "ON_HOLD";
+    case "WITHDRAWN":
+      return "WITHDRAWN";
+    default:
+      if (orders.ppo_no) return "AUTHORIZED";
+      return state.lastAdvance === null ? "DRAFT" : "UNDER_REVIEW";
+  }
+}
+
+function subjectOf(c: Pick<CaseRow, "department_id" | "department_code" | "office_id">): Subject {
+  return {
+    departmentId: c.department_id,
+    departmentCode: c.department_code,
+    officeId: c.office_id,
+  };
+}
+
+function contextOf(c: CaseRow) {
+  return {
+    case: {
+      category: c.category,
+      department: c.department_code,
+      transaction_type: c.transaction_type,
+    },
+    calc: (c.calc_summary ?? {}) as Record<string, unknown>,
+  };
+}
+
+function dto(c: CaseRow) {
+  return {
+    id: c.id,
+    caseNo: c.case_no,
+    category: c.category,
+    departmentId: c.department_id,
+    departmentName: c.department_name,
+    officeId: c.office_id,
+    employeeNo: c.employee_no,
+    employeeName: c.employee_name,
+    designationName: c.designation_name,
+    gender: c.gender,
+    dateOfBirth: c.date_of_birth,
+    dateOfJoining: c.date_of_joining,
+    eventDate: c.event_date,
+    lastPay: c.pay.last_pay ?? null,
+    monthlyPay: c.pay.monthly_pay ?? null,
+    commutationPct: c.commutation_pct === null ? null : Number(c.commutation_pct),
+    commutationPaymentDate: c.commutation_payment_date,
+    deathType: c.family.death_type ?? null,
+    claimantName: c.family.claimant_name ?? null,
+    bankIfsc: c.bank_ifsc,
+    bankAccountLast4: c.bank_account_last4,
+    status: c.status,
+    orders: c.orders,
+    calcStatus: c.calc_status,
+    calc: c.calc_summary,
+    source: c.source,
+    updatedAt: c.updated_at,
+    version: c.version,
+  };
+}
+
+@Injectable()
+export class CasesService {
+  constructor(
+    @Inject(CasesRepository) private readonly repo: CasesRepository,
+    @Inject(WorkflowRuntime) private readonly wf: WorkflowRuntime,
+    @Inject(RuleSetService) private readonly rules: RuleSetService,
+    @Inject(DocNumbers) private readonly numbers: DocNumbers,
+    @Inject(AccessService) private readonly access: AccessService,
+    @Inject(AuditService) private readonly audit: AuditService,
+  ) {}
+
+  /** Department ids the user may see; null = all. Throws when the user may see none. */
+  private visibleDepartments(p: Principal): string[] | null {
+    const all = scopeOf(p.access, "case.view.all");
+    if (all) return null;
+    const scoped = scopeOf(p.access, "case.view.scope") ?? scopeOf(p.access, "case.action.stage");
+    if (!scoped) throw forbidden("access.forbidden");
+    return scoped.kind === "ALL" ? null : [...scoped.departmentIds];
+  }
+
+  private async load(p: Principal, id: string): Promise<CaseRow> {
+    const c = await this.repo.find(id);
+    if (!c) throw notFound();
+    const visible = this.visibleDepartments(p);
+    if (visible && !visible.includes(c.department_id)) throw notFound();
+    return c;
+  }
+
+  async list(p: Principal, view: "queue" | "all") {
+    const rows = await this.repo.list(view === "all" ? this.visibleDepartments(p) : null);
+    const byInstance = new Map(
+      rows.filter((r) => r.workflow_instance_id).map((r) => [r.workflow_instance_id!, r]),
+    );
+    const stage = new Map<string, { actions: WorkflowAction[] }>();
+    const actor = await this.wf.userActor(p.userId);
+    const queue = await this.wf.queue(CASE_PROCESS, actor, (subjectId) => {
+      const c = rows.find((r) => r.id === subjectId);
+      return c ? subjectOf(c) : undefined;
+    });
+    for (const q of queue) stage.set(q.instance.subject_id, { actions: q.actions });
+    const described = await this.wf.describe([...byInstance.keys()]);
+    const items = rows
+      .filter((r) => view === "all" || stage.has(r.id))
+      .map((r) => {
+        const d = r.workflow_instance_id ? described.get(r.workflow_instance_id) : undefined;
+        return {
+          ...dto(r),
+          stageKey: d?.stageKey ?? null,
+          stageName: d?.stageName ?? null,
+          slaDueAt: d?.slaDueAt ?? null,
+          sla: d?.sla ?? "NONE",
+          myActions: stage.get(r.id)?.actions ?? [],
+        };
+      });
+    return { items };
+  }
+
+  async get(p: Principal, id: string) {
+    const c = await this.load(p, id);
+    const actor = await this.wf.userActor(p.userId, p.access.permissions.includes("case.reassign"));
+    const workflow = c.workflow_instance_id
+      ? await this.wf.view(c.workflow_instance_id, actor, subjectOf(c), contextOf(c))
+      : null;
+    const calc = c.latest_calc_run_id ? await this.repo.calcRun(c.latest_calc_run_id) : undefined;
+    const canEdit =
+      !!workflow &&
+      workflow.availableActions.includes("SUBMIT") &&
+      p.access.permissions.includes("case.edit.own");
+    const canCalculate =
+      !!workflow &&
+      workflow.availableActions.length > 0 &&
+      !c.orders.ppo_no &&
+      p.access.permissions.includes("calc.run");
+    return {
+      case: dto(c),
+      workflow,
+      canEdit,
+      canCalculate,
+      calc: calc
+        ? {
+            id: calc.id,
+            status: calc.status,
+            blockedCode: calc.blocked_code,
+            summary: (calc.outputs._summary ?? null) as CalcSummary | null,
+            steps: calc.steps,
+            flags: calc.flags,
+            ruleRevisionIds: calc.rule_revision_ids,
+            engineVersion: calc.engine_version,
+            isApproved: calc.is_approved,
+            approvedAt: calc.approved_at,
+            snapshotHash: calc.snapshot_hash,
+            createdAt: calc.created_at,
+            createdByName: calc.created_by_name,
+          }
+        : null,
+    };
+  }
+
+  /** Departments the user may open cases in, and the pension categories. */
+  async formOptions(p: Principal) {
+    const scope = scopeOf(p.access, "case.create") ?? scopeOf(p.access, "case.edit.own");
+    const all = await this.repo.departments();
+    const departments = !scope
+      ? []
+      : scope.kind === "ALL"
+        ? all
+        : all.filter((d) => scope.departmentIds.includes(d.id));
+    return { departments, categories: PENSION_CATEGORIES.filter((c) => c !== "PROVISIONAL") };
+  }
+
+  async create(p: Principal, input: CaseInput, source: "MANUAL" | "DEMO" = "MANUAL") {
+    await this.access.assertOn(p, "case.create", {
+      departmentId: input.departmentId,
+      entityType: "case",
+    });
+    const id = uuidv7();
+    const dept = (await this.repo.departments()).find((d) => d.id === input.departmentId)?.code;
+    const caseNo = await this.numbers.next("CASE", {
+      date: this.wf.today(),
+      ...(dept ? { dept } : {}),
+      entityType: "case",
+      entityId: id,
+      by: p.userId,
+    });
+    await this.repo.insert(id, caseNo, input, p.userId, source);
+    const created = await this.repo.find(id);
+    if (!created) throw notFound();
+    const { id: instanceId } = await this.wf.startInstance({
+      processType: CASE_PROCESS,
+      subjectType: "case",
+      subjectId: id,
+      subject: subjectOf(created),
+      userId: p.userId,
+    });
+    await this.repo.setWorkflow(id, instanceId);
+    await this.audit.record({
+      action: "case.created",
+      entityType: "case",
+      entityId: id,
+      after: {
+        caseNo,
+        category: input.category,
+        departmentId: input.departmentId,
+        eventDate: input.eventDate,
+      },
+    });
+    return { id, caseNo };
+  }
+
+  async update(p: Principal, id: string, input: CaseInput, version: number) {
+    const before = await this.load(p, id);
+    const { canEdit } = await this.get(p, id);
+    if (!canEdit) throw forbidden("case.notEditable");
+    if (input.departmentId !== before.department_id) {
+      await this.access.assertOn(p, "case.create", {
+        departmentId: input.departmentId,
+        entityType: "case",
+      });
+    }
+    if (!(await this.repo.update(id, input, version, p.userId)))
+      throw conflict("common.staleVersion");
+    await this.audit.record({
+      action: "case.updated",
+      entityType: "case",
+      entityId: id,
+      before: dto(before),
+      after: input,
+    });
+    return this.get(p, id);
+  }
+
+  /** Runs the rules engine on the case as it stands and stores the run with full lineage. */
+  async calculate(p: Principal, id: string) {
+    const c = await this.load(p, id);
+    const view = await this.get(p, id);
+    if (!view.canCalculate) throw forbidden("case.calc.notAllowed");
+    const input = engineInput(c);
+    const rules = await this.rules.forEvent(c.event_date, c.category);
+    const result = calculateCase(input, rules);
+    const outputs = JSON.parse(JSON.stringify(result.outputs)) as Record<string, unknown>;
+    const summary = summarise(outputs);
+    const runId = await this.repo.insertCalcRun({
+      caseId: id,
+      status: result.status,
+      blockedCode: result.status === "BLOCKED" ? result.blocked : null,
+      inputs: input,
+      outputs: { ...outputs, _summary: summary },
+      steps: result.steps,
+      flags: result.flags,
+      ruleRevisionIds: result.rule_revision_ids,
+      engineVersion: result.engine_version,
+      by: p.userId,
+    });
+    await this.audit.record({
+      action: "calc.run",
+      entityType: "case",
+      entityId: id,
+      after: {
+        runId,
+        status: result.status,
+        blocked: result.status === "BLOCKED" ? result.blocked : null,
+        summary,
+      },
+    });
+    return this.get(p, id);
+  }
+
+  async act(p: Principal, id: string, body: WorkflowActionInput) {
+    const permission = ACTION_PERMISSION[body.action];
+    if (!permission || !p.access.permissions.includes(permission)) {
+      throw forbidden("access.forbidden", { missing: [permission ?? body.action] });
+    }
+    const c = await this.load(p, id);
+    if (!c.workflow_instance_id) throw conflict("case.noWorkflow");
+    // Forwarding needs a successful calculation; the authorizing stage snapshots it.
+    if ((body.action === "SUBMIT" || body.action === "APPROVE") && c.calc_status !== "OK") {
+      throw badRequest("case.calc.required");
+    }
+    const actor = await this.wf.userActor(p.userId, p.access.permissions.includes("case.reassign"));
+    const r = await this.wf.act({
+      instanceId: c.workflow_instance_id,
+      expectedVersion: body.version,
+      action: body.action,
+      actor,
+      userId: p.userId,
+      subject: subjectOf(c),
+      context: contextOf(c),
+      remarks: body.remarks ?? null,
+      checklist: body.checklist ?? null,
+      returnTo: body.returnTo ?? null,
+      reassignToUserId: body.reassignToUserId ?? null,
+      entityType: "case",
+      entityId: id,
+    });
+    const orders = { ...c.orders };
+    for (const hook of r.hooks)
+      Object.assign(orders, await this.runHook(hook, c, p.userId, orders));
+    await this.repo.setStatus(id, caseStatusOf(r.state, orders), p.userId);
+    return this.get(p, id);
+  }
+
+  /** docs/04 §2.4 hooks for cases. Idempotent: a number is only allocated once. */
+  private async runHook(hook: string, c: CaseRow, by: string, orders: CaseRow["orders"]) {
+    const today = this.wf.today();
+    const calc = c.latest_calc_run_id ? await this.repo.calcRun(c.latest_calc_run_id) : undefined;
+    const summary = (calc?.outputs._summary ?? null) as CalcSummary | null;
+    switch (hook) {
+      case "SNAPSHOT_CALC": {
+        if (!calc || calc.status !== "OK") throw badRequest("case.calc.required");
+        const hash = createHash("sha256")
+          .update(
+            JSON.stringify({
+              inputs: calc.inputs,
+              outputs: calc.outputs,
+              revisions: calc.rule_revision_ids,
+            }),
+          )
+          .digest("hex");
+        await this.repo.approveCalc(calc.id, hash, by);
+        await this.audit.record({
+          action: "calc.approved",
+          entityType: "case",
+          entityId: c.id,
+          after: { runId: calc.id, hash },
+        });
+        return {};
+      }
+      case "ISSUE_PPO":
+      case "ISSUE_GPO":
+      case "ISSUE_CPO": {
+        const doc = hook.slice(6) as "PPO" | "GPO" | "CPO";
+        const key = `${doc.toLowerCase()}_no` as "ppo_no" | "gpo_no" | "cpo_no";
+        if (orders[key]) return {};
+        if (doc === "GPO" && !(Number(summary?.gratuity ?? 0) > 0)) return {};
+        if (doc === "CPO" && !summary?.commutation_lump_sum) return {};
+        const no = await this.numbers.next(doc, {
+          date: today,
+          dept: c.department_code,
+          entityType: "case",
+          entityId: c.id,
+          by,
+        });
+        const out = { [key]: no, issued_at: today };
+        await this.repo.setOrders(c.id, out);
+        await this.audit.record({
+          action: "document.issued",
+          entityType: "case",
+          entityId: c.id,
+          after: { doc, number: no },
+        });
+        return out;
+      }
+      case "CREATE_PENSIONER": {
+        if (!summary?.basic_pension) throw badRequest("case.calc.required");
+        const ppo = orders.ppo_no ?? c.case_no;
+        const pensionerId = await this.repo.insertPensioner({
+          pensionerNo: ppo,
+          ppoNo: ppo,
+          caseId: c.id,
+          name:
+            c.category === "FAMILY" ? (c.family.claimant_name ?? c.employee_name) : c.employee_name,
+          dob: c.date_of_birth,
+          category: c.category,
+          departmentId: c.department_id,
+          basicPension: summary.basic_pension,
+          cvpAmount: summary.commuted_portion ?? "0",
+          cvpFrom: summary.reduction_from,
+          cvpRestoredFrom: summary.restoration_date,
+          commencement: nextDay(c.event_date),
+          bankLast4: c.bank_account_last4,
+          by,
+        });
+        await this.repo.setPensioner(c.id, pensionerId);
+        await this.audit.record({
+          action: "pensioner.created",
+          entityType: "pensioner",
+          entityId: pensionerId,
+          after: { caseId: c.id, ppo },
+        });
+        return {};
+      }
+      default:
+        // ADD_TO_ROLL: an ACTIVE pensioner is picked up by the next roll month. Others: later stories.
+        return {};
+    }
+  }
+}
+
+function nextDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
