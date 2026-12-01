@@ -273,7 +273,24 @@ export const REQUIRED_NUMBER_SERIES = ["CASE", "PPO", "GPO", "CPO", "BILL"] as c
 /**
  * Cross-reference checks a schema cannot express. Returns human-readable errors; empty = ok.
  */
-export function checkTenantSetup(s: TenantSetup, baseline: BaselineSeed): string[] {
+/** What a tenant setup is checked against: the baseline's document types and rule keys. */
+export interface BaselineRef {
+  documentTypes: readonly string[];
+  ruleKeys: readonly string[];
+}
+
+export function baselineRef(b: BaselineSeed): BaselineRef {
+  return {
+    documentTypes: b.document_types.map((d) => d.code),
+    ruleKeys: [
+      ...b.parameters.map((p) => p.key),
+      ...(b.dr_rate_revisions ? [b.dr_rate_revisions.rule_key] : []),
+    ],
+  };
+}
+
+export function checkTenantSetup(s: TenantSetup, baseline: BaselineSeed | BaselineRef): string[] {
+  const ref = "parameters" in baseline ? baselineRef(baseline) : baseline;
   const errors: string[] = [];
   const where = s.identity.code;
   const dupes = (xs: string[]) => xs.filter((x, i) => xs.indexOf(x) !== i);
@@ -285,11 +302,8 @@ export function checkTenantSetup(s: TenantSetup, baseline: BaselineSeed): string
     for (const c of new Set(dupes([...codes]))) errors.push(`${where}: duplicate ${what} ${c}`);
   }
   const designations = new Set(s.designations.map((d) => d.code));
-  const docTypes = new Set(baseline.document_types.map((d) => d.code));
-  const ruleKeys = new Set([
-    ...baseline.parameters.map((p) => p.key),
-    ...(baseline.dr_rate_revisions ? [baseline.dr_rate_revisions.rule_key] : []),
-  ]);
+  const docTypes = new Set(ref.documentTypes);
+  const ruleKeys = new Set(ref.ruleKeys);
   for (const w of s.workflows) {
     const stageKeys = new Set(w.definition.stages.map((st) => st.key));
     if (stageKeys.size !== w.definition.stages.length) {

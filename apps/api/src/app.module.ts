@@ -4,6 +4,7 @@ import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
 import { DbModule } from "./db/db.module";
 import { HealthController } from "./health.controller";
+import { PlatformModule } from "./platform/platform.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
 
 /**
@@ -11,7 +12,7 @@ import { TenancyModule } from "./tenancy/tenancy.module";
  * global TenantGuard runs before the global AuthGuard (AuthModule, imported last).
  */
 @Module({
-  imports: [DbModule, TenancyModule, AuditModule, AccessModule, AuthModule],
+  imports: [DbModule, TenancyModule, AuditModule, AccessModule, PlatformModule, AuthModule],
   controllers: [HealthController],
 })
 export class AppModule {}

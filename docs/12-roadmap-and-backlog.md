@@ -12,7 +12,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ◐ API done (catalogue in packages/shared/permissions.ts, PermissionGuard, AccessService.assertOn, delegations); nav gating next |
 | 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-005); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |
 | 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ◐ Loader, presets for the 4 body types, config tables and `pp_apply_tenant_setup` done; sample users wait on 0.4/0.5 |
-| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
+| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ◐ Platform tenants API (create from body-type preset, lifecycle with Live checklist) and web branding from `GET /api/v1/tenant` done; waits on the platform login guard and the first-admin invite (login thread) |
 
 **Exit:** two tenants exist; users of TMC cannot see KMC data (automated test); audit records every action.
 

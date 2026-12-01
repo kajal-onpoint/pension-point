@@ -15,6 +15,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import pg from "pg";
+import { seedUsers, type SampleUser } from "./seed-users.js";
 import {
   baselineSeedSchema,
   bodyTypePresetSchema,
@@ -82,6 +83,7 @@ for (const t of new Set(presetTypes.filter((x, i) => presetTypes.indexOf(x) !== 
 }
 
 const setups: TenantSetup[] = [];
+const usersByTenant = new Map<string, SampleUser[]>();
 for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(".json")).sort()) {
   const seed = parse(tenantSeedSchema, await readJson(`tenants/${f}`), `tenants/${f}`, errors);
   if (!seed || !baseline) continue;
@@ -93,6 +95,7 @@ for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(
   const setup = resolveTenantSetup(seed, preset);
   errors.push(...checkTenantSetup(setup, baseline).map((e) => `seed/tenants/${f}: ${e}`));
   setups.push(setup);
+  usersByTenant.set(setup.identity.code, (seed.users_sample ?? []) as unknown as SampleUser[]);
 }
 for (const p of presets) {
   if (!baseline) break;
@@ -475,6 +478,15 @@ try {
         [tenantId, JSON.stringify(s)],
       );
       const counts = r.rows[0]!.counts;
+      // Synthetic sample users (local dev and build-phase staging only, D-10). Skipped unless
+      // SEED_DEV_PASSWORD is set; there is no default password.
+      const password = process.env.SEED_DEV_PASSWORD;
+      const sample = usersByTenant.get(t.code) ?? [];
+      if (password && sample.length > 0) {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+        const u = await seedUsers(client, tenantId, sample, password);
+        if (u.created > 0) counts.users = u.created;
+      }
       const made = Object.entries(counts)
         .filter(([, n]) => n > 0)
         .map(([k, n]) => `${n} ${k}`);

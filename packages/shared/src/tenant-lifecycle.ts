@@ -1,0 +1,56 @@
+/**
+ * Tenant lifecycle (PP-1-2): SETUP -> UAT -> LIVE -> SUSPENDED. The database function
+ * pp_platform_set_tenant_status enforces the same table; this copy drives the platform UI and
+ * the API's early validation. tenant-lifecycle.test.ts pins both to one list.
+ */
+import { z } from "zod";
+import type { TenantStatus } from "./enums.js";
+import { tenantIdentitySchema } from "./seed.js";
+
+export const TENANT_TRANSITIONS: Readonly<Record<TenantStatus, readonly TenantStatus[]>> = {
+  SETUP: ["UAT", "SUSPENDED"],
+  UAT: ["SETUP", "LIVE", "SUSPENDED"],
+  LIVE: ["SUSPENDED"],
+  SUSPENDED: ["SETUP", "UAT", "LIVE"],
+};
+
+/** Moves that need a written reason (CLAUDE.md §2.7): going back a step or suspending. */
+export function transitionNeedsReason(from: TenantStatus, to: TenantStatus): boolean {
+  return to === "SUSPENDED" || (from === "UAT" && to === "SETUP") || from === "SUSPENDED";
+}
+
+export function canTransition(from: TenantStatus, to: TenantStatus): boolean {
+  return TENANT_TRANSITIONS[from].includes(to);
+}
+
+/** Items that must all be true before a tenant goes LIVE (PP-1-2). Codes match the SQL checklist. */
+export const LIVE_CHECKLIST = [
+  "SIGNATORIES",
+  "TEMPLATES_APPROVED",
+  "RULES_APPROVED",
+  "WORKFLOWS_PUBLISHED",
+  "NUMBER_SERIES_SET",
+] as const;
+export type LiveChecklistItem = (typeof LIVE_CHECKLIST)[number];
+
+/**
+ * Platform "create tenant" request (PP-1-1). The tenant code doubles as the subdomain; the
+ * client never sends a tenant_id. The first Tenant Admin is invited by email.
+ */
+export const createTenantRequestSchema = z.object({
+  // subdomain is always the lower-cased code (tenancy resolves hosts that way), so it is not sent.
+  tenant: tenantIdentitySchema.omit({ baseline: true, subdomain: true }),
+  firstAdmin: z
+    .object({
+      name: z.string().min(2).max(120),
+      email: z.string().email().max(200),
+    })
+    .optional(),
+});
+export type CreateTenantRequest = z.infer<typeof createTenantRequestSchema>;
+
+export const changeTenantStatusRequestSchema = z.object({
+  status: z.enum(["SETUP", "UAT", "LIVE", "SUSPENDED"]),
+  reason: z.string().trim().min(5).max(500).optional(),
+});
+export type ChangeTenantStatusRequest = z.infer<typeof changeTenantStatusRequestSchema>;
