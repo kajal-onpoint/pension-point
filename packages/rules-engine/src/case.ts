@@ -5,9 +5,11 @@ import { blocked } from "./errors.js";
 import { familyPensionStep, type DeathType, type FamilyPensionOutput } from "./family.js";
 import {
   deathGratuityStep,
+  netGratuityStep,
   retirementGratuityStep,
   serviceGratuityStep,
   type GratuityOutput,
+  type NetGratuityInput,
 } from "./gratuity.js";
 import type { Trace } from "./lineage.js";
 import { servicePensionStep, type ServicePensionOutput } from "./pension.js";
@@ -34,6 +36,8 @@ export interface CaseInput {
   /** COMPASSIONATE only */
   sanctioned_amount?: Decimal.Value;
   commutation?: Omit<CommutationInput, "basic_pension">;
+  /** provisional gratuity paid, recoveries from gratuity and amounts withheld */
+  gratuity_deductions?: Omit<NetGratuityInput, "gratuity">;
   /** FAMILY only */
   death?: {
     date_of_death: string;
@@ -52,11 +56,29 @@ export interface CaseOutput {
   pensionable_pay: Decimal;
   pension?: ServicePensionOutput;
   gratuity?: GratuityOutput;
+  /** gratuity payable after provisional payment, recoveries and withholding */
+  net_gratuity?: Decimal;
   commutation?: CommutationOutput;
   family_pension?: FamilyPensionOutput;
 }
 
 function caseBody(
+  input: CaseInput,
+  rules: RuleSet,
+  trace: Trace,
+  out: Partial<CaseOutput>,
+): CaseOutput {
+  const result = caseCore(input, rules, trace, out);
+  if (input.gratuity_deductions && result.gratuity) {
+    result.net_gratuity = netGratuityStep(
+      { ...input.gratuity_deductions, gratuity: result.gratuity.gratuity },
+      trace,
+    );
+  }
+  return result;
+}
+
+function caseCore(
   input: CaseInput,
   rules: RuleSet,
   trace: Trace,

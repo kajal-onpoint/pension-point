@@ -690,60 +690,165 @@
   "document_types": [
     {
       "code": "SERVICE_BOOK",
-      "label_en": "Service book (verified copy)"
+      "label_en": "Service book (verified copy)",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "PENSION_FORM",
-      "label_en": "Pension application form / pension papers"
+      "label_en": "Pension application form / pension papers",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "LPC",
-      "label_en": "Last pay certificate"
+      "label_en": "Last pay certificate",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "NO_DUES",
-      "label_en": "No-dues certificates"
+      "label_en": "No-dues certificates",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "ACCOMMODATION_NOC",
-      "label_en": "Government accommodation NOC"
+      "label_en": "Government accommodation NOC",
+      "mandatory_for": []
     },
     {
       "code": "NOMINATION",
-      "label_en": "Nomination & family details"
+      "label_en": "Nomination & family details",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "ID_PROOF",
-      "label_en": "Identity proof"
+      "label_en": "Identity proof",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "BANK_PASSBOOK",
-      "label_en": "Bank passbook / cancelled cheque"
+      "label_en": "Bank passbook / cancelled cheque",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "PHOTO",
-      "label_en": "Photograph (JPEG)"
+      "label_en": "Photograph (JPEG)",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "SIGNATURE",
-      "label_en": "Signature (JPEG)"
+      "label_en": "Signature (JPEG)",
+      "mandatory_for": [
+        "*"
+      ]
     },
     {
       "code": "MEDICAL_BOARD",
       "label_en": "Medical board certificate",
-      "restricted": true
+      "restricted": true,
+      "mandatory_for": [
+        "INVALID"
+      ]
     },
     {
       "code": "DEATH_CERT",
-      "label_en": "Death certificate"
+      "label_en": "Death certificate",
+      "mandatory_for": [
+        "FAMILY"
+      ]
     },
     {
       "code": "LEGAL_HEIR",
-      "label_en": "Legal heir / succession proof"
+      "label_en": "Legal heir / succession proof",
+      "mandatory_for": []
     },
     {
       "code": "VRS_ACCEPTANCE",
-      "label_en": "VRS notice & acceptance order"
+      "label_en": "VRS notice & acceptance order",
+      "mandatory_for": [
+        "RETIRING"
+      ]
+    },
+    {
+      "code": "DOB_PROOF",
+      "label_en": "Date of birth proof",
+      "mandatory_for": [
+        "*"
+      ]
+    },
+    {
+      "code": "PAN_CARD",
+      "label_en": "PAN card copy",
+      "mandatory_for": [
+        "SUPERANNUATION",
+        "RETIRING",
+        "INVALID",
+        "COMPENSATION",
+        "COMPULSORY",
+        "COMPASSIONATE"
+      ]
+    },
+    {
+      "code": "AADHAAR_MASKED",
+      "label_en": "Aadhaar copy (masked, last 4 digits visible)",
+      "mandatory_for": []
+    },
+    {
+      "code": "JOINT_PHOTO",
+      "label_en": "Joint photograph with spouse",
+      "mandatory_for": [
+        "SUPERANNUATION",
+        "RETIRING",
+        "INVALID",
+        "COMPENSATION",
+        "COMPULSORY",
+        "COMPASSIONATE"
+      ]
+    },
+    {
+      "code": "FAMILY_DETAILS",
+      "label_en": "Family details form",
+      "mandatory_for": [
+        "*"
+      ]
+    },
+    {
+      "code": "NO_INQUIRY",
+      "label_en": "No-inquiry / vigilance clearance certificate",
+      "mandatory_for": [
+        "SUPERANNUATION",
+        "RETIRING",
+        "INVALID",
+        "COMPENSATION",
+        "COMPULSORY",
+        "COMPASSIONATE"
+      ]
+    },
+    {
+      "code": "UNDERTAKING_REFUND",
+      "label_en": "Undertaking to refund excess payment",
+      "mandatory_for": [
+        "*"
+      ]
+    },
+    {
+      "code": "COURT_ORDER",
+      "label_en": "Court order (revision cases)",
+      "mandatory_for": []
     }
   ],
   "dr_rate_revisions": {
@@ -758,5 +863,6 @@
         "gr_ref": "[GR no. to confirm]"
       }
     ]
-  }
+  },
+  "document_types_note": "mandatory_for: pension categories for which the document must be marked received before a case can be submitted ('*' = every category). DRAFT defaults from the domain brief (story 1.10); tenants change them in config. TMC to confirm the list (Q-39)."
 }

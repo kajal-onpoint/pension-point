@@ -746,6 +746,26 @@ describe("case orchestration", () => {
     expect(r.pension?.eligible).toBe(false);
     expect(r.gratuity?.gratuity.toString()).toBe("240000");
   });
+  it("deducts provisional gratuity, recoveries and withheld amounts from the gratuity", () => {
+    const r = ok(
+      calculateCase(
+        {
+          category: "SUPERANNUATION",
+          qualifying_service_years: 8,
+          half_year_units: 16,
+          pensionable_pay: 30000,
+          gratuity_deductions: {
+            provisional_gratuity_paid: 100000,
+            recoveries_from_gratuity: [15000],
+            withheld_gratuity: 25000,
+          },
+        },
+        rs(),
+      ),
+    );
+    expect(r.gratuity?.gratuity.toString()).toBe("240000");
+    expect(r.net_gratuity?.toString()).toBe("100000");
+  });
   it("compassionate case and DA-based gratuity", () => {
     const r = ok(
       calculateCase(

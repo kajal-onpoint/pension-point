@@ -38,6 +38,12 @@ import {
 const root = join(import.meta.dirname, "..", "seed");
 const checkOnly = process.argv.includes("--check");
 
+/** `mandatory_for` of a baseline document type: categories, '*' for all, null when not given. */
+function mandatoryFor(d: unknown): string[] | null {
+  const v = (d as { mandatory_for?: unknown }).mandatory_for;
+  return Array.isArray(v) && v.every((x) => typeof x === "string") ? v : null;
+}
+
 async function readJson(rel: string): Promise<unknown> {
   return JSON.parse(await readFile(join(root, rel), "utf8"));
 }
@@ -402,9 +408,11 @@ try {
     }
     for (const d of b.document_types) {
       await client.query(
-        `INSERT INTO baseline_document_types (baseline_id, code, label_en, label_mr) VALUES ($1,$2,$3,$4)
-         ON CONFLICT (baseline_id, code) DO UPDATE SET label_en = EXCLUDED.label_en, label_mr = EXCLUDED.label_mr`,
-        [id, d.code, d.label_en, d.label_mr ?? null],
+        `INSERT INTO baseline_document_types (baseline_id, code, label_en, label_mr, mandatory_for)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (baseline_id, code) DO UPDATE SET label_en = EXCLUDED.label_en, label_mr = EXCLUDED.label_mr,
+           mandatory_for = EXCLUDED.mandatory_for`,
+        [id, d.code, d.label_en, d.label_mr ?? null, mandatoryFor(d)],
       );
     }
 
@@ -483,6 +491,16 @@ try {
         [tenantId, JSON.stringify(s)],
       );
       const counts = r.rows[0]!.counts;
+      // Document checklist matrix (story 1.10): fill tenant rows never configured, from the baseline.
+      await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+      const dm = await client.query(
+        `UPDATE document_types d SET mandatory_for = b.mandatory_for
+           FROM baseline_document_types b JOIN tenants t ON t.baseline_id = b.baseline_id
+          WHERE t.id = $1 AND d.tenant_id = $1 AND d.code = b.code
+            AND d.mandatory_for IS NULL AND b.mandatory_for IS NOT NULL`,
+        [tenantId],
+      );
+      if (dm.rowCount) counts.document_rules = dm.rowCount;
       // Synthetic sample users (local dev and build-phase staging only, D-10). Skipped unless
       // SEED_DEV_PASSWORD is set; there is no default password.
       const password = process.env.SEED_DEV_PASSWORD;
