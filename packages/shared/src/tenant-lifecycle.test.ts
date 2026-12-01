@@ -7,6 +7,7 @@ import {
   canTransition,
   createTenantRequestSchema,
   transitionNeedsReason,
+  updateTenantBrandingRequestSchema,
 } from "./index.js";
 
 describe("tenant lifecycle", () => {
@@ -80,5 +81,26 @@ describe("createTenantRequestSchema", () => {
       tenant: { ...ok.tenant, id: "x", tenant_id: "y" },
     });
     expect(r.tenant).not.toHaveProperty("tenant_id");
+  });
+});
+
+describe("updateTenantBrandingRequestSchema", () => {
+  const branding = {
+    primary: "#123456",
+    secondary: "#234567",
+    accent: "#345678",
+    accent2: "#456789",
+    background: "#FAFAFA",
+  };
+  it("accepts five #RRGGBB colours and a version", () => {
+    expect(updateTenantBrandingRequestSchema.safeParse({ branding, version: 3 }).success).toBe(
+      true,
+    );
+  });
+  it("rejects bad colours, extra keys and a missing version", () => {
+    const bad = (b: unknown) => updateTenantBrandingRequestSchema.safeParse(b).success;
+    expect(bad({ branding: { ...branding, primary: "red" }, version: 1 })).toBe(false);
+    expect(bad({ branding: { ...branding, logo: "x" }, version: 1 })).toBe(false);
+    expect(bad({ branding })).toBe(false);
   });
 });

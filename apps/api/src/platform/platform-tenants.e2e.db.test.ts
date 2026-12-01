@@ -199,4 +199,59 @@ describe.skipIf(!HAS_DB)("platform tenants API", () => {
       .set("Host", `${code.toLowerCase()}.pensionpoint.in`)
       .expect(403);
   });
+
+  it("edits branding with an optimistic lock and audits the before/after", async () => {
+    const detail = await http()
+      .get(`/api/v1/platform/tenants/${id}`)
+      .set("x-test-principal", platformAdmin)
+      .expect(200);
+    expect(detail.body.branding.primary).toBe("#123456");
+    const branding = { ...body().tenant.branding, primary: "#0B3D2E" };
+    const put = (version: number) =>
+      http()
+        .put(`/api/v1/platform/tenants/${id}/branding`)
+        .set("x-test-principal", platformAdmin)
+        .send({ branding, version });
+
+    const ok = await put(detail.body.version).expect(200);
+    expect(ok.body).toEqual({ branding, version: detail.body.version + 1 });
+    // A stale version is refused rather than overwriting someone else's change.
+    expect((await put(detail.body.version).expect(409)).body.code).toBe("tenant.version_conflict");
+    await http()
+      .put(`/api/v1/platform/tenants/${id}/branding`)
+      .set("x-test-principal", platformAdmin)
+      .send({ branding: { ...branding, primary: "green" }, version: ok.body.version })
+      .expect(400);
+
+    const owner = new pg.Client({ connectionString: OWNER_URL });
+    await owner.connect();
+    try {
+      const a = await owner.query(
+        "SELECT before -> 'branding' ->> 'primary' AS b, after -> 'branding' ->> 'primary' AS a FROM platform_audit_events WHERE action = 'tenant.branding_changed' AND entity_id = $1",
+        [id],
+      );
+      expect(a.rows).toEqual([{ b: "#123456", a: "#0B3D2E" }]);
+    } finally {
+      await owner.end();
+    }
+  });
+
+  it("invites another Tenant Admin, refusing a username already taken", async () => {
+    const admin = {
+      name: "Second Synthetic Admin",
+      username: `${code.toLowerCase()}.admin2`,
+      email: "admin2@example.test",
+    };
+    const res = await http()
+      .post(`/api/v1/platform/tenants/${id}/admin-invites`)
+      .set("x-test-principal", platformAdmin)
+      .send(admin)
+      .expect(201);
+    expect(res.body.link).toMatch(/^\/invite#.{20,}$/);
+    await http()
+      .post(`/api/v1/platform/tenants/${id}/admin-invites`)
+      .set("x-test-principal", platformAdmin)
+      .send(admin)
+      .expect(409);
+  });
 });
