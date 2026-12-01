@@ -290,10 +290,12 @@
     "case": {
       "calc": {
         "required": "Run the calculation, and fix any problem it reports, before forwarding.",
-        "notAllowed": "The calculation cannot be run at this stage."
+        "notAllowed": "The calculation cannot be run at this stage.",
+        "schemeNotCalculated": "NPS and RNPS cases are recorded only; the pension is not calculated."
       },
       "noWorkflow": "No workflow is published for new cases. Ask your administrator.",
-      "notEditable": "This case can only be edited at the initiating stage."
+      "notEditable": "This case can only be edited at the initiating stage.",
+      "notReady": "The case papers are not complete yet. Open the case papers to see what is missing."
     },
     "roll": {
       "calcBlocked": "A pensioner's line could not be calculated. Check that pensioner's data.",
@@ -304,7 +306,8 @@
     "demo": {
       "alreadyLoaded": "Demo data is already loaded.",
       "noSampleUser": "A sample user for one of the stages is missing.",
-      "tenantLive": "Demo data cannot be loaded on a live corporation."
+      "tenantLive": "Demo data cannot be loaded on a live corporation.",
+      "notDemoCase": "Only sample cases can be filled in automatically."
     },
     "workflow": {
       "draftExists": "A draft already exists for this process. Open it instead.",
@@ -332,6 +335,9 @@
       "WF_TERMINAL": "This is already complete.",
       "WF_UNKNOWN_STATUS": "That status is not expected at this stage.",
       "WF_WITHDRAW_NOT_ALLOWED": "It can no longer be withdrawn."
+    },
+    "intake": {
+      "unknownDocument": "This document type is not in the corporation's list."
     }
   },
   "admin": {
@@ -348,7 +354,8 @@
       "numberSeries": "Number series",
       "cycle": "Monthly cycle",
       "grs": "GR register",
-      "workflows": "Workflows"
+      "workflows": "Workflows",
+      "intake": "Case intake"
     },
     "overviewIntro": "Set up the corporation in this order. Every change is recorded in the audit trail with who made it and when.",
     "stats": {
@@ -1037,5 +1044,462 @@
     "publishTitle": "Publish this workflow",
     "publishDescription": "New cases will follow this version. Cases already in progress keep their version. Write why it is changing.",
     "publishedNotice": "Published as v{v}."
+  },
+  "intake": {
+    "title": "Pension case papers",
+    "newIntro": "Enter the case the way the pension file is built: service book, last pay certificate, pension papers and no-dues. Save a draft at any step; the case can be submitted once nothing is missing.",
+    "saveDraft": "Save draft",
+    "saveNext": "Save and continue",
+    "createNext": "Create case and continue",
+    "back": "Back",
+    "saved": "Draft saved at {time}",
+    "unsaved": "Unsaved changes",
+    "readOnly": "This case is not with you for editing, so the papers are read only.",
+    "openCase": "Open the case",
+    "stepsLabel": "Steps of the case papers",
+    "issuesCount": "{count, plural, =0 {Complete} one {# item missing} other {# items missing}}",
+    "warningsCount": "{count, plural, one {# point to check} other {# points to check}}",
+    "live": "Live figures",
+    "liveHint": "Worked out by the rules engine from what you have entered, using the rules in force on the event date. Nothing is stored until you calculate on the case.",
+    "qs": "Qualifying service",
+    "grossService": "Gross service",
+    "nonQualifying": "Non-qualifying",
+    "halfYears": "Half-years",
+    "avgPay": "Average emoluments",
+    "pensionablePay": "Pensionable pay",
+    "estPension": "Basic pension (estimate)",
+    "estGratuity": "Gratuity (estimate)",
+    "netGratuity": "Net gratuity payable",
+    "estFamily": "Family pension (estimate)",
+    "calcBlocked": "Cannot work out yet: {code}",
+    "ymd": "{y}y {m}m {d}d",
+    "add": "Add row",
+    "remove": "Remove",
+    "noRows": "Nothing entered.",
+    "fillMonths": "Fill the {count} months ending with the event month",
+    "copyRetirementPay": "Copy pay at retirement to every month",
+    "monthTotal": "Total",
+    "sameAddress": "Same as present address",
+    "yes": "Yes",
+    "no": "No",
+    "notRecorded": "Not recorded",
+    "required": "Required",
+    "requiredByGr": "Required by {gr}",
+    "reviewIntro": "Everything the configured papers need for this category. Fix the items below, then calculate and submit from the case page.",
+    "readyToSubmit": "The papers are complete. Calculate and submit from the case page.",
+    "goToStep": "Go to step",
+    "otherBenefitsNote": "Recorded with the file only; not calculated.",
+    "documentsNote": "Mark each paper as received once you have seen the original. Mandatory papers come from the corporation's checklist.",
+    "mandatory": "Mandatory",
+    "sections": {
+      "case": "Case",
+      "header": "Case",
+      "personal": "Identity",
+      "service": "Service book",
+      "pay": "Pay",
+      "family": "Family and nominees",
+      "bank": "Bank",
+      "commutation": "Commutation and gratuity",
+      "gratuity": "Gratuity",
+      "recoveries": "Recoveries",
+      "dues": "No-dues",
+      "otherBenefits": "Other benefits",
+      "documents": "Documents"
+    },
+    "step": {
+      "employee": "Case and employee",
+      "personal": "Identity and address",
+      "service": "Service book",
+      "pay": "Pay",
+      "family": "Family and nominees",
+      "bank": "Bank",
+      "commutation": "Commutation and gratuity",
+      "recoveries": "Recoveries and no-dues",
+      "otherBenefits": "Other benefits",
+      "documents": "Documents",
+      "review": "Review"
+    },
+    "group": {
+      "periods": "Periods of service",
+      "periodsHint": "Every spell of service from the service book, including service in another local body or government. Mark non-pensionable spells as not qualifying.",
+      "breaks": "Breaks and non-qualifying periods",
+      "breaksHint": "Break types come from the rules in force; a condoned break counts as service.",
+      "exit": "Retirement or exit order",
+      "added": "Added service (weightage)",
+      "proceedings": "Departmental or judicial proceedings",
+      "payAtRetirement": "Pay at retirement (from the last pay certificate)",
+      "months": "Emoluments for the average",
+      "monthsHint": "One row per month of the averaging window. Use the pay structure actually drawn in that month, so a window across a revision or increment is exact.",
+      "fixations": "Pay fixation history",
+      "members": "Family members and nominees",
+      "membersHint": "Gratuity nomination shares must add up to 100% where the corporation requires it. Mark the claimant for a family pension case.",
+      "presentAddress": "Present address",
+      "postAddress": "Address after retirement",
+      "commutation": "Commutation",
+      "gratuity": "Gratuity",
+      "recoveries": "Recoveries",
+      "dues": "No-dues certificates"
+    },
+    "f": {
+      "case": {
+        "employeeNo": "Employee ID",
+        "category": "Pension category",
+        "transactionType": "Transaction",
+        "department": "Department",
+        "employeeName": "Employee name (English)",
+        "designation": "Designation at retirement",
+        "gender": "Gender",
+        "dateOfBirth": "Date of birth",
+        "dateOfJoining": "Date of joining this body",
+        "eventDate": "Date of retirement",
+        "eventDateDeath": "Date of death",
+        "bankIfsc": "IFSC",
+        "bankAccountLast4": "Account number (last 4 digits)",
+        "commutationPct": "Commutation %",
+        "commutationPaymentDate": "Commutation payment date"
+      },
+      "header": {
+        "pensionerType": "Pensioner",
+        "scheme": "Pension scheme",
+        "payCommissionCode": "Pay commission at the event date",
+        "caseSource": "How the case started",
+        "inwardNo": "Inward no.",
+        "inwardDate": "Inward date",
+        "applicationDate": "Application date"
+      },
+      "personal": {
+        "nameMr": "Name in Marathi",
+        "sevaarthId": "Sevaarth ID",
+        "fatherOrHusbandName": "Father's or husband's name",
+        "dobProofType": "Proof of date of birth",
+        "aadhaarLast4": "Aadhaar (last 4 digits)",
+        "pan": "PAN",
+        "heightCm": "Height (cm)",
+        "identificationMark1": "Identification mark 1",
+        "identificationMark2": "Identification mark 2",
+        "bloodGroup": "Blood group",
+        "mobile": "Mobile",
+        "email": "Email",
+        "presentAddress": "Present address",
+        "postRetirementAddress": "Address after retirement"
+      },
+      "service": {
+        "dateOfFirstAppointment": "Date of first appointment",
+        "appointmentNature": "Nature of appointment",
+        "regularisationDate": "Regularisation date",
+        "confirmationDate": "Confirmation date",
+        "group": "Group",
+        "officeName": "Office at retirement",
+        "wardName": "Ward",
+        "exitOrderNo": "Order no.",
+        "exitOrderDate": "Order date",
+        "vrsNoticeDate": "Voluntary retirement notice date",
+        "medicalBoardCertNo": "Medical board certificate no.",
+        "medicalBoardDate": "Medical board date",
+        "placeOfDeath": "Place of death",
+        "addedService": "Added service",
+        "addedYears": "Years",
+        "addedMonths": "Months",
+        "addedDays": "Days",
+        "addedServiceOrderRef": "Order reference",
+        "proceedings": "Proceedings pending",
+        "proceedingsKind": "Kind",
+        "proceedingsOrderRef": "Order reference",
+        "proceedingsRemarks": "Remarks",
+        "periods": "Periods of service",
+        "breaks": "Breaks"
+      },
+      "pay": {
+        "payCommissionCode": "Pay commission",
+        "levelCode": "Level / pay band / scale",
+        "payCell": "Matrix cell",
+        "basicPay": "Basic pay / pay in band",
+        "gradePay": "Grade pay",
+        "dearnessPay": "Dearness pay",
+        "npa": "Non-practising allowance",
+        "specialPay": "Special pay",
+        "otherPensionable": "Other pensionable pay",
+        "daAmount": "DA drawn",
+        "lpcNo": "Last pay certificate no.",
+        "lpcDate": "Last pay certificate date",
+        "notionalIncrementDate": "Increment due the day after retirement",
+        "fixations": "Pay fixations",
+        "months": "Monthly emoluments",
+        "gradePayNote": "6th PC: grade pay is part of pensionable pay."
+      },
+      "family": {
+        "deathType": "Death",
+        "members": "Family members",
+        "nomination": "Gratuity nomination"
+      },
+      "bank": {
+        "bankName": "Bank",
+        "branch": "Branch",
+        "ifsc": "IFSC",
+        "accountLast4": "Account (last 4)",
+        "jointWithSpouse": "Joint account with spouse",
+        "treasuryName": "Treasury"
+      },
+      "commutation": {
+        "opted": "Opted for commutation",
+        "applicationDate": "Commutation application date",
+        "pct": "Commutation %"
+      },
+      "gratuity": {
+        "provisional": "Provisional gratuity paid",
+        "provisionalPaidAmount": "Amount paid",
+        "provisionalOrderNo": "Order no.",
+        "provisionalVoucherNo": "Voucher no.",
+        "provisionalPaidOn": "Paid on",
+        "withheld": "Amount withheld",
+        "withheldAmount": "Amount withheld",
+        "withheldReason": "Reason for withholding"
+      },
+      "recoveries": "Recoveries",
+      "dues": "No-dues certificates",
+      "documents": "Documents",
+      "otherBenefits": {
+        "self": "Other benefits",
+        "leaveEncashmentDays": "Earned leave days encashed",
+        "leaveEncashmentAmount": "Leave encashment amount",
+        "gisAmount": "Group insurance amount",
+        "gpfAccountNo": "GPF account no.",
+        "gpfFinalAmount": "GPF final payment",
+        "remarks": "Remarks"
+      },
+      "addr": {
+        "line1": "Address line 1",
+        "line2": "Address line 2",
+        "city": "City / village",
+        "district": "District",
+        "pin": "PIN code"
+      }
+    },
+    "col": {
+      "fromDate": "From",
+      "toDate": "To",
+      "post": "Post",
+      "bodyType": "Where",
+      "bodyName": "Body / office",
+      "payCommissionCode": "PC",
+      "qualifying": "Qualifying",
+      "pensionContributionReceived": "Contribution received",
+      "serviceBookRef": "Service book ref.",
+      "remarks": "Remarks",
+      "breakType": "Type",
+      "orderRef": "Order ref.",
+      "condoned": "Condoned",
+      "condonationOrderRef": "Condonation order",
+      "effectiveDate": "Effective",
+      "reason": "Reason",
+      "orderNo": "Order no.",
+      "levelCode": "Level / band / scale",
+      "basicPay": "Basic / pay in band",
+      "gradePay": "Grade pay",
+      "dearnessPay": "Dearness pay",
+      "npa": "NPA",
+      "otherPensionable": "Other",
+      "month": "Month",
+      "eolDays": "EOL days",
+      "name": "Name",
+      "relation": "Relation",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "maritalStatus": "Marital status",
+      "dateOfMarriage": "Marriage date",
+      "isDisabled": "Disabled",
+      "isDependent": "Dependent",
+      "isGovtEmployeeOrPensioner": "Govt employee / pensioner",
+      "guardianName": "Guardian",
+      "dateOfDeath": "Date of death",
+      "isClaimant": "Claimant",
+      "nominationPct": "Gratuity share %",
+      "type": "Type",
+      "fromSource": "Recover from",
+      "sanctionAmount": "Sanctioned",
+      "instalmentsTotal": "Instalments",
+      "instalmentsPaid": "Paid",
+      "instalmentAmount": "Instalment",
+      "balanceAmount": "Balance",
+      "certificateType": "Certificate",
+      "status": "Status",
+      "issuingAuthority": "Issued by",
+      "certificateNo": "Certificate no.",
+      "issuedOn": "Issued on",
+      "quartersVacatedOn": "Quarters vacated on",
+      "document": "Document",
+      "receivedOn": "Received on"
+    },
+    "enum": {
+      "TRANSACTION": {
+        "NEW": "New case",
+        "REVISION": "Revision",
+        "REVISED_PPO": "Revised PPO",
+        "FAMILY_CONVERSION": "Family pension conversion",
+        "TRANSFER": "Transfer"
+      },
+      "PENSIONER": {
+        "SELF": "Employee",
+        "FAMILY": "Family (claimant)"
+      },
+      "SCHEME": {
+        "OPS": "Old pension scheme (calculated)",
+        "NPS": "NPS (recorded only)",
+        "RNPS": "RNPS (recorded only)"
+      },
+      "PC": {
+        "4PC": "4th pay commission",
+        "5PC": "5th pay commission",
+        "6PC": "6th pay commission",
+        "7PC": "7th pay commission"
+      },
+      "SOURCE": {
+        "RETIREMENT_LIST": "Retirement list",
+        "DEATH_INTIMATION": "Death intimation",
+        "APPLICATION": "Application"
+      },
+      "DOB_PROOF": {
+        "BIRTH_CERTIFICATE": "Birth certificate",
+        "SCHOOL_LEAVING_CERTIFICATE": "School leaving certificate",
+        "SERVICE_BOOK_ENTRY": "Service book entry",
+        "OTHER": "Other"
+      },
+      "APPOINTMENT": {
+        "PERMANENT": "Permanent",
+        "TEMPORARY": "Temporary",
+        "REGULARISED": "Regularised"
+      },
+      "BODY": {
+        "THIS_BODY": "This body",
+        "OTHER_LOCAL_BODY": "Other local body",
+        "STATE_GOVT": "State government",
+        "CENTRAL_GOVT": "Central government",
+        "DEPUTATION": "Deputation / foreign service"
+      },
+      "PROCEEDINGS": {
+        "DEPARTMENTAL": "Departmental",
+        "JUDICIAL": "Judicial"
+      },
+      "FIXATION": {
+        "APPOINTMENT": "Appointment",
+        "ANNUAL_INCREMENT": "Annual increment",
+        "PROMOTION": "Promotion",
+        "ASSURED_PROGRESSION": "Assured progression",
+        "PAY_REVISION": "Pay revision",
+        "STEPPING_UP": "Stepping up",
+        "PENALTY_REDUCTION": "Penalty reduction",
+        "OTHER": "Other"
+      },
+      "RELATION": {
+        "SPOUSE": "Spouse",
+        "SON": "Son",
+        "DAUGHTER": "Daughter",
+        "FATHER": "Father",
+        "MOTHER": "Mother",
+        "BROTHER": "Brother",
+        "SISTER": "Sister",
+        "OTHER": "Other"
+      },
+      "MARITAL": {
+        "UNMARRIED": "Unmarried",
+        "MARRIED": "Married",
+        "WIDOWED": "Widowed",
+        "DIVORCED": "Divorced"
+      },
+      "RECOVERY": {
+        "HBA": "House building advance",
+        "VEHICLE_ADVANCE": "Vehicle advance",
+        "FESTIVAL_ADVANCE": "Festival advance",
+        "EXCESS_PAY": "Excess pay",
+        "QUARTERS_LICENCE_FEE": "Quarters licence fee",
+        "COURT_ORDER": "Court order",
+        "OTHER": "Other"
+      },
+      "RECOVERY_FROM": {
+        "PENSION": "Pension",
+        "GRATUITY": "Gratuity"
+      },
+      "DUES": {
+        "NO_DUES_ACCOUNTS": "No-dues: accounts",
+        "NO_DUES_STORES": "No-dues: stores",
+        "NO_DUES_LIBRARY": "No-dues: library",
+        "NO_DUES_HOUSING": "No-dues: housing",
+        "ACCOMMODATION_NOC": "Accommodation NOC",
+        "NO_INQUIRY_VIGILANCE": "No-inquiry / vigilance",
+        "UNDERTAKING_REFUND": "Undertaking to refund"
+      },
+      "CHECK": {
+        "RECEIVED": "Received",
+        "PENDING": "Pending",
+        "NOT_APPLICABLE": "Not applicable"
+      },
+      "DEATH": {
+        "IN_SERVICE": "In service",
+        "AFTER_RETIREMENT": "After retirement"
+      },
+      "GENDER": {
+        "M": "Male",
+        "F": "Female",
+        "O": "Other"
+      }
+    },
+    "ready": {
+      "required": "{field} is required",
+      "schemeNotCalculated": "NPS and RNPS cases are recorded only; the pension is not calculated",
+      "firstAppointmentAfterJoining": "First appointment cannot be after joining this body",
+      "proceedingsPending": "Proceedings are pending: gratuity may be withheld",
+      "dateOrder": "The end date is before the start date",
+      "otherBodyService": "Service in another body: liability share to be settled",
+      "breakOutsideService": "The break falls outside the service period",
+      "unknownBreakType": "This break type is not in the rules in force",
+      "payCommissionMismatch": "Pay is entered under a different pay commission from the case",
+      "gradePayNeeded": "Grade pay is needed under the 6th pay commission",
+      "monthsCount": "Enter exactly {count} months for the average",
+      "monthsWindow": "The months must run from {from} to {to}",
+      "eolInAverage": "EOL inside the averaging window: check the months used",
+      "afterEvent": "A fixation after the event date",
+      "oneClaimant": "Mark exactly one claimant for the family pension",
+      "minorGuardian": "A member under {age} needs a guardian",
+      "nominationTotal": "Nomination shares add up to {total}%, not 100%",
+      "commutationMax": "Commutation cannot exceed {max}%",
+      "orderNeeded": "Give the provisional gratuity order no.",
+      "reasonNeeded": "Give the reason for withholding",
+      "instalments": "Paid instalments exceed the total",
+      "duesPending": "A no-dues certificate is still pending",
+      "documentMissing": "Mandatory document not received: {name}",
+      "duplicateOpenCase": "This employee already has an open case ({caseNo})"
+    },
+    "admin": {
+      "title": "Case intake",
+      "intro": "Choose which fields the case papers show and for which pension categories each is mandatory, and which documents must be received. Everything starts from the Maharashtra baseline; changes apply to new submissions.",
+      "field": "Field",
+      "shown": "Shown",
+      "mandatoryFor": "Mandatory for",
+      "all": "All",
+      "label": "Your wording (optional)",
+      "fromBaseline": "Baseline",
+      "changed": "Changed",
+      "settings": "Rules for the papers",
+      "guardianBelowAge": "Members younger than this need a guardian",
+      "nominationMustTotal100": "Gratuity nomination shares must total 100%",
+      "pendingDuesBlockSubmit": "A pending no-dues certificate blocks submission",
+      "proceedingsBlockSubmit": "Pending proceedings block submission",
+      "steps": "Steps shown",
+      "documents": "Document checklist",
+      "reason": "Reason for the change",
+      "publish": "Publish intake configuration",
+      "published": "Published. New and returned cases now follow it.",
+      "categoryAll": "Every category"
+    },
+    "openPapers": "Open case papers",
+    "papersComplete": "complete",
+    "fixPapers": "Complete the papers",
+    "reviewPapers": "Review the papers",
+    "levelHint": {
+      "4PC": "For example 1400-40-2600 (pay scale)",
+      "5PC": "For example 5500-175-9000 (pay scale)",
+      "6PC": "For example PB-2/4200 (pay band / grade pay)",
+      "7PC": "For example S-10 (pay matrix level)"
+    }
   }
 }
