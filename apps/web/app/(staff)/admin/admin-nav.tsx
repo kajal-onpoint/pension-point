@@ -14,6 +14,7 @@ export const ADMIN_SECTIONS = [
   { key: "numberSeries", href: "/admin/number-series", perm: "config.view" },
   { key: "workflows", href: "/admin/workflows", perm: "config.view" },
   { key: "cycle", href: "/admin/cycle", perm: "config.view" },
+  { key: "intake", href: "/admin/intake", perm: "config.view" },
   { key: "grs", href: "/admin/grs", perm: "rules.view" },
 ] as const;
 

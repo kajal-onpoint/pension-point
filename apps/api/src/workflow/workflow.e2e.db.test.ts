@@ -461,4 +461,46 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
     const roll = (await as("tmc.pension").get("/roll-months").expect(200)).body;
     expect(roll.items.some((m: { status: string }) => m.status === "CLOSED")).toBe(true);
   });
+  it("lets a tenant admin publish its own case intake configuration, with a reason", async () => {
+    const admin = as("tmc.admin");
+    const view = (await admin.get("/intake-config").expect(200)).body;
+    const shown = view.merged.fields["personal.heightCm"].visible as boolean;
+    const body = {
+      config: {
+        fields: {
+          "personal.heightCm": { visible: !shown },
+          "personal.pan": { requiredFor: ["*"], label: { en: "PAN (as on the PPO form)" } },
+        },
+      },
+      documents: { COURT_ORDER: ["FAMILY"] },
+      version: view.version,
+    };
+    await admin.put("/intake-config").send(body).expect(400); // no reason
+    await admin
+      .put("/intake-config")
+      .send({ ...body, config: { fields: { "personal.religion": {} } }, reason: "Local form" })
+      .expect(400); // not a field the product captures
+    const saved = (
+      await admin
+        .put("/intake-config")
+        .send({ ...body, reason: "Match the TMC pension form" })
+        .expect(200)
+    ).body;
+    expect(saved.version).toBe(view.version + 1);
+    expect(saved.merged.fields["personal.heightCm"].visible).toBe(!shown);
+    expect(saved.merged.fields["personal.pan"].requiredFor).toEqual(["*"]);
+    expect(
+      saved.documents.find((d: { code: string }) => d.code === "COURT_ORDER").mandatoryFor,
+    ).toEqual(["FAMILY"]);
+    await admin
+      .put("/intake-config")
+      .send({ ...body, reason: "Again" })
+      .expect(409); // stale version
+    const opts = (await as("tmc.clerk.health").get("/cases/form-options").expect(200)).body;
+    expect(opts.intake.fields["personal.pan"].label.en).toBe("PAN (as on the PPO form)");
+    await as("tmc.clerk.health")
+      .put("/intake-config")
+      .send({ ...body, reason: "x".repeat(10) })
+      .expect(403);
+  });
 });
