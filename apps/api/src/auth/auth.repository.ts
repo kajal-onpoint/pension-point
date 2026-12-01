@@ -372,4 +372,82 @@ export class AuthRepository {
       [this.t, userId, now, reason, exceptSessionId ?? null],
     );
   }
+
+  // ---- user administration (story 1.2) ----
+
+  /** Staff users with their postings, designation and scope names resolved. No secrets. */
+  async listUsersWithPostings(): Promise<UserListRow[]> {
+    return this.db.query<UserListRow>(
+      `SELECT u.id, u.username, u.name, u.email, u.status, u.last_login_at, u.version,
+              coalesce(json_agg(json_build_object(
+                'id', p.id,
+                'designationId', p.designation_id,
+                'designationName', d.name_en,
+                'scopeType', p.scope_type,
+                'scopeIds', p.scope_ids,
+                'scopeNames', coalesce((
+                  SELECT array_agg(x.name_en ORDER BY x.name_en) FROM (
+                    SELECT name_en FROM departments
+                     WHERE tenant_id = p.tenant_id AND id = ANY(p.scope_ids) AND p.scope_type = 'DEPARTMENTS'
+                    UNION ALL
+                    SELECT name_en FROM offices
+                     WHERE tenant_id = p.tenant_id AND id = ANY(p.scope_ids) AND p.scope_type = 'OFFICES'
+                  ) x), '{}'),
+                'roleCodes', coalesce((
+                  SELECT array_agg(r.code ORDER BY r.code) FROM posting_roles pr
+                    JOIN roles r ON r.id = pr.role_id AND r.tenant_id = pr.tenant_id
+                   WHERE pr.posting_id = p.id AND pr.tenant_id = p.tenant_id), '{}'),
+                'isActing', p.is_acting,
+                'fromDate', p.from_date::text,
+                'toDate', p.to_date::text
+              ) ORDER BY p.from_date DESC) FILTER (WHERE p.id IS NOT NULL), '[]') AS postings
+         FROM users u
+         LEFT JOIN postings p ON p.user_id = u.id AND p.tenant_id = u.tenant_id
+         LEFT JOIN designations d ON d.id = p.designation_id AND d.tenant_id = p.tenant_id
+        WHERE u.tenant_id = $1
+        GROUP BY u.id
+        ORDER BY u.status = 'DISABLED', lower(u.name)`,
+      [this.t],
+    );
+  }
+
+  /** ACTIVE <-> DISABLED (an INVITED user is disabled too, which voids the invite). */
+  async setUserStatus(
+    userId: string,
+    from: readonly UserRow["status"][],
+    to: UserRow["status"],
+    by: string,
+  ): Promise<boolean> {
+    const r = await this.db.query(
+      `UPDATE users SET status = $3, updated_at = now(), updated_by = $4, version = version + 1,
+              failed_attempts = CASE WHEN $3 = 'ACTIVE' THEN 0 ELSE failed_attempts END,
+              locked_until = CASE WHEN $3 = 'ACTIVE' THEN NULL ELSE locked_until END
+        WHERE tenant_id = $1 AND id = $2 AND status = ANY($5::text[])
+        RETURNING id`,
+      [this.t, userId, to, by, from],
+    );
+    return r.length === 1;
+  }
+}
+
+export interface UserListRow {
+  id: string;
+  username: string;
+  name: string;
+  email: string | null;
+  status: "INVITED" | "ACTIVE" | "DISABLED";
+  last_login_at: Date | null;
+  version: number;
+  postings: {
+    id: string;
+    designationId: string | null;
+    designationName: string | null;
+    scopeType: "ALL" | "DEPARTMENTS" | "OFFICES";
+    scopeIds: string[];
+    scopeNames: string[];
+    roleCodes: string[];
+    isActing: boolean;
+    fromDate: string;
+    toDate: string | null;
+  }[];
 }

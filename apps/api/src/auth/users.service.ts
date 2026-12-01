@@ -4,13 +4,13 @@
  * inside the new tenant's context.
  */
 import { Inject, Injectable } from "@nestjs/common";
-import type { InviteCreateRequest, InviteCreated } from "@pp/shared";
+import type { InviteCreateRequest, InviteCreated, UserView } from "@pp/shared";
 import { AccessService } from "../access/access.service";
 import { AuditService } from "../audit/audit.service";
 import { AUTH_CONFIG, type AuthConfig } from "./auth.config";
 import { AuthRepository } from "./auth.repository";
 import { randomToken, sha256 } from "./crypto/tokens";
-import { conflict, istDate, isUniqueViolation, notFound } from "./errors";
+import { badRequest, conflict, istDate, isUniqueViolation, notFound } from "./errors";
 import { uuidv7 } from "./ids";
 import { CLOCK, type Clock } from "./ports";
 
@@ -88,5 +88,62 @@ export class UsersService {
       by,
     });
     return { userId, token, expiresAt: expiresAt.toISOString() };
+  }
+
+  // ---- user administration (story 1.2, PP-2-3) ----
+
+  async list(): Promise<UserView[]> {
+    const rows = await this.repo.listUsersWithPostings();
+    return rows.map((u) => ({
+      id: u.id,
+      username: u.username,
+      name: u.name,
+      email: u.email,
+      status: u.status,
+      lastLoginAt: u.last_login_at ? u.last_login_at.toISOString() : null,
+      postings: u.postings,
+      version: u.version,
+    }));
+  }
+
+  /**
+   * Disables a user and ends their sessions at once. Their pending work stays with the stage, so
+   * other eligible users pick it up (rerouting to a chosen fallback arrives with the queues, 1.12).
+   */
+  async deactivate(by: string, userId: string, reason: string): Promise<void> {
+    if (by === userId) throw badRequest("auth.users.cannotDisableSelf");
+    const user = await this.repo.findUser(userId);
+    if (!user) throw notFound();
+    if (!(await this.repo.setUserStatus(userId, ["ACTIVE", "INVITED"], "DISABLED", by))) {
+      throw conflict("auth.users.alreadyDisabled");
+    }
+    await this.repo.revokeUserSessions(userId, "DISABLED", this.clock.now());
+    await this.audit.record({
+      action: "auth.user_disabled",
+      entityType: "user",
+      entityId: userId,
+      before: { status: user.status },
+      after: { status: "DISABLED" },
+      reason,
+    });
+  }
+
+  async reactivate(by: string, userId: string, reason: string): Promise<void> {
+    const user = await this.repo.findUser(userId);
+    if (!user) throw notFound();
+    if (user.status !== "DISABLED") throw conflict("auth.users.notDisabled");
+    // A user who never set a password goes back to INVITED and needs a fresh invite link.
+    const to = user.password_hash ? "ACTIVE" : "INVITED";
+    if (!(await this.repo.setUserStatus(userId, ["DISABLED"], to, by))) {
+      throw conflict("auth.users.notDisabled");
+    }
+    await this.audit.record({
+      action: "auth.user_enabled",
+      entityType: "user",
+      entityId: userId,
+      before: { status: "DISABLED" },
+      after: { status: to },
+      reason,
+    });
   }
 }
