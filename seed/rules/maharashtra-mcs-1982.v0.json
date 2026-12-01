@@ -864,5 +864,211 @@
       }
     ]
   },
-  "document_types_note": "mandatory_for: pension categories for which the document must be marked received before a case can be submitted ('*' = every category). DRAFT defaults from the domain brief (story 1.10); tenants change them in config. TMC to confirm the list (Q-39)."
+  "document_types_note": "mandatory_for: pension categories for which the document must be marked received before a case can be submitted ('*' = every category). DRAFT defaults from the domain brief (story 1.10); tenants change them in config. TMC to confirm the list (Q-39).",
+  "intake_config": {
+    "note": "Default case intake for Maharashtra local bodies (story 1.10, D-19): which fields are shown and for which categories each is mandatory. A field not listed is shown and optional. Tenants override field by field in Settings > Case intake. DRAFT until a tenant confirms its papers.",
+    "fields": {
+      "case.employeeNo": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "header.scheme": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "header.payCommissionCode": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "header.applicationDate": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "personal.dobProofType": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "personal.mobile": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "personal.presentAddress": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "personal.postRetirementAddress": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "service.dateOfFirstAppointment": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "service.appointmentNature": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "service.group": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "pay.levelCode": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "pay.basicPay": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "pay.lpcNo": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "pay.lpcDate": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "pay.months": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "family.members": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "bank.bankName": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "bank.branch": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "bank.ifsc": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "bank.accountLast4": {
+        "requiredFor": [
+          "*"
+        ]
+      },
+      "personal.fatherOrHusbandName": {
+        "requiredFor": [
+          "SUPERANNUATION",
+          "RETIRING",
+          "INVALID",
+          "COMPENSATION",
+          "COMPULSORY",
+          "COMPASSIONATE"
+        ]
+      },
+      "personal.heightCm": {
+        "requiredFor": [
+          "SUPERANNUATION",
+          "RETIRING",
+          "INVALID",
+          "COMPENSATION",
+          "COMPULSORY",
+          "COMPASSIONATE"
+        ]
+      },
+      "personal.identificationMark1": {
+        "requiredFor": [
+          "SUPERANNUATION",
+          "RETIRING",
+          "INVALID",
+          "COMPENSATION",
+          "COMPULSORY",
+          "COMPASSIONATE"
+        ]
+      },
+      "personal.identificationMark2": {
+        "requiredFor": [
+          "SUPERANNUATION",
+          "RETIRING",
+          "INVALID",
+          "COMPENSATION",
+          "COMPULSORY",
+          "COMPASSIONATE"
+        ]
+      },
+      "family.nomination": {
+        "requiredFor": [
+          "SUPERANNUATION",
+          "RETIRING",
+          "INVALID",
+          "COMPENSATION",
+          "COMPULSORY",
+          "COMPASSIONATE"
+        ]
+      },
+      "commutation.opted": {
+        "requiredFor": [
+          "SUPERANNUATION",
+          "RETIRING",
+          "INVALID",
+          "COMPENSATION",
+          "COMPULSORY",
+          "COMPASSIONATE"
+        ]
+      },
+      "service.exitOrderNo": {
+        "requiredFor": [
+          "RETIRING",
+          "COMPULSORY"
+        ]
+      },
+      "service.exitOrderDate": {
+        "requiredFor": [
+          "RETIRING",
+          "COMPULSORY"
+        ]
+      },
+      "service.vrsNoticeDate": {
+        "requiredFor": [
+          "RETIRING"
+        ]
+      },
+      "service.medicalBoardCertNo": {
+        "requiredFor": [
+          "INVALID"
+        ]
+      },
+      "service.medicalBoardDate": {
+        "requiredFor": [
+          "INVALID"
+        ]
+      },
+      "personal.sevaarthId": {
+        "visible": false
+      }
+    },
+    "settings": {
+      "guardianBelowAge": 18,
+      "nominationMustTotal100": true,
+      "pendingDuesBlockSubmit": true,
+      "proceedingsBlockSubmit": false
+    }
+  }
 }

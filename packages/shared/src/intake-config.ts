@@ -242,3 +242,16 @@ export function isRequired(cfg: IntakeConfig, key: string, category: string): bo
   if (!f || !f.visible) return false;
   return f.requiredFor.includes("*") || f.requiredFor.includes(category);
 }
+
+/** PUT /intake-config body: the tenant override, the document matrix changes, and why. */
+export const intakeAdminSaveSchema = z
+  .object({
+    config: intakeConfigSchema,
+    /** document type code → categories for which it is mandatory ('*' = all, [] = optional) */
+    documents: z
+      .record(z.string().min(1).max(40), z.array(z.string().min(1).max(40)).max(20))
+      .optional(),
+    version: z.number().int().min(0),
+    reason: z.string().trim().min(3).max(500),
+  })
+  .strict();

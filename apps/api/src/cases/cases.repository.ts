@@ -78,6 +78,7 @@ const CASE_SELECT = `
 function columns(input: CaseInput) {
   return {
     category: input.category,
+    transaction_type: input.transactionType ?? "NEW",
     department_id: input.departmentId,
     office_id: input.officeId ?? null,
     employee_no: input.employeeNo ?? null,
@@ -150,8 +151,8 @@ export class CasesRepository {
     await this.db.query(
       `INSERT INTO cases (id, tenant_id, case_no, category, department_id, office_id, employee_no, employee_name,
               designation_name, gender, date_of_birth, date_of_joining, event_date, pay, service, commutation_pct,
-              commutation_payment_date, family, bank_ifsc, bank_account_last4, source, created_by, updated_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17,$18::jsonb,$19,$20,$21,$22,$22)`,
+              commutation_payment_date, family, bank_ifsc, bank_account_last4, source, created_by, updated_by, transaction_type)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17,$18::jsonb,$19,$20,$21,$22,$22,$23)`,
       [
         id,
         this.t,
@@ -175,6 +176,7 @@ export class CasesRepository {
         c.bank_account_last4,
         source,
         by,
+        c.transaction_type,
       ],
     );
   }
@@ -191,7 +193,7 @@ export class CasesRepository {
               designation_name = $8, gender = $9, date_of_birth = $10, date_of_joining = $11, event_date = $12,
               pay = $13::jsonb, service = $14::jsonb, commutation_pct = $15, commutation_payment_date = $16,
               family = $17::jsonb, bank_ifsc = $18, bank_account_last4 = $19, latest_calc_run_id = NULL,
-              updated_by = $20, version = version + 1
+              updated_by = $20, version = version + 1, transaction_type = $22
         WHERE tenant_id = $1 AND id = $2 AND version = $21 RETURNING id`,
       [
         this.t,
@@ -215,9 +217,17 @@ export class CasesRepository {
         c.bank_account_last4,
         by,
         expectedVersion,
+        c.transaction_type,
       ],
     );
     return r.length === 1;
+  }
+
+  async setEmployeeNo(id: string, employeeNo: string, by: string): Promise<void> {
+    await this.db.query(
+      `UPDATE cases SET employee_no = $3, updated_by = $4 WHERE tenant_id = $1 AND id = $2`,
+      [this.t, id, employeeNo, by],
+    );
   }
 
   async setWorkflow(id: string, instanceId: string): Promise<void> {

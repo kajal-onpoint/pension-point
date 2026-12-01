@@ -15,6 +15,7 @@ import { AppModule } from "../app.module";
 import { AuthGuard } from "../auth/auth.guard";
 import type { Principal } from "../auth/ports";
 import { TenantDb } from "../tenancy/tenant-db.service";
+import { demoDetails } from "../demo/demo-details";
 import { APP_URL, HAS_DB, OWNER_URL } from "../test-support/db";
 
 const HAS_SEED_USERS = Boolean(process.env.SEED_DEV_PASSWORD);
@@ -120,22 +121,22 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
 
   it("moves a new case through clerk → HOD → AMC → audit → CAFO → pension cell", async () => {
     const clerk = as("tmc.clerk.health");
-    const created = await clerk
-      .post("/cases", {
-        category: "SUPERANNUATION",
-        departmentId: health,
-        employeeName: "Test Employee (synthetic)",
-        designationName: "Ward Attendant",
-        dateOfBirth: "1968-05-15",
-        dateOfJoining: "1994-06-01",
-        eventDate: "2026-05-31",
-        lastPay: 60000,
-        monthlyPay: [55000, 55000, 55000, 55000, 55000, 60000, 60000, 60000, 60000, 60000],
-        commutationPct: 0.4,
-        commutationPaymentDate: "2026-08-10",
-        bankAccountLast4: "4321",
-      })
-      .expect(201);
+    const core = {
+      category: "SUPERANNUATION" as const,
+      employeeName: "Test Employee (synthetic)",
+      employeeNo: "E-99001",
+      designationName: "Ward Attendant",
+      dateOfBirth: "1968-05-15",
+      dateOfJoining: "1994-06-01",
+      eventDate: "2026-05-31",
+      lastPay: 60000,
+      monthlyPay: [55000, 55000, 55000, 55000, 55000, 60000, 60000, 60000, 60000, 60000],
+      commutationPct: 0.4,
+      commutationPaymentDate: "2026-08-10",
+      bankIfsc: "SBIN0001234",
+      bankAccountLast4: "4321",
+    };
+    const created = await clerk.post("/cases", { ...core, departmentId: health }).expect(201);
     const id = created.body.id as string;
     expect(created.body.caseNo).toMatch(/^TMC\/PEN\//);
 
@@ -145,6 +146,28 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
     await clerk
       .post(`/cases/${id}/actions`, { action: "SUBMIT", version: v.workflow.version })
       .expect(400);
+
+    // Calculated but the intake is incomplete: submission names what is missing.
+    v = (await clerk.post(`/cases/${id}/calculate`).expect(200)).body;
+    expect(v.intake.issues.some((i: { field: string }) => i.field === "header.scheme")).toBe(true);
+    const refused = await clerk
+      .post(`/cases/${id}/actions`, { action: "SUBMIT", version: v.workflow.version })
+      .expect(400);
+    expect(refused.body.code).toBe("case.notReady");
+
+    // Complete the intake (draft save of every section), then recalculate.
+    const details = demoDetails({ ...core, department: "HEALTH" }, { employeeNo: core.employeeNo });
+    v = (
+      await clerk
+        .put(`/cases/${id}`, {
+          data: { ...core, departmentId: health, details },
+          version: v.case.version,
+        })
+        .expect(200)
+    ).body;
+    expect(v.details.pay.months).toHaveLength(10);
+    expect(v.details.family.members.length).toBe(2);
+    expect(v.intake.issues.filter((i: { severity: string }) => i.severity === "error")).toEqual([]);
 
     v = (await clerk.post(`/cases/${id}/calculate`).expect(200)).body;
     expect(v.calc.status).toBe("OK");
@@ -409,10 +432,32 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
     const status = (await admin.get("/demo").expect(200)).body;
     if (status.demoCases === 0) {
       const r = (await admin.post("/demo/load").expect(200)).body;
-      expect(r.cases.length).toBe(9);
+      expect(r.cases.length).toBe(12);
       expect(r.cases.map((c: { stage: string }) => c.stage)).toContain("Department verification");
     }
     await admin.post("/demo/load").expect(409);
+    // Full-intake top-up is idempotent once every sample case has its details.
+    const top = (await admin.post("/demo/load-intake").expect(200)).body;
+    expect(top).toEqual({ updated: 0, added: [] });
+    // The showcase cases calculate from their intake: 5th PC pay with dearness pay, 6th PC
+    // pay in band + grade pay with provisional gratuity and an HBA recovery deducted.
+    const clerk = as("tmc.clerk.health");
+    const list = (await clerk.get("/cases?view=all").expect(200)).body.items as {
+      id: string;
+      employeeName: string;
+    }[];
+    const byName = (n: string) => list.find((c) => c.employeeName.startsWith(n))!.id;
+    const old = (await clerk.get(`/cases/${byName("Madhukar")}`).expect(200)).body;
+    expect(old.details.pay.payCommissionCode).toBe("5PC");
+    expect(old.calc.summary.pensionable_pay).toBe("12450");
+    const vrs = (await clerk.get(`/cases/${byName("Rekha")}`).expect(200)).body;
+    expect(vrs.calc.status).toBe("OK");
+    expect(Number(vrs.calc.summary.net_gratuity)).toBe(
+      Number(vrs.calc.summary.gratuity) - 150000 - 75000,
+    );
+    expect(vrs.intake.issues.filter((i: { severity: string }) => i.severity === "error")).toEqual(
+      [],
+    );
     const roll = (await as("tmc.pension").get("/roll-months").expect(200)).body;
     expect(roll.items.some((m: { status: string }) => m.status === "CLOSED")).toBe(true);
   });

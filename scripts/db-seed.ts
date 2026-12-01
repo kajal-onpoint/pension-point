@@ -406,6 +406,17 @@ try {
         [id, c.code, c.label_en, c.label_mr ?? null, c.rule_ref ?? null],
       );
     }
+    // Default case intake configuration (story 1.10, D-19); `note` is documentation only.
+    const intake = (b as { intake_config?: Record<string, unknown> }).intake_config;
+    if (intake) {
+      const { note: _note, ...config } = intake;
+      void _note;
+      await client.query(
+        `INSERT INTO baseline_intake_configs (baseline_id, config) VALUES ($1, $2::jsonb)
+         ON CONFLICT (baseline_id) DO UPDATE SET config = EXCLUDED.config, updated_at = now()`,
+        [id, JSON.stringify(config)],
+      );
+    }
     for (const d of b.document_types) {
       await client.query(
         `INSERT INTO baseline_document_types (baseline_id, code, label_en, label_mr, mandatory_for)

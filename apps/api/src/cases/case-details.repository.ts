@@ -290,10 +290,10 @@ export class CaseDetailsRepository {
   }
 
   /** Another open case for the same employee number (PP-4-7 duplicate check). */
-  async openDuplicate(caseId: string, employeeNo: string): Promise<string | null> {
+  async openDuplicate(caseId: string | null, employeeNo: string): Promise<string | null> {
     const r = await this.db.query<{ case_no: string }>(
       `SELECT case_no FROM cases
-        WHERE tenant_id = $1 AND id <> $2 AND employee_no = $3
+        WHERE tenant_id = $1 AND ($2::uuid IS NULL OR id <> $2) AND employee_no = $3
           AND status NOT IN ('REJECTED', 'WITHDRAWN', 'PENSION_ACTIVE') LIMIT 1`,
       [this.t, caseId, employeeNo],
     );

@@ -275,3 +275,50 @@ END $$;
 REVOKE ALL ON FUNCTION pp_document_type_defaults() FROM PUBLIC;
 CREATE TRIGGER document_types_defaults BEFORE INSERT ON document_types
   FOR EACH ROW EXECUTE FUNCTION pp_document_type_defaults();
+
+-- ---------------------------------------------------------------- configurable intake (D-19)
+-- Which intake fields are shown and for which categories each is mandatory, plus intake
+-- settings. The vocabulary of fields lives in packages/shared (INTAKE_FIELDS); the choices are
+-- data: a platform baseline default and a tenant override merged field by field.
+CREATE TABLE baseline_intake_configs (
+  baseline_id uuid PRIMARY KEY REFERENCES baselines (id),
+  config      jsonb NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON baseline_intake_configs FROM PUBLIC;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') THEN
+    REVOKE ALL ON baseline_intake_configs FROM app_user;
+  END IF;
+END $$;
+
+CREATE TABLE intake_configs (
+  id         uuid PRIMARY KEY DEFAULT pp_uuid_v7(),
+  tenant_id  uuid NOT NULL UNIQUE REFERENCES tenants (id),
+  config     jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(), created_by uuid,
+  updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid,
+  version    int NOT NULL DEFAULT 1
+);
+CREATE TRIGGER intake_configs_touch BEFORE UPDATE ON intake_configs
+  FOR EACH ROW EXECUTE FUNCTION pp_touch_updated();
+SELECT pp_enable_tenant_rls('intake_configs');
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') THEN
+    REVOKE DELETE, TRUNCATE ON intake_configs FROM app_user;
+  END IF;
+END $$;
+
+-- The current tenant's baseline intake default (platform table, read through this function).
+CREATE OR REPLACE FUNCTION pp_tenant_baseline_intake_config() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+  SELECT b.config FROM public.baseline_intake_configs b
+    JOIN public.tenants t ON t.baseline_id = b.baseline_id
+   WHERE t.id = public.pp_current_tenant()
+$$;
+REVOKE ALL ON FUNCTION pp_tenant_baseline_intake_config() FROM PUBLIC;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_user') THEN
+    GRANT EXECUTE ON FUNCTION pp_tenant_baseline_intake_config() TO app_user;
+  END IF;
+END $$;
