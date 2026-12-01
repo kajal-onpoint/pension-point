@@ -14,6 +14,7 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `body_type_presets` | body_type (MUNICIPAL_CORPORATION/MUNICIPAL_COUNCIL/NAGAR_PANCHAYAT/ZILLA_PARISHAD), version, defaults jsonb (workflows, payment_route, bill template, payment file format, checklists, number patterns; never rule values) |
 | `baseline_rule_revisions` | baseline_id, rule_key, category, value jsonb, confidence (CONFIRMED_OBS/CANDIDATE/TO_CONFIRM, from the seed file; TO_CONFIRM ⇒ value NULL), government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status (DRAFT/PENDING_APPROVAL/ACTIVE/SUPERSEDED/REJECTED), used, source_version |
 | `baseline_rate_tables` | baseline_id, table_key, confidence, rows jsonb, meta jsonb (note, applies_to…), government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status, used |
+| `baseline_intake_configs` | baseline_code, config jsonb: Maharashtra default for which intake fields are shown, mandatory per category, and intake settings (read by tenants through `pp_tenant_baseline_intake_config()`) |
 | `baseline_templates`, `baseline_document_types`, `baseline_categories` | library items tenants inherit (categories and document types are copied into the tenant's own tables when the tenant is set up) |
 | `platform_users` | username, name, password_hash, mfa_secret_enc, mfa_enrolled_at, permissions text[] (PLATFORM_PERMISSIONS), status, failed_attempts, locked_until; MFA mandatory |
 | `platform_sessions` | user_id, token_hash (sha256 only), idle_expires_at, absolute_expires_at, revoked_at, ip, user_agent |
@@ -33,9 +34,9 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | `banks`, `bank_branches` | ifsc (unique per tenant or global master), bank, branch, address |
 | `holidays` | date, name (for SLA working days) |
 | `categories` | code, enabled, label_en/mr, rule_ref |
-| `document_types` | code, name_en/mr, mime_types[], max_mb |
+| `document_types` | code, name_en/mr, mime_types[], max_mb, mandatory_for text[] (categories for which the document must be received before submission; '*' = all; copied from the baseline) |
 | `checklist_rules` | category, transaction_type, document_type_id, requirement (MANDATORY/CONDITIONAL/OPTIONAL), condition_expr |
-| `field_config` | form, field_key, visible, mandatory, label_en/mr, help_en/mr |
+| `intake_configs` | 1 row per tenant: config jsonb (per intake field: visible, requiredFor categories, label en/mr; intake settings), version. Holds only what differs from the baseline; field keys come from `INTAKE_FIELDS` in packages/shared. Replaces the planned `field_config` |
 | `number_series` | doc_type, pattern, reset_policy, current_value (row-locked increment) |
 | `templates` | doc_type, lang, version, body (Handlebars), status, approved_by |
 | `rule_revisions` | rule_key, category (nullable; NULL = all categories), value jsonb, gr_ref, gr_date, effective_from, effective_to, status, maker_id, checker_id, notes, attachments, **used bool** |
@@ -77,11 +78,15 @@ Platform tables never have a `tenant_id` column. Where they point at a tenant th
 | Table | Key columns |
 |---|---|
 | `cases` | case_no, transaction_type (NEW/REVISION/REVISED_PPO/FAMILY_CONVERSION/TRANSFER), category, pensioner_type, pay_commission_id, application_date, employee_id, event_date (DOR/death), commencement_date, status, workflow_instance_id, source (MANUAL/IMPORT), department_id, office_id |
-| `case_personal` | 1:1 with cases; identity, addresses, bank (encrypted acct), photo/signature doc ids, height, identification marks |
-| `case_pay` | pay_level, basic_pay, grade_pay, last_pay, avg_pay_months jsonb (10 rows), avg_pay, provisional_gratuity jsonb |
-| `case_service_periods` | from, to, type (QUALIFYING/NON_QUALIFYING/ADDED), break_type, order_ref, remarks |
-| `case_recoveries` | type, from (PENSION/GRATUITY), sanction_amount, from_date, to_date, instalments_total, instalments_paid, paid_amount, withheld_amount, status |
-| `case_dues_certificates` | certificate_type (NO_DUES, ACCOMMODATION_NOC…), issuing_authority, from, to, document_id |
+| `case_profile` | 1:1 with cases; scheme, pensioner_type, pay_commission_code, proceedings_pending; jsonb sections header, personal (identity, addresses, aadhaar_last4 only, PAN, mobile, height, identification marks, Sevaarth ID optional), service, pay (pay at retirement by component, LPC), family, bank (bank name, branch; account last 4 stays on `cases`), commutation, gratuity (provisional, withheld), other_benefits (recorded only) |
+| `case_service_periods` | seq, from_date, to_date, post, body_type (THIS_BODY/OTHER_LOCAL_BODY/STATE_GOVT/…), qualifying, order_ref, service_book_ref (other-body service captured now, calculated later) |
+| `case_service_breaks` | seq, from_date, to_date, break_type (codes from the `break_types` rule), condoned, order_ref |
+| `case_pay_fixations` | seq, effective_date, reason, order_no, pay_commission_code, level_code, pay components |
+| `case_pay_months` | month (first day, unique per case), pay_commission_code, level_code, basic_pay, grade_pay, dearness_pay, npa, special_pay, other_pensionable, eol_days: the averaging window as drawn, across pay commissions |
+| `case_family_members` | seq, name, relation, gender, date_of_birth, marital_status, date_of_marriage, is_disabled, disability_cert_ref, is_dependent, is_govt_employee_or_pensioner, guardian_name, is_claimant, nomination_pct |
+| `case_recoveries` | seq, type, from_source (PENSION/GRATUITY), sanction_amount, from_date, to_date, instalments_total, instalments_paid, instalment_amount, balance_amount, order_ref, remarks |
+| `case_dues_certificates` | seq, certificate_type, status (RECEIVED/PENDING/NOT_APPLICABLE), issuing_authority, certificate_no, certificate_date |
+| `case_document_checklist` | seq, document_type_code, status, received_on, remarks (the paper checklist; file upload is `case_documents`) |
 | `case_documents` | document_type_id, storage_key, sha256, mime, size, uploaded_by, verified_by, verified_at |
 | `case_field_comments` | field_key, comment, stage_key, resolved (for returns) |
 | `calc_runs` | case_id, inputs jsonb, outputs jsonb, steps jsonb (lineage), rule_revision_ids uuid[], engine_version, is_approved, overrides jsonb |

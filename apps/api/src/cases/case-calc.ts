@@ -4,6 +4,7 @@
  * from rule revisions (CLAUDE.md §2.2, §2.3).
  */
 import type { CaseInput as EngineCaseInput } from "@pp/rules-engine";
+import { payRowTotal, type CaseDetails } from "@pp/shared";
 
 export interface CaseRecord {
   category: string;
@@ -17,30 +18,89 @@ export interface CaseRecord {
   family: { death_type?: "IN_SERVICE" | "AFTER_RETIREMENT"; date_of_death?: string };
 }
 
-export function engineInput(c: CaseRecord): EngineCaseInput {
-  const lastPay = c.pay.last_pay ?? 0;
-  const monthly = c.pay.monthly_pay?.length === 10 ? c.pay.monthly_pay : Array(10).fill(lastPay);
+/**
+ * Break type used for a service period marked non-qualifying (e.g. service in a non-pensionable
+ * post). It must exist in the tenant's `break_types` rate table; the engine blocks otherwise.
+ */
+export const NON_QUALIFYING_PERIOD_BREAK = "OTHER";
+
+const positive = (v: number | null | undefined): v is number => typeof v === "number" && v > 0;
+
+/**
+ * Engine input from the case and its full intake (story 1.10). Without details it falls back to
+ * the compact demo fields (last pay for every month), so older cases still calculate.
+ */
+export function engineInput(c: CaseRecord, d: CaseDetails = {}): EngineCaseInput {
+  const s = d.service ?? {};
+  const pay = d.pay ?? {};
+
+  // Qualifying service starts at the first appointment in qualifying service.
+  const firstAppt = s.dateOfFirstAppointment;
+  const doj = firstAppt && firstAppt < c.date_of_joining ? firstAppt : c.date_of_joining;
+  const breaks = [
+    ...(s.breaks ?? [])
+      .filter((b) => !b.condoned)
+      .map((b) => ({ from: b.fromDate, to: b.toDate, type: b.breakType })),
+    ...(s.periods ?? [])
+      .filter((p) => !p.qualifying)
+      .map((p) => ({ from: p.fromDate, to: p.toDate, type: NON_QUALIFYING_PERIOD_BREAK })),
+  ];
+  const legacyBreaks = c.service.breaks ?? [];
+  const allBreaks = d.service ? breaks : legacyBreaks;
+  const added =
+    positive(s.addedYears) || positive(s.addedMonths) || positive(s.addedDays)
+      ? { years: s.addedYears ?? 0, months: s.addedMonths ?? 0, days: s.addedDays ?? 0 }
+      : undefined;
+
+  // Pay: emoluments at retirement and the averaging window, oldest month first.
+  const retirementPay = payRowTotal(pay);
+  const lastPay: string | number = retirementPay > 0 ? retirementPay : (c.pay.last_pay ?? 0);
+  const rows = [...(pay.months ?? [])].sort((a, b) => a.month.localeCompare(b.month));
+  const monthly: (string | number)[] =
+    rows.length > 0
+      ? rows.map((m) => payRowTotal(m))
+      : c.pay.monthly_pay?.length === 10
+        ? c.pay.monthly_pay
+        : Array<string | number>(10).fill(lastPay);
+
   const input: EngineCaseInput = {
     category: c.category,
     service: {
-      date_of_joining: c.date_of_joining,
+      date_of_joining: doj,
       date_of_retirement: c.event_date,
-      ...(c.service.breaks?.length ? { breaks: c.service.breaks } : {}),
+      ...(allBreaks.length ? { breaks: allBreaks } : {}),
+      ...(added ? { added_service: added } : {}),
     },
     pay: { last_pay: lastPay, monthly_pay: monthly },
   };
+  if (positive(pay.daAmount)) input.dearness_allowance = pay.daAmount;
+
   if (c.category === "FAMILY") {
     input.death = {
       date_of_death: c.family.date_of_death ?? c.event_date,
       employee_dob: c.date_of_birth,
-      death_type: c.family.death_type ?? "IN_SERVICE",
+      death_type: d.family?.deathType ?? c.family.death_type ?? "IN_SERVICE",
     };
-  } else if (c.commutation_pct && Number(c.commutation_pct) > 0) {
+  } else if (d.commutation?.opted !== false && c.commutation_pct && Number(c.commutation_pct) > 0) {
     input.commutation = {
       requested_pct: c.commutation_pct,
       date_of_birth: c.date_of_birth,
       reference_date: c.event_date,
       ...(c.commutation_payment_date ? { payment_date: c.commutation_payment_date } : {}),
+    };
+  }
+
+  const g = d.gratuity ?? {};
+  const fromGratuity = (d.recoveries ?? [])
+    .filter((r) => r.fromSource === "GRATUITY" && r.balanceAmount > 0)
+    .map((r) => r.balanceAmount);
+  if (positive(g.provisionalPaidAmount) || positive(g.withheldAmount) || fromGratuity.length) {
+    input.gratuity_deductions = {
+      ...(positive(g.provisionalPaidAmount)
+        ? { provisional_gratuity_paid: g.provisionalPaidAmount }
+        : {}),
+      ...(fromGratuity.length ? { recoveries_from_gratuity: fromGratuity } : {}),
+      ...(positive(g.withheldAmount) ? { withheld_gratuity: g.withheldAmount } : {}),
     };
   }
   return input;
@@ -53,6 +113,7 @@ export interface CalcSummary {
   pensionable_pay: string | null;
   basic_pension: string | null;
   gratuity: string | null;
+  net_gratuity: string | null;
   commutation_lump_sum: string | null;
   commuted_portion: string | null;
   residual_pension: string | null;
@@ -72,6 +133,7 @@ export function summarise(outputs: Record<string, unknown>): CalcSummary {
     pensionable_pay?: unknown;
     pension?: { basic_pension?: unknown; eligible?: boolean };
     gratuity?: { gratuity?: unknown };
+    net_gratuity?: unknown;
     commutation?: {
       lump_sum?: unknown;
       commuted_portion?: unknown;
@@ -90,6 +152,7 @@ export function summarise(outputs: Record<string, unknown>): CalcSummary {
         ? "0"
         : s(o.pension?.basic_pension ?? o.family_pension?.enhanced_fp),
     gratuity: s(o.gratuity?.gratuity),
+    net_gratuity: s(o.net_gratuity ?? o.gratuity?.gratuity),
     commutation_lump_sum: s(o.commutation?.lump_sum),
     commuted_portion: s(o.commutation?.commuted_portion),
     residual_pension: s(o.commutation?.residual_pension),

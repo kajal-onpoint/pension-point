@@ -7,7 +7,9 @@ import { createHash } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { calculateCase } from "@pp/rules-engine";
 import {
+  PAY_COMMISSION_CODES,
   PENSION_CATEGORIES,
+  type CaseDetails,
   scopeOf,
   type CaseInput,
   type CaseStatus,
@@ -24,6 +26,8 @@ import { DocNumbers } from "../numbering/doc-numbers.service";
 import { RuleSetService } from "../rules/rule-set.service";
 import { WorkflowRuntime } from "../workflow/workflow-runtime.service";
 import { engineInput, summarise, type CalcSummary } from "./case-calc";
+import { CaseDetailsRepository } from "./case-details.repository";
+import { CaseIntakeService, caseRules } from "./case-intake.service";
 import { CasesRepository, type CaseRow } from "./cases.repository";
 
 export const CASE_PROCESS = "PENSION_CASE_NEW";
@@ -82,6 +86,7 @@ function dto(c: CaseRow) {
   return {
     id: c.id,
     caseNo: c.case_no,
+    transactionType: c.transaction_type,
     category: c.category,
     departmentId: c.department_id,
     departmentName: c.department_name,
@@ -120,7 +125,22 @@ export class CasesService {
     @Inject(DocNumbers) private readonly numbers: DocNumbers,
     @Inject(AccessService) private readonly access: AccessService,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(CaseDetailsRepository) private readonly details: CaseDetailsRepository,
+    @Inject(CaseIntakeService) private readonly intake: CaseIntakeService,
   ) {}
+
+  private readinessCore(c: CaseRow) {
+    return {
+      category: c.category,
+      employeeNo: c.employee_no,
+      dateOfBirth: c.date_of_birth,
+      dateOfJoining: c.date_of_joining,
+      eventDate: c.event_date,
+      commutationPct: c.commutation_pct === null ? null : Number(c.commutation_pct),
+      bankIfsc: c.bank_ifsc,
+      bankAccountLast4: c.bank_account_last4,
+    };
+  }
 
   /** Department ids the user may see; null = all. Throws when the user may see none. */
   private visibleDepartments(p: Principal): string[] | null {
@@ -184,8 +204,12 @@ export class CasesService {
       workflow.availableActions.length > 0 &&
       !c.orders.ppo_no &&
       p.access.permissions.includes("calc.run");
+    const details = await this.details.load(id);
+    const intake = await this.intake.evaluate(c.id, this.readinessCore(c), details);
     return {
       case: dto(c),
+      details,
+      intake,
       workflow,
       canEdit,
       canCalculate,
@@ -218,7 +242,16 @@ export class CasesService {
       : scope.kind === "ALL"
         ? all
         : all.filter((d) => scope.departmentIds.includes(d.id));
-    return { departments, categories: PENSION_CATEGORIES.filter((c) => c !== "PROVISIONAL") };
+    const today = this.wf.today();
+    const docs = await this.intake.documentChecklist("SUPERANNUATION");
+    return {
+      departments,
+      categories: PENSION_CATEGORIES.filter((c) => c !== "PROVISIONAL"),
+      payCommissions: PAY_COMMISSION_CODES,
+      intake: await this.intake.config(),
+      rules: caseRules(await this.rules.forEvent(today)),
+      documents: docs.types,
+    };
   }
 
   async create(p: Principal, input: CaseInput, source: "MANUAL" | "DEMO" = "MANUAL") {
@@ -236,6 +269,7 @@ export class CasesService {
       by: p.userId,
     });
     await this.repo.insert(id, caseNo, input, p.userId, source);
+    if (input.details) await this.details.save(id, input.details, p.userId);
     const created = await this.repo.find(id);
     if (!created) throw notFound();
     const { id: instanceId } = await this.wf.startInstance({
@@ -272,14 +306,37 @@ export class CasesService {
     }
     if (!(await this.repo.update(id, input, version, p.userId)))
       throw conflict("common.staleVersion");
+    const beforeDetails = input.details ? await this.details.load(id) : undefined;
+    if (input.details) await this.details.save(id, input.details, p.userId);
+    const { details: afterDetails, ...afterCore } = input;
     await this.audit.record({
       action: "case.updated",
       entityType: "case",
       entityId: id,
-      before: dto(before),
-      after: input,
+      before: {
+        ...dto(before),
+        ...(beforeDetails ? { details: maskForAudit(beforeDetails) } : {}),
+      },
+      after: { ...afterCore, ...(afterDetails ? { details: maskForAudit(afterDetails) } : {}) },
     });
     return this.get(p, id);
+  }
+
+  /**
+   * Demo only (tenant not live): attaches full intake details to a sample case created before
+   * story 1.10, whatever its stage, and sets its employee number. Audited.
+   */
+  async backfillDemoDetails(p: Principal, id: string, employeeNo: string, d: CaseDetails) {
+    const c = await this.load(p, id);
+    if (c.source !== "DEMO") throw forbidden("demo.notDemoCase");
+    await this.repo.setEmployeeNo(id, employeeNo, p.userId);
+    await this.details.save(id, d, p.userId);
+    await this.audit.record({
+      action: "case.details_backfilled",
+      entityType: "case",
+      entityId: id,
+      after: { employeeNo, details: maskForAudit(d) },
+    });
   }
 
   /** Runs the rules engine on the case as it stands and stores the run with full lineage. */
@@ -287,7 +344,9 @@ export class CasesService {
     const c = await this.load(p, id);
     const view = await this.get(p, id);
     if (!view.canCalculate) throw forbidden("case.calc.notAllowed");
-    const input = engineInput(c);
+    const scheme = view.details.header?.scheme;
+    if (scheme && scheme !== "OPS") throw badRequest("case.calc.schemeNotCalculated", { scheme });
+    const input = engineInput(c, view.details);
     const rules = await this.rules.forEvent(c.event_date, c.category);
     const result = calculateCase(input, rules);
     const outputs = JSON.parse(JSON.stringify(result.outputs)) as Record<string, unknown>;
@@ -318,6 +377,56 @@ export class CasesService {
     return this.get(p, id);
   }
 
+  /**
+   * Unsaved what-if: runs the engine and the readiness checks on form data without storing a
+   * calculation (live qualifying service, average pay and estimate while the clerk types).
+   */
+  async preview(p: Principal, input: CaseInput, caseId: string | null) {
+    if (caseId) await this.load(p, caseId);
+    const details: CaseDetails = input.details ?? {};
+    const record = {
+      category: input.category,
+      date_of_birth: input.dateOfBirth,
+      date_of_joining: input.dateOfJoining,
+      event_date: input.eventDate,
+      pay: { last_pay: String(input.lastPay), monthly_pay: input.monthlyPay?.map(String) ?? null },
+      service: {},
+      commutation_pct: input.commutationPct == null ? null : String(input.commutationPct),
+      commutation_payment_date: input.commutationPaymentDate ?? null,
+      family:
+        input.category === "FAMILY"
+          ? { death_type: input.deathType ?? "IN_SERVICE", date_of_death: input.eventDate }
+          : {},
+    } as const;
+    const engine = engineInput(record, details);
+    const rules = await this.rules.forEvent(input.eventDate, input.category);
+    const result = calculateCase(engine, rules);
+    const outputs = JSON.parse(JSON.stringify(result.outputs)) as Record<string, unknown>;
+    const intake = await this.intake.evaluate(
+      caseId,
+      {
+        category: input.category,
+        employeeNo: input.employeeNo ?? null,
+        dateOfBirth: input.dateOfBirth,
+        dateOfJoining: input.dateOfJoining,
+        eventDate: input.eventDate,
+        commutationPct: input.commutationPct ?? null,
+        bankIfsc: input.bankIfsc ?? null,
+        bankAccountLast4: input.bankAccountLast4 ?? null,
+      },
+      details,
+    );
+    return {
+      status: result.status,
+      blockedCode: result.status === "BLOCKED" ? result.blocked : null,
+      summary: summarise(outputs),
+      qualifyingService: outputs.qualifying_service ?? null,
+      steps: result.steps,
+      issues: intake.issues,
+      rules: intake.rules,
+    };
+  }
+
   async act(p: Principal, id: string, body: WorkflowActionInput) {
     const permission = ACTION_PERMISSION[body.action];
     if (!permission || !p.access.permissions.includes(permission)) {
@@ -328,6 +437,13 @@ export class CasesService {
     // Forwarding needs a successful calculation; the authorizing stage snapshots it.
     if ((body.action === "SUBMIT" || body.action === "APPROVE") && c.calc_status !== "OK") {
       throw badRequest("case.calc.required");
+    }
+    // The case must be complete per the tenant's intake configuration before it moves on.
+    if (body.action === "SUBMIT" && c.transaction_type === "NEW") {
+      const d = await this.details.load(id);
+      const r = await this.intake.evaluate(c.id, this.readinessCore(c), d);
+      const errors = r.issues.filter((i) => i.severity === "error");
+      if (errors.length) throw badRequest("case.notReady", { issues: errors });
     }
     const actor = await this.wf.userActor(p.userId, p.access.permissions.includes("case.reassign"));
     const r = await this.wf.act({
@@ -437,6 +553,15 @@ export class CasesService {
         return {};
     }
   }
+}
+
+/** Audit copies of case details: PAN and mobile masked (CLAUDE.md §2.8). */
+function maskForAudit(d: CaseDetails): CaseDetails {
+  if (!d.personal) return d;
+  const p = { ...d.personal };
+  if (p.pan) p.pan = `••••••${p.pan.slice(-4)}`;
+  if (p.mobile) p.mobile = `••••••${p.mobile.slice(-4)}`;
+  return { ...d, personal: p };
 }
 
 function nextDay(iso: string): string {

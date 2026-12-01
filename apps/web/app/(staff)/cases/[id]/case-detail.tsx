@@ -12,11 +12,12 @@ import {
   Skeleton,
   StatusChip,
 } from "@pp/ui";
-import { Calculator, FileCheck2, Pencil } from "lucide-react";
+import { AlertTriangle, Calculator, CheckCircle2, FileCheck2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import type { ReadinessIssue } from "@pp/shared";
 import {
   ActionPanel,
   Timeline,
@@ -25,8 +26,8 @@ import {
   type WorkflowView,
 } from "../../../../components/workflow/workflow-view";
 import { call, useApiErrorText, useResource, type ApiErrorBody } from "../../../../lib/use-api";
-import { CaseForm, type CaseFormValues } from "../case-form";
 import { CASE_TONE } from "../case-list";
+import { stepOf } from "../intake/intake-wizard";
 
 interface CalcSummary {
   qualifying_service_years: string | null;
@@ -83,6 +84,7 @@ interface CaseDetailData {
   };
   workflow: WorkflowView | null;
   canEdit: boolean;
+  intake?: { issues: ReadinessIssue[] };
   canCalculate: boolean;
   calc: {
     id: string;
@@ -99,29 +101,6 @@ interface CaseDetailData {
   } | null;
 }
 
-function formValues(c: CaseDetailData["case"]): Partial<CaseFormValues> {
-  const pay = c.monthlyPay ?? [];
-  return {
-    category: c.category,
-    departmentId: c.departmentId,
-    employeeNo: c.employeeNo ?? "",
-    employeeName: c.employeeName,
-    designationName: c.designationName ?? "",
-    gender: c.gender ?? "",
-    dateOfBirth: c.dateOfBirth,
-    dateOfJoining: c.dateOfJoining,
-    eventDate: c.eventDate,
-    lastPay: c.lastPay ? String(Number(c.lastPay)) : "",
-    averageFrom: pay[0] && pay[0] !== c.lastPay ? String(Number(pay[0])) : "",
-    commutationPct: c.commutationPct ? String(Math.round(c.commutationPct * 100)) : "",
-    commutationPaymentDate: c.commutationPaymentDate ?? "",
-    deathType: c.deathType ?? "IN_SERVICE",
-    claimantName: c.claimantName ?? "",
-    bankIfsc: c.bankIfsc ?? "",
-    bankAccountLast4: c.bankAccountLast4 ?? "",
-  };
-}
-
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -134,10 +113,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** One case: progress through the tenant's approval chain, data, calculation, actions and timeline. */
 export function CaseDetail({ id }: { id: string }) {
   const t = useTranslations("wf");
+  const ti = useTranslations("intake");
   const errorText = useApiErrorText();
   const router = useRouter();
-  const { data, loading, error, set, reload } = useResource<CaseDetailData>(`/cases/${id}`);
-  const [editing, setEditing] = useState(false);
+  const { data, loading, error, set } = useResource<CaseDetailData>(`/cases/${id}`);
   const [calcBusy, setCalcBusy] = useState(false);
   const [calcError, setCalcError] = useState<string | null>(null);
 
@@ -208,11 +187,12 @@ export function CaseDetail({ id }: { id: string }) {
           </>
         }
         actions={
-          data.canEdit && !editing ? (
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil aria-hidden className="size-4" /> {t("editCase")}
-            </Button>
-          ) : null
+          <Button asChild variant="outline">
+            <Link href={`/cases/${c.id}/intake`}>
+              <Pencil aria-hidden className="size-4" />{" "}
+              {data.canEdit ? t("editCase") : ti("openPapers")}
+            </Link>
+          </Button>
         }
       />
 
@@ -226,27 +206,8 @@ export function CaseDetail({ id }: { id: string }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="flex min-w-0 flex-col gap-6">
-          {editing ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("editCase")}</CardTitle>
-                <Button variant="ghost" className="ml-auto" onClick={() => setEditing(false)}>
-                  {t("cancel")}
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <CaseForm
-                  initial={formValues(c)}
-                  caseId={c.id}
-                  version={c.version}
-                  onSaved={() => {
-                    setEditing(false);
-                    void reload();
-                  }}
-                />
-              </CardContent>
-            </Card>
-          ) : (
+          <PapersStatus id={c.id} issues={data.intake?.issues ?? []} />
+          {
             <Card>
               <CardHeader>
                 <CardTitle>{t("caseDetails")}</CardTitle>
@@ -299,7 +260,7 @@ export function CaseDetail({ id }: { id: string }) {
                 </dl>
               </CardContent>
             </Card>
-          )}
+          }
 
           <Card>
             <CardHeader>
@@ -488,5 +449,35 @@ export function CaseDetail({ id }: { id: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Whether the case papers are complete, with a link to the first step that needs work. */
+function PapersStatus({ id, issues }: { id: string; issues: ReadinessIssue[] }) {
+  const t = useTranslations("intake");
+  const errors = issues.filter((i) => i.severity === "error");
+  const warnings = issues.length - errors.length;
+  const first = errors[0] ? stepOf(errors[0]) : null;
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center gap-3 pt-5">
+        {errors.length ? (
+          <AlertTriangle aria-hidden className="size-5 text-status-bad" />
+        ) : (
+          <CheckCircle2 aria-hidden className="size-5 text-status-ok" />
+        )}
+        <p className="flex-1">
+          <span className="font-semibold">{t("title")}: </span>
+          {errors.length ? t("issuesCount", { count: errors.length }) : t("papersComplete")}
+          {warnings ? ` · ${t("warningsCount", { count: warnings })}` : ""}
+        </p>
+        <Link
+          className="underline"
+          href={`/cases/${id}/intake${errors.length ? `?step=${first}` : "?step=review"}`}
+        >
+          {errors.length ? t("fixPapers") : t("reviewPapers")}
+        </Link>
+      </CardContent>
+    </Card>
   );
 }

@@ -4,6 +4,7 @@
  * semantics; this file only checks shapes.
  */
 import { z } from "zod";
+import { caseDetailsSchema, TRANSACTION_TYPES } from "./case-details.js";
 import { PENSION_CATEGORIES } from "./enums.js";
 
 export const CASE_STATUSES = [
@@ -131,6 +132,7 @@ const rupees = z.coerce.number().min(0).max(10_000_000);
 export const caseInputSchema = z
   .object({
     category: z.enum(PENSION_CATEGORIES),
+    transactionType: z.enum(TRANSACTION_TYPES).optional(),
     departmentId: z.string().uuid(),
     officeId: z.string().uuid().nullable().optional(),
     employeeNo: z.string().trim().max(30).nullable().optional(),
@@ -158,6 +160,8 @@ export const caseInputSchema = z
       .regex(/^\d{4}$/)
       .nullable()
       .optional(),
+    /** full intake (story 1.10); omitted = leave the stored details unchanged */
+    details: caseDetailsSchema.optional(),
   })
   .strict()
   .refine((c) => c.dateOfJoining > c.dateOfBirth && c.eventDate >= c.dateOfJoining, {
