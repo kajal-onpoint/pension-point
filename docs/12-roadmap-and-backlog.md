@@ -78,13 +78,15 @@ Not yet scheduled into a phase number. Priority P0 = do before the slice it exte
 |---|---|---|---|
 | P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ☑ seed/presets/*.json loaded and used by the 0.8 create-tenant API |
 | P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☑ |
-| P0 | GR register (`government_resolutions`) linked to rule revisions | 1.7 | ☑ Baseline 0.4.0 links every revision to its GR; 5th/6th/7th PC era values and DR history from 1996 (VERIFY) |
+| P0 | GR configuration (D-19): add any old or new GR with applicability (event dates, categories, pay commission, groups, new cases vs existing pensioners) and its rule changes (parameters, rate tables, option choices, intake requirements); maker-checker; linked to rule revisions | 1.7 | ◐ Register, adoption with own date, tenant-recorded GRs with rule changes, maker-checker and rules-in-force view done; baseline 0.4.0 links every revision to its GR with 5th/6th/7th PC era values and DR history from 1996 (VERIFY). GR PDF upload, group-wise rules and intake requirements wiring to follow |
+| P0 | Pay-commission master and pay structures (scales, band + grade pay, matrix) as admin data; any commission addable | 1.1, 1.7 | ◐ thread "Configure GRs and pay commissions" |
+| P0 | Full case intake (service book periods, pay history across commissions, 10-month rows, family, commutation, recoveries, other benefits, documents) driven by field configuration | 1.9, 1.10 | ◐ thread "Capture full new case details" |
 | P1 | GR adoption per tenant (own effective date, decline with reason) + impact simulation dry-run | 1.7 | ◐ Adoption with maker-checker and rule-level impact done; pensioner-level arrears preview comes with bulk revision |
 | P1 | Family eligibility rules (JSONLogic) and beneficiary shares | 1.6, 1.10 | ☐ |
 | P1 | Departmental proceedings record; final gratuity blocked while open | 1.10 | ☐ |
 | P1 | Death before PPO (arrears to heirs) and next-beneficiary transfer | 2.11 | ☐ |
 | P1 | Corrective re-run: impact list and arrears/recovery after a wrong revision | 2.2 | ☐ |
-| P2 | Bulk pension revision engine (pay commission, minimum pension GR) | 3.4 | ☐ |
+| P1 | Bulk pension revision from a GR (multiplier, concordance or recalculation, whichever is more beneficial; arrears; revised PPO) | 3.4 | ☐ |
 | P2 | Provisional pension and interest on delay | 3.4 | ☐ |
 | P2 | Liability shares across bodies (state government, other local bodies, teachers) | 3.4 | ☐ |
 | P2 | ZP treasury preset (MTR-44A bill, treasury hand-off) | 2.7, 2.8 | ☐ |
