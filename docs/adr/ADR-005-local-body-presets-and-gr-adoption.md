@@ -1,5 +1,5 @@
 # ADR-005 — One Maharashtra baseline, local-body presets, GR adoption and the option registry
-Status: Proposed · Date: 30 Nov 2026
+Status: Accepted (GR register and adoption implemented in migration 0700, 1 Dec 2026) · Date: 30 Nov 2026
 
 ## Context
 Pension Point serves Maharashtra local bodies only (D-16). Municipal corporations, municipal councils, nagar panchayats and zilla parishads all apply the Maharashtra Civil Services (Pension) Rules 1982 and the Commutation Rules 1984. They differ in how they apply them:
@@ -25,3 +25,8 @@ ADR-003 already makes rules versioned data. This ADR decides how the differences
 - The resolver gains one step: baseline revision → tenant adoption (dates) → tenant override revision.
 - New tables: `government_resolutions`, `body_type_presets` (platform), `gr_adoptions` (tenant). See 06.
 - A genuinely new formula variant, or a new external system such as a treasury interface for ZP bills, still needs code (an option or an adapter).
+
+## Implementation notes (1 Dec 2026)
+- Adoption is applied by the pure `composeTenantRevisions` in `packages/rules-engine`: a GR-linked baseline revision is used only once its GR is adopted, starting on the later of its own date and the tenant's date; earlier revisions hand over to it. Revisions that cite no GR (the 1982 Rules themselves) always apply.
+- A tenant override (from a GR the tenant recorded) wins only inside its own period; baseline history outside it is kept, so era resolution survives overrides.
+- Besides adopting state GRs, a tenant records its own GRs (`tenant_resolutions`, D-19). Platform-side authoring of state GRs stays seed-managed for now.

@@ -32,6 +32,7 @@ import {
   tenantSeedSchema,
   type BaselineSeed,
   type BodyTypePreset,
+  type GrAdoptionSeed,
   type TenantSetup,
 } from "../packages/shared/src/index.js";
 
@@ -89,6 +90,7 @@ for (const t of new Set(presetTypes.filter((x, i) => presetTypes.indexOf(x) !== 
 
 const setups: TenantSetup[] = [];
 const usersByTenant = new Map<string, SampleUser[]>();
+const adoptionsByTenant = new Map<string, GrAdoptionSeed>();
 for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(".json")).sort()) {
   const seed = parse(tenantSeedSchema, await readJson(`tenants/${f}`), `tenants/${f}`, errors);
   if (!seed || !baseline) continue;
@@ -101,6 +103,13 @@ for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(
   errors.push(...checkTenantSetup(setup, baseline).map((e) => `seed/tenants/${f}: ${e}`));
   setups.push(setup);
   usersByTenant.set(setup.identity.code, (seed.users_sample ?? []) as unknown as SampleUser[]);
+  if (seed.gr_adoptions) {
+    adoptionsByTenant.set(setup.identity.code, seed.gr_adoptions);
+    const known = new Set((baseline.government_resolutions ?? []).map((g) => g.gr_no));
+    for (const x of seed.gr_adoptions.except ?? [])
+      if (!known.has(x.gr_no))
+        errors.push(`seed/tenants/${f}: gr_adoptions names unknown GR ${x.gr_no}`);
+  }
 }
 for (const p of presets) {
   if (!baseline) break;
@@ -182,6 +191,47 @@ async function platformAudit(
   );
 }
 
+/**
+ * Sample adoptions (source SEED): create-missing only, so an adoption the tenant decided in the app
+ * is never overwritten. GRs with no rule revisions (not yet staged) are skipped.
+ */
+async function seedAdoptions(tenantId: string, a: GrAdoptionSeed): Promise<number> {
+  if (a.mode === "NONE") return 0;
+  const grs = (
+    await client.query<{ id: string; gr_no: string; eff: string | null; gr_date: string }>(
+      `SELECT g.id, g.gr_no, to_char(g.statewide_effective_from, 'YYYY-MM-DD') AS eff,
+              to_char(g.gr_date, 'YYYY-MM-DD') AS gr_date
+         FROM government_resolutions g
+        WHERE EXISTS (SELECT 1 FROM baseline_rule_revisions r WHERE r.government_resolution_id = g.id)
+           OR EXISTS (SELECT 1 FROM baseline_rate_tables r WHERE r.government_resolution_id = g.id)`,
+    )
+  ).rows;
+  let n = 0;
+  for (const g of grs) {
+    const x = a.except?.find((e) => e.gr_no === g.gr_no);
+    if (x?.decision === "NOT_YET") continue;
+    const decision = x?.decision ?? "ADOPTED";
+    const eff = decision === "ADOPTED" ? (x?.effective_from ?? g.eff ?? g.gr_date) : null;
+    const r = await client.query(
+      `INSERT INTO gr_adoptions (tenant_id, government_resolution_id, decision, effective_from,
+         resolution_ref, reason, status, source, decided_at)
+       SELECT $1, $2, $3, $4, $5, $6, 'ACTIVE', 'SEED', now()
+        WHERE NOT EXISTS (SELECT 1 FROM gr_adoptions WHERE tenant_id = $1 AND government_resolution_id = $2)`,
+      [
+        tenantId,
+        g.id,
+        decision,
+        eff,
+        x?.resolution_ref ?? a.resolution_ref ?? null,
+        x?.reason ??
+          (decision === "DECLINED" ? "Declined (sample)" : "Sample adoption loaded by the seed"),
+      ],
+    );
+    n += r.rowCount ?? 0;
+  }
+  return n;
+}
+
 try {
   const b = baseline;
   const baselineId = await inTx(async () => {
@@ -197,11 +247,15 @@ try {
     const grIds = new Map<string, string>();
     for (const g of b.government_resolutions ?? []) {
       const r = await client.query<{ id: string }>(
-        `INSERT INTO government_resolutions (gr_no, gr_date, subject_en, subject_mr, issuing_department, statewide_effective_from)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO government_resolutions (gr_no, gr_date, subject_en, subject_mr, issuing_department,
+           statewide_effective_from, gr_type, pay_commission, confidence, summary_en, summary_mr, note, source_url)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          ON CONFLICT (gr_no, gr_date) DO UPDATE SET subject_en = EXCLUDED.subject_en,
            subject_mr = EXCLUDED.subject_mr, issuing_department = EXCLUDED.issuing_department,
-           statewide_effective_from = EXCLUDED.statewide_effective_from, updated_at = now()
+           statewide_effective_from = EXCLUDED.statewide_effective_from, gr_type = EXCLUDED.gr_type,
+           pay_commission = EXCLUDED.pay_commission, confidence = EXCLUDED.confidence,
+           summary_en = EXCLUDED.summary_en, summary_mr = EXCLUDED.summary_mr, note = EXCLUDED.note,
+           source_url = EXCLUDED.source_url, updated_at = now()
          RETURNING id`,
         [
           g.gr_no,
@@ -210,6 +264,13 @@ try {
           g.subject_mr ?? null,
           g.issuing_department ?? null,
           g.statewide_effective_from ?? null,
+          g.gr_type ?? "OTHER",
+          g.pay_commission ?? null,
+          g.confidence ?? "VERIFY",
+          g.summary_en ?? null,
+          g.summary_mr ?? null,
+          g.note ?? null,
+          g.source_url ?? null,
         ],
       );
       grIds.set(g.gr_no, r.rows[0]!.id);
@@ -327,7 +388,29 @@ try {
       }
     }
 
-    for (const t of planBaselineRateTables(b)) {
+    // A table now dated differently (e.g. COMMUTATION_FACTOR from 2019 only) leaves its old period behind.
+    const plannedTables = planBaselineRateTables(b);
+    for (const t of plannedTables) {
+      const stale = (
+        await client.query<{ id: string; used: boolean; effective_from: string }>(
+          `SELECT id, used, to_char(effective_from, 'YYYY-MM-DD') AS effective_from FROM baseline_rate_tables
+            WHERE baseline_id = $1 AND table_key = $2 AND effective_from <> $3 AND status = 'ACTIVE'`,
+          [id, t.table_key, t.effective_from],
+        )
+      ).rows;
+      for (const e of stale) {
+        if (e.used)
+          throw new Error(
+            `Rate table ${t.table_key} from ${e.effective_from} is used by a calculation and cannot be removed`,
+          );
+        await client.query(
+          `UPDATE baseline_rate_tables SET status = 'SUPERSEDED', updated_at = now() WHERE id = $1`,
+          [e.id],
+        );
+        stats.superseded++;
+      }
+    }
+    for (const t of plannedTables) {
       const e = (
         await client.query<{
           id: string;
@@ -491,6 +574,12 @@ try {
         await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
         const u = await seedUsers(client, tenantId, sample, password);
         if (u.created > 0) counts.users = u.created;
+      }
+      const adoptions = adoptionsByTenant.get(t.code);
+      if (adoptions) {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+        const n = await seedAdoptions(tenantId, adoptions);
+        if (n > 0) counts.gr_adoptions = n;
       }
       const made = Object.entries(counts)
         .filter(([, n]) => n > 0)

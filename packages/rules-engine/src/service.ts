@@ -1,5 +1,5 @@
 import { Decimal } from "decimal.js";
-import { run, type CalcResult } from "./calc.js";
+import { roundBy, run, type CalcResult } from "./calc.js";
 import {
   addDays,
   addYears,
@@ -11,6 +11,7 @@ import {
 } from "./dates.js";
 import { blocked } from "./errors.js";
 import type { Trace } from "./lineage.js";
+import { assertOption } from "./options.js";
 import { toAmount, type RuleSet } from "./rules.js";
 
 // ---------------------------------------------------------------- superannuation date
@@ -274,6 +275,30 @@ export function calculateAveragePay(
 export interface PensionablePayInput {
   last_pay?: Decimal.Value;
   monthly_pay?: Decimal.Value[];
+  /** retired the day before an annual increment fell due (see notional_increment_rule) */
+  increment_due_next_day?: boolean;
+}
+
+/**
+ * Last pay, plus one notional increment when the tenant's rule grants it and the employee retired
+ * the day before the increment fell due (input.increment_due_next_day). Absent rule = none.
+ */
+function notionalLastPay(input: PensionablePayInput, rules: RuleSet, trace: Trace): Decimal {
+  const last = toAmount(input.last_pay, "last_pay");
+  if (!input.increment_due_next_day) return last;
+  const rule = rules.optional("notional_increment_rule");
+  if (!rule || assertOption("notional_increment_rule", rule.value) === "NONE") return last;
+  const rate = rules.decimal("notional_increment_rate");
+  const pay = roundBy(rules, last.times(rate.value.plus(1))).value;
+  trace.step({
+    id: "notional_increment",
+    label: "Notional increment",
+    formula: "last pay × (1 + notional_increment_rate)",
+    inputs: { last_pay: last },
+    params: [rule, rate.ref, rules.param("rounding_rule")],
+    result: pay,
+  });
+  return pay;
 }
 
 export function pensionablePayStep(
@@ -282,7 +307,7 @@ export function pensionablePayStep(
   trace: Trace,
 ): Decimal {
   const basis = rules.option("pensionable_pay_basis");
-  const last = (): Decimal => toAmount(input.last_pay, "last_pay");
+  const last = (): Decimal => notionalLastPay(input, rules, trace);
   const avg = (): Decimal => {
     if (!input.monthly_pay) return blocked("INVALID_INPUT:monthly_pay");
     return averagePayStep(input.monthly_pay, rules, trace).average_pay;

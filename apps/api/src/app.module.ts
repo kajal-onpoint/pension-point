@@ -10,6 +10,7 @@ import { HealthController } from "./health.controller";
 import { PlatformModule } from "./platform/platform.module";
 import { PlatformAuthModule } from "./platform-auth/platform-auth.module";
 import { RollModule } from "./roll/roll.module";
+import { RulesModule } from "./rules/rules.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
 import { WorkflowModule } from "./workflow/workflow.module";
 
@@ -28,6 +29,7 @@ import { WorkflowModule } from "./workflow/workflow.module";
     PlatformAuthModule,
     TenantConfigModule,
     WorkflowModule,
+    RulesModule,
     CasesModule,
     RollModule,
     DemoModule,

@@ -21,6 +21,10 @@
       "logo_note": "Placeholder until KMC provides its official logo"
     }
   },
+  "gr_adoptions": {
+    "mode": "ALL_AT_STATEWIDE_DATE",
+    "resolution_ref": "[KMC General Body resolution no. to confirm] (sample)"
+  },
   "profile": {
     "address_en": "[Official KMC address to be confirmed]",
     "ddo_code": "[TBC]",

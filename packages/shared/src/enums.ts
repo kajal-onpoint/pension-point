@@ -17,6 +17,41 @@ export type PensionCategory = (typeof PENSION_CATEGORIES)[number];
 export const RULE_STATUSES = ["CONFIRMED_OBS", "CANDIDATE", "TO_CONFIRM"] as const;
 export type RuleStatus = (typeof RULE_STATUSES)[number];
 
+/** What a government resolution changes (GR register, story 1.7). */
+export const GR_TYPES = [
+  "PAY_COMMISSION",
+  "PENSION",
+  "PENSION_REVISION",
+  "DR",
+  "FAMILY_PENSION",
+  "COMMUTATION",
+  "GRATUITY",
+  "OTHER",
+] as const;
+export type GrType = (typeof GR_TYPES)[number];
+
+/** READ = the GR text was read and checked; VERIFY = entered from memory or a secondary source. */
+export const GR_CONFIDENCES = ["READ", "VERIFY"] as const;
+export type GrConfidence = (typeof GR_CONFIDENCES)[number];
+
+/** Maharashtra pay commissions (codes shared with case pay history and the pay masters). */
+export const PAY_COMMISSION_CODES = ["4PC", "5PC", "6PC", "7PC"] as const;
+export type PayCommissionCode = (typeof PAY_COMMISSION_CODES)[number];
+
+/** Life cycle of a GR adoption or a tenant-recorded GR (maker-checker). */
+export const APPROVAL_STATUSES = [
+  "DRAFT",
+  "PENDING_APPROVAL",
+  "ACTIVE",
+  "REJECTED",
+  "SUPERSEDED",
+  "WITHDRAWN",
+] as const;
+export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
+
+export const GR_ADOPTION_DECISIONS = ["ADOPTED", "DECLINED"] as const;
+export type GrAdoptionDecision = (typeof GR_ADOPTION_DECISIONS)[number];
+
 export const TENANT_STATUSES = ["SETUP", "UAT", "LIVE", "SUSPENDED"] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
 

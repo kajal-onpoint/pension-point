@@ -95,6 +95,26 @@ export const OPTION_REGISTRY = {
     description: "Payment for a month that is only partly payable (docs/02 §8.4)",
     values: { PRO_RATA_CALENDAR_DAYS: "Each component × payable days ÷ days in the month" },
   },
+  notional_increment_rule: {
+    key: "notional_increment_rule",
+    description:
+      "Notional annual increment for an employee who retires the day before it falls due (e.g. 30 June / 31 December)",
+    values: {
+      NONE: "No notional increment",
+      ONE_INCREMENT_FOR_PENSION:
+        "One notional increment is added to last pay for pension and gratuity, not for arrears of pay",
+    },
+  },
+  pension_revision_method: {
+    key: "pension_revision_method",
+    description:
+      "How existing pensions are revised when a new pay commission is adopted (bulk revision)",
+    values: {
+      MULTIPLIER: "Old basic pension × pension_revision_multiplier",
+      CONCORDANCE: "Notional pay fixed through the concordance table, then the pension formula",
+      BETTER_OF_BOTH: "Whichever of the multiplier and the concordance gives more",
+    },
+  },
   dr_base: {
     key: "dr_base",
     description: "Base on which dearness relief is computed (docs/02 §8)",
