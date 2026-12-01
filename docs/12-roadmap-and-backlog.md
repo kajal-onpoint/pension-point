@@ -10,7 +10,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☑ (viewer UI with 0.5 permissions) |
 | 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ◐ API and web done (login, MFA enrolment + recovery codes, lockout, rotating sessions, CSRF, forced password change, step-up); staff invites (single-use 72 h link at /invite) and platform login API (mandatory MFA, IP allowlist) done; platform console screens come with 0.8 |
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☑ Catalogue in packages/shared/permissions.ts, PermissionGuard, AccessService.assertOn, delegations, nav gated by permission (admin screens for roles/postings come with 0.8) |
-| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-005); permission-gated nav and signed-in user done; branding API on 0.2/0.7 |
+| 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-004); permission-gated nav and signed-in user done; branding API on 0.2/0.7 |
 | 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ◐ Loader, presets for the 4 body types, config tables and `pp_apply_tenant_setup` done; sample staff logins seeded when SEED_DEV_PASSWORD is set |
 | 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ◐ Platform tenants API (create from body-type preset, lifecycle with Live checklist) and web branding from `GET /api/v1/tenant` done; platform login and staff invites done in the auth module; first-admin invite wiring next |
 
@@ -24,7 +24,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 1.3 | PP-2-10 | Number series with preview and safe increment | ☐ |
 | 1.4 | — | `workflow-engine` package with full test suite (04 §8) | ☐ |
 | 1.5 | PP-2-5 | Workflow designer (list editor first; visual later), simulate, maker-checker publish | ☐ |
-| 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-13 | ☐ |
+| 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-15 | ☑ |
 | 1.7 | PP-2-6, 2-7 | Rules workbench: revisions, rate tables, maker-checker, what-if | ☐ |
 | 1.8 | PP-3-1, 3-2 | Employee master + Excel import pipeline | ☐ |
 | 1.9 | PP-2-8, 2-9 | Document types, checklist matrix, field config | ☐ |
@@ -41,7 +41,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | # | Story | Slice | Status |
 |---|---|---|---|
 | 2.1 | PP-3-3, 3-4 | Legacy pensioner migration import (entitlements, CVP slots, DOB, bank, recoveries, LC status), opening roll | ☐ |
-| 2.2 | — | Roll engine in `rules-engine` (`calculateRollLine`) incl. additional pension slabs, DR, CVP, rounding; golden rows RL-01..RL-09 (RL-01..05 = ZP-A..ZP-E) | ☐ |
+| 2.2 | — | Roll engine in `rules-engine` (`calculateRollLine`) incl. additional pension slabs, DR, CVP, rounding; golden rows RL-01..RL-09 (RL-01..05 = ZP-A..ZP-E) | ☑ engine (roll generation job pending) |
 | 2.3 | PP-8-1 | Month open / regenerate / freeze; change reasons | ☐ |
 | 2.4 | PP-8-2, 8-3 | Adjustments register + non-computational dues; approval threshold workflow | ☐ |
 | 2.5 | PP-8-4 | Change statement (UI + PDF) | ☐ |
@@ -77,7 +77,7 @@ Not yet scheduled into a phase number. Priority P0 = do before the slice it exte
 | Priority | Slice | Extends | Status |
 |---|---|---|---|
 | P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ◐ seed/presets/*.json loaded; used by 0.8 next |
-| P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☐ |
+| P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☑ |
 | P0 | GR register (`government_resolutions`) linked to rule revisions | 1.7 | ☐ |
 | P1 | GR adoption per tenant (own effective date, decline with reason) + impact simulation dry-run | 1.7 | ☐ |
 | P1 | Family eligibility rules (JSONLogic) and beneficiary shares | 1.6, 1.10 | ☐ |
