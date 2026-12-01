@@ -11,6 +11,8 @@
 - **Maharashtra Civil Services (Pension) Rules, 1982** (MCS Pension Rules), as adopted by each municipal corporation, sometimes with local General Body resolutions.
 - **Maharashtra Civil Services (Commutation of Pension) Rules, 1984.**
 - Government Resolutions (GRs) revise DR, ceilings, commutation tables and pay commission fixation. Each revision is a `rule_revision` with its GR number and date.
+- **GR configuration (D-19).** Any GR, old or new, is entered in the app with the rules it changes; a tenant adopts state GRs from its own date. The calculation for an event uses only the GRs the tenant adopted or recorded, in force on the statutory event date. Baseline 0.4.0 carries era values for the 5th PC (1996–2005), 6th PC (2006–2015) and 7th PC (2016–) and DR history from 1996; every value not read from the 1 Mar 2019 GR is CANDIDATE and its GR is marked VERIFY.
+- Every key the engine reads is listed in the rule catalogue (`packages/rules-engine/src/catalogue.ts`) with its value shape, so a GR can set any of them. New option keys: `notional_increment_rule` (+ `notional_increment_rate`), `pension_revision_method` (+ `pension_revision_multiplier`).
 - Employees joining on or after 1 Nov 2005 are under **NPS** (and the state's **RNPS** option). v1 records the scheme but does not calculate it.
 - A pensioner draws only one service pension for the same service (Rule 21). Family pension is separate.
 

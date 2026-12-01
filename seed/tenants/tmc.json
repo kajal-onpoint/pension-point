@@ -20,6 +20,17 @@
       "logo": "assets/tmc-logo.png"
     }
   },
+  "gr_adoptions": {
+    "mode": "ALL_AT_STATEWIDE_DATE",
+    "resolution_ref": "[TMC General Body resolution no. to confirm] (sample)",
+    "except": [
+      {
+        "gr_no": "[GR no. to confirm] DR 60% from 1 Jan 2026",
+        "decision": "NOT_YET",
+        "reason": "Left un-adopted in the sample so the demo can show adoption, impact preview and arrears"
+      }
+    ]
+  },
   "profile": {
     "address_en": "[Official TMC address to be confirmed]",
     "ddo_code": "[TBC]",
