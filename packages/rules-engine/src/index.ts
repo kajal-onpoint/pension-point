@@ -8,6 +8,7 @@ export * from "./options.js";
 export * from "./rules.js";
 export * from "./compose.js";
 export * from "./catalogue.js";
+export * from "./pay.js";
 export * from "./rounding.js";
 export * from "./calc.js";
 export * from "./service.js";

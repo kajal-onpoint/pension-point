@@ -34,9 +34,14 @@ export type GrType = (typeof GR_TYPES)[number];
 export const GR_CONFIDENCES = ["READ", "VERIFY"] as const;
 export type GrConfidence = (typeof GR_CONFIDENCES)[number];
 
-/** Maharashtra pay commissions (codes shared with case pay history and the pay masters). */
+/**
+ * Codes of the pay commissions in the seeded master (shared with case pay history). The master is
+ * admin data: any code that matches PAY_COMMISSION_CODE_RE and exists in the tenant's master is
+ * valid, so an 8th commission needs no code change (brief Part 3 §3.2).
+ */
 export const PAY_COMMISSION_CODES = ["4PC", "5PC", "6PC", "7PC"] as const;
-export type PayCommissionCode = (typeof PAY_COMMISSION_CODES)[number];
+export const PAY_COMMISSION_CODE_RE = /^[0-9A-Z][0-9A-Z_-]{1,15}$/;
+export type PayCommissionCode = string;
 
 /** Life cycle of a GR adoption or a tenant-recorded GR (maker-checker). */
 export const APPROVAL_STATUSES = [

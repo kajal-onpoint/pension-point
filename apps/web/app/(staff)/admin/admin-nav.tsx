@@ -16,6 +16,7 @@ export const ADMIN_SECTIONS = [
   { key: "cycle", href: "/admin/cycle", perm: "config.view" },
   { key: "intake", href: "/admin/intake", perm: "config.view" },
   { key: "grs", href: "/admin/grs", perm: "rules.view" },
+  { key: "payCommissions", href: "/admin/pay-commissions", perm: "rules.view" },
 ] as const;
 
 /** Section tabs across the top of every admin screen. */

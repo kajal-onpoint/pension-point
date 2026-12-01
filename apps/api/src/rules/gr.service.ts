@@ -167,7 +167,8 @@ export class GrService {
       const active = mine.find((a) => a.status === "ACTIVE") ?? null;
       const pending = mine.find((a) => a.status === "PENDING_APPROVAL") ?? null;
       let state: GrTenantState;
-      if (g.revisions.length === 0 && !active) state = "NOT_STAGED";
+      if (g.revisions.length === 0 && g.pay_commission_codes.length === 0 && !active)
+        state = "NOT_STAGED";
       else if (active) state = active.decision === "ADOPTED" ? "ADOPTED" : "DECLINED";
       else if (pending) state = "PENDING_APPROVAL";
       else state = "NOT_ADOPTED";
@@ -186,6 +187,7 @@ export class GrService {
         effectiveTo: null,
         summaryEn: g.summary_en,
         note: g.note,
+        payCommissions: g.pay_commission_codes,
         ruleChanges: g.revisions.map((r) => ({
           ruleKey: r.ruleKey.startsWith("TABLE:") ? r.ruleKey.slice(6) : r.ruleKey,
           category: r.category,
@@ -219,6 +221,7 @@ export class GrService {
         effectiveTo: t.effective_to,
         summaryEn: t.summary_en,
         note: null,
+        payCommissions: [],
         ruleChanges: plannedRevisions(t).map((r) => ({ ...r, confidence: "TENANT" })),
         state: t.status,
         inForceFrom: t.status === "ACTIVE" ? t.effective_from : null,
@@ -300,7 +303,8 @@ export class GrService {
   async proposeAdoption(by: string, input: AdoptionPropose): Promise<string> {
     const gr = (await this.repo.stateGrs()).find((g) => g.id === input.governmentResolutionId);
     if (!gr) throw notFound("rules.gr.notFound");
-    if (gr.revisions.length === 0) throw badRequest("rules.gr.notStaged");
+    if (gr.revisions.length === 0 && gr.pay_commission_codes.length === 0)
+      throw badRequest("rules.gr.notStaged");
     const effectiveFrom =
       input.decision === "ADOPTED"
         ? (input.effectiveFrom ?? gr.statewide_effective_from ?? gr.gr_date)

@@ -14,7 +14,7 @@
  */
 import { z } from "zod";
 import { INTAKE_FIELDS, isRequired, isVisible, type IntakeConfig } from "./intake-config.js";
-import { PAY_COMMISSION_CODES, type PayCommissionCode } from "./enums.js";
+import { PAY_COMMISSION_CODE_RE, type PayCommissionCode } from "./enums.js";
 
 // ---------------------------------------------------------------- vocabularies
 
@@ -129,7 +129,7 @@ export const caseHeaderSchema = z
   .object({
     pensionerType: optEnum(PENSIONER_TYPES),
     scheme: optEnum(PENSION_SCHEMES),
-    payCommissionCode: optEnum(PAY_COMMISSION_CODES),
+    payCommissionCode: z.string().regex(PAY_COMMISSION_CODE_RE).nullable().optional(),
     caseSource: optEnum(CASE_SOURCES),
     inwardNo: optText(40),
     inwardDate: optDate,
@@ -177,7 +177,7 @@ export const servicePeriodSchema = z
     post: optText(120),
     bodyType: z.enum(SERVICE_BODY_TYPES),
     bodyName: optText(160),
-    payCommissionCode: optEnum(PAY_COMMISSION_CODES),
+    payCommissionCode: z.string().regex(PAY_COMMISSION_CODE_RE).nullable().optional(),
     qualifying: z.boolean(),
     pensionContributionReceived: optBool,
     serviceBookRef: optText(60),
@@ -232,7 +232,7 @@ export const caseServiceSchema = z
 
 /** Pay components shared by the pay at retirement, fixations and the 10 month rows. */
 const payComponents = {
-  payCommissionCode: optEnum(PAY_COMMISSION_CODES),
+  payCommissionCode: z.string().regex(PAY_COMMISSION_CODE_RE).nullable().optional(),
   /** 7PC 'S-14'; 6PC 'PB-2/4300'; 5PC/4PC scale e.g. '5500-175-9000' */
   levelCode: optText(40),
   /** 7PC matrix cell index (1-based), when known */

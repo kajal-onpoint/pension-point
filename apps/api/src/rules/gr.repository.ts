@@ -29,6 +29,8 @@ export interface StateGrRow {
     confidence: string | null;
     note: string | null;
   }[];
+  /** pay commissions this GR brings in (pay-commission master) */
+  pay_commission_codes: string[];
 }
 
 export interface AdoptionRow {
@@ -113,7 +115,7 @@ export class GrRepository {
     return this.db.query<StateGrRow>(
       `SELECT id, gr_no, ${D("gr_date")}, subject_en, subject_mr, issuing_department,
               ${D("statewide_effective_from")}, gr_type, pay_commission, confidence, summary_en, note,
-              revisions
+              revisions, pay_commission_codes
          FROM pp_list_government_resolutions()`,
     );
   }

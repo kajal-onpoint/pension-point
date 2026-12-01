@@ -11,7 +11,7 @@ import {
   GR_CONFIDENCES,
   GR_TYPES,
   LANGUAGES,
-  PAY_COMMISSION_CODES,
+  PAY_COMMISSION_CODE_RE,
   PAYMENT_ROUTES,
   RULE_STATUSES,
 } from "./enums.js";
@@ -106,7 +106,7 @@ export const governmentResolutionSchema = z
     issuing_department: z.string().optional(),
     statewide_effective_from: isoDate.nullable().optional(),
     gr_type: z.enum(GR_TYPES).optional(),
-    pay_commission: z.enum(PAY_COMMISSION_CODES).optional(),
+    pay_commission: z.string().regex(PAY_COMMISSION_CODE_RE).optional(),
     /** READ = the GR text was read; VERIFY = entered from memory or secondary sources (DRAFT) */
     confidence: z.enum(GR_CONFIDENCES).optional(),
     summary_en: z.string().optional(),

@@ -13,7 +13,7 @@ import { z } from "zod";
 import {
   GR_ADOPTION_DECISIONS,
   GR_TYPES,
-  PAY_COMMISSION_CODES,
+  PAY_COMMISSION_CODE_RE,
   type ApprovalStatus,
   type GrAdoptionDecision,
   type GrConfidence,
@@ -69,7 +69,7 @@ export const tenantGrUpsertSchema = z
     subjectMr: optText(400),
     issuingAuthority: optText(200),
     grType: z.enum(GR_TYPES),
-    payCommission: z.enum(PAY_COMMISSION_CODES).nullable().optional(),
+    payCommission: z.string().regex(PAY_COMMISSION_CODE_RE).nullable().optional(),
     effectiveFrom: isoDate,
     effectiveTo: isoDate.nullable().optional(),
     resolutionRef: optText(120),
@@ -196,6 +196,8 @@ export interface GrRegisterEntry {
   effectiveTo: string | null;
   summaryEn: string | null;
   note: string | null;
+  /** pay commissions the GR brings in (pay-commission master) */
+  payCommissions: string[];
   ruleChanges: RuleChangeView[];
   state: GrTenantState;
   /** the date from which the GR governs this tenant (adoption date or own effective date) */

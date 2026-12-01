@@ -7,16 +7,16 @@
  */
 import {
   GR_TYPES,
-  PAY_COMMISSION_CODES,
   PENSION_CATEGORIES,
   REVISION_METHODS,
+  type PayCommissionView,
   type RuleCatalogueEntry,
   type TenantGrView,
 } from "@pp/shared";
 import { Button, Dialog, DialogContent, Field, Input, Select, Textarea } from "@pp/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { Notice, useAdmin, useErrorText } from "../admin-kit";
+import { Notice, useAdmin, useErrorText, useResource } from "../admin-kit";
 
 interface ChangeRow {
   ruleKey: string;
@@ -80,6 +80,8 @@ export function TenantGrDialog({
   onSaved: (text: string) => void;
 }) {
   const t = useTranslations();
+  const payList = useResource<PayCommissionView[]>("/pay-commissions");
+  const payCodes = [...new Set((payList.data ?? []).map((p) => p.code))];
   const { call } = useAdmin();
   const errorText = useErrorText();
   const byKey = useMemo(() => new Map(catalogue.map((c) => [c.key, c])), [catalogue]);
@@ -266,7 +268,7 @@ export function TenantGrDialog({
                 onChange={(e) => set("payCommission", e.target.value)}
               >
                 <option value="">—</option>
-                {PAY_COMMISSION_CODES.map((x) => (
+                {payCodes.map((x) => (
                   <option key={x} value={x}>
                     {x}
                   </option>
