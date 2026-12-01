@@ -12,7 +12,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☑ Catalogue in packages/shared/permissions.ts, PermissionGuard, AccessService.assertOn, delegations, nav gated by permission (admin screens for roles/postings come with 0.8) |
 | 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-004); permission-gated nav and signed-in user done; branding API on 0.2/0.7 |
 | 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ◐ Loader, presets for the 4 body types, config tables and `pp_apply_tenant_setup` done; sample staff logins seeded when SEED_DEV_PASSWORD is set |
-| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ◐ Platform tenants API (create from body-type preset, lifecycle with Live checklist) and web branding from `GET /api/v1/tenant` done; platform login and staff invites done in the auth module; first-admin invite wiring next |
+| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ◐ Platform tenants API (create from body-type preset, lifecycle with Live checklist) and web branding from `GET /api/v1/tenant` done; platform login and staff invites done in the auth module; creating a tenant now invites its first Tenant Admin in the same transaction (one-time `/invite` link returned once); platform console screens next |
 
 **Exit:** two tenants exist; users of TMC cannot see KMC data (automated test); audit records every action.
 
@@ -76,7 +76,7 @@ OCR extraction in shadow mode → assisted confirmation; mismatch flags; anomaly
 Not yet scheduled into a phase number. Priority P0 = do before the slice it extends, P3 = only after the tenant confirms the case occurs.
 | Priority | Slice | Extends | Status |
 |---|---|---|---|
-| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ◐ seed/presets/*.json loaded; used by 0.8 next |
+| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ☑ seed/presets/*.json loaded and used by the 0.8 create-tenant API |
 | P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☑ |
 | P0 | GR register (`government_resolutions`) linked to rule revisions | 1.7 | ☐ |
 | P1 | GR adoption per tenant (own effective date, decline with reason) + impact simulation dry-run | 1.7 | ☐ |

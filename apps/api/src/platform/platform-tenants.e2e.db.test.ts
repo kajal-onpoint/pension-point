@@ -41,6 +41,11 @@ const body = (type = "MUNICIPAL_COUNCIL") => ({
       background: "#FAFAFA",
     },
   },
+  firstAdmin: {
+    name: "Synthetic Admin",
+    username: `${code.toLowerCase()}.admin`,
+    email: "admin@example.test",
+  },
 });
 
 describe.skipIf(!HAS_DB)("platform tenants API", () => {
@@ -100,6 +105,9 @@ describe.skipIf(!HAS_DB)("platform tenants API", () => {
       presetVersion: 1,
     });
     id = res.body.id;
+    // First Tenant Admin invited in the same transaction (PP-1-1); the token is in the link only.
+    expect(res.body.firstAdminInvite.link).toMatch(/^\/invite#.{20,}$/);
+    expect(res.body.firstAdminInvite).not.toHaveProperty("token");
 
     // The new tenant resolves from its subdomain straight away.
     const shell = await http()
@@ -118,6 +126,13 @@ describe.skipIf(!HAS_DB)("platform tenants API", () => {
       expect(ns.rows[0].pattern).toBe(`${code}/PPO/{YYYY}/{SEQ:4}`);
       const p = await c.query("SELECT payment_route FROM tenant_profile");
       expect(p.rows[0].payment_route).toBe("OWN_FUND_BANK");
+      const admin = await c.query(
+        `SELECT u.status, r.code FROM users u JOIN postings p ON p.user_id = u.id
+           JOIN posting_roles pr ON pr.posting_id = p.id JOIN roles r ON r.id = pr.role_id
+          WHERE u.username = $1`,
+        [`${code.toLowerCase()}.admin`],
+      );
+      expect(admin.rows).toEqual([{ status: "INVITED", code: "TENANT_ADMIN" }]);
       const docs = await c.query("SELECT count(*)::int AS n FROM document_types");
       expect(docs.rows[0].n).toBeGreaterThan(0);
     });
