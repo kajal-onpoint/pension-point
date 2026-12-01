@@ -65,9 +65,15 @@ importers:
       '@node-rs/argon2':
         specifier: 2.2.2
         version: 2.2.2
+      '@pp/rules-engine':
+        specifier: workspace:*
+        version: link:../../packages/rules-engine
       '@pp/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@pp/workflow-engine':
+        specifier: workspace:*
+        version: link:../../packages/workflow-engine
       cookie-parser:
         specifier: 1.4.7
         version: 1.4.7

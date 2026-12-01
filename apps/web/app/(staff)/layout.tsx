@@ -5,8 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ServerUnavailable } from "../../components/server-unavailable";
 import { StaffShell } from "../../components/staff-shell";
-import { getSession } from "../../lib/api-server";
-import { SAMPLE_CASES } from "../../lib/sample-cases";
+import { getQueueCount, getSession } from "../../lib/api-server";
 import { getTenantShell } from "../../lib/tenant";
 
 /**
@@ -28,6 +27,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     redirect(`/login?reason=step-up&next=${encodeURIComponent(here)}`);
   }
 
+  const queueCount = me.permissions.includes("case.action.stage") ? await getQueueCount() : null;
   const locale = await getLocale();
   const t = await getTranslations();
   const live = tenant.status === "LIVE";
@@ -44,7 +44,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
         user={{ name: me.user.name, designation: roleLabel }}
         permissions={me.permissions}
         {...(live ? {} : { environmentLabel: t("common.draftSample") })}
-        queueCount={SAMPLE_CASES.length}
+        {...(queueCount ? { queueCount } : {})}
       >
         {children}
       </StaffShell>

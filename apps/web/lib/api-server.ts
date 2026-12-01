@@ -34,3 +34,15 @@ export async function getSession(): Promise<SessionResult> {
   const parsed = meResponseSchema.safeParse(await res.json());
   return parsed.success ? { kind: "ok", me: parsed.data } : { kind: "unavailable" };
 }
+
+/** Number of cases waiting for this user's action, for the menu badge. Null when unknown. */
+export async function getQueueCount(): Promise<number | null> {
+  try {
+    const res = await apiFetch("/cases?view=queue");
+    if (!res.ok) return null;
+    const body = (await res.json()) as { items?: unknown[] };
+    return Array.isArray(body.items) ? body.items.length : null;
+  } catch {
+    return null;
+  }
+}

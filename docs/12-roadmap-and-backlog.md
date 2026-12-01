@@ -23,14 +23,14 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 1.2 | PP-2-3, 2-4 | Users and postings admin UI, role templates | ◐ Users list with postings, invite, add/end posting, disable/enable with reason (sessions revoked) at /admin/users. Role clone/edit screen and rerouting a disabled user's pending items (needs 1.12 queues) next |
 | 1.3 | PP-2-10 | Number series with preview and safe increment | ☑ Live preview, duplicate-risk validation, maker-checker publish, atomic `ConfigService.issueNumber` with `issued_numbers` (never reused) |
 | 1.4 | — | `workflow-engine` package with full test suite (04 §8) | ☑ Pure engine: definition validation, JSONLogic allowlist, eligibility (designation/role/user + department/ward scope, delegation), SUBMIT/APPROVE/RETURN/REJECT/HOLD/RESUME/WITHDRAW/REASSIGN/STATUS_UPDATE, resubmit modes, claim mode, separation of duties, checklists, SLA (working days or dueDay), simulation, version migration check |
-| 1.5 | PP-2-5 | Workflow designer (list editor first; visual later), simulate, maker-checker publish | ☐ |
+| 1.5 | PP-2-5 | Workflow designer (list editor first; visual later), simulate, maker-checker publish | ☑ List editor at /admin/workflows: stages, designation/role/system assignee and scope, actions, return targets, checklist, SLA days or due day, on-approval hooks, JSON condition; simulate with a sample department; publish needs a second user (maker ≠ checker in SQL) and a reason. Visual editor later. |
 | 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-15 | ☑ |
 | 1.7 | PP-2-6, 2-7 | Rules workbench: revisions, rate tables, maker-checker, what-if | ☐ |
 | 1.8 | PP-3-1, 3-2 | Employee master + Excel import pipeline | ☐ |
 | 1.9 | PP-2-8, 2-9 | Document types, checklist matrix, field config | ☐ |
-| 1.10 | PP-4-1..4-7 | Case form (7 tabs), validation, documents upload, draft autosave | ☐ |
-| 1.11 | PP-5-1..5-5 | Calculation workbench + lineage + overrides | ☐ |
-| 1.12 | PP-6-1..6-5, 4-8, 4-9 | Queues, stage review, checklist, return/resubmit, SLA job, timeline | ☐ |
+| 1.10 | PP-4-1..4-7 | Case form (7 tabs), validation, documents upload, draft autosave | ◐ Demo slice: single-page case form (employee, dates, last pay, commutation, family, bank last 4) on a compact `cases` table (migration 0400). Tabs, documents and autosave still to do. |
+| 1.11 | PP-5-1..5-5 | Calculation workbench + lineage + overrides | ◐ Demo slice: run/recalculate, summary, step lineage, snapshot hash on approval. Overrides still to do. |
+| 1.12 | PP-6-1..6-5, 4-8, 4-9 | Queues, stage review, checklist, return/resubmit, SLA job, timeline | ◐ My queue / all cases, action panel with checklist and reasons, return/resubmit, hold, timeline, SLA due dates. Required documents are shown but not enforced; SLA escalation job still to do. |
 | 1.13 | PP-2-11, 7-1..7-3 | Templates + PDF worker; PPO (2 copies), GPO, CPO, summary; numbering; verify URL | ☐ |
 | 1.14 | PP-13-1 (part) | Registers: inward, pendency/ageing, returns, PPO register; Excel export | ☐ |
 | 1.15 | PP-15-1 (part) | SMS/email notifications for stage changes, return, PPO issued | ☐ |
@@ -42,10 +42,10 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 |---|---|---|---|
 | 2.1 | PP-3-3, 3-4 | Legacy pensioner migration import (entitlements, CVP slots, DOB, bank, recoveries, LC status), opening roll | ☐ |
 | 2.2 | — | Roll engine in `rules-engine` (`calculateRollLine`) incl. additional pension slabs, DR, CVP, rounding; golden rows RL-01..RL-09 (RL-01..05 = ZP-A..ZP-E) | ☑ engine (roll generation job pending) |
-| 2.3 | PP-8-1 | Month open / regenerate / freeze; change reasons | ☐ |
+| 2.3 | PP-8-1 | Month open / regenerate / freeze; change reasons | ◐ Open month, recompute, freeze via workflow hook, change reasons. Arrears for missed months not computed yet. |
 | 2.4 | PP-8-2, 8-3 | Adjustments register + non-computational dues; approval threshold workflow | ☐ |
-| 2.5 | PP-8-4 | Change statement (UI + PDF) | ☐ |
-| 2.6 | PP-8-5 | `MONTHLY_BILL` workflow wiring with stage panels and "What changed" header | ☐ |
+| 2.5 | PP-8-4 | Change statement (UI + PDF) | ◐ UI done; PDF still to do. |
+| 2.6 | PP-8-5 | `MONTHLY_BILL` workflow wiring with stage panels and "What changed" header | ☑ Bill number from the number series, treasury status recording on the SYSTEM stage, close month. |
 | 2.7 | PP-9-1, 9-2 | Consolidated bill PDF + payment file | ☐ |
 | 2.8 | PP-9-3 | Treasury adapter (Manual + Mock), status tracking | ☐ |
 | 2.9 | PP-9-4, 9-5 | Reconciliation import, failed → pending, month close + snapshot, duplicate guards | ☐ |
