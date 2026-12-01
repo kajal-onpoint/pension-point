@@ -22,7 +22,7 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 1.1 | PP-2-1, 2-2 | Corporation profile, departments, offices, designations, pay levels, IFSC import | ☐ |
 | 1.2 | PP-2-3, 2-4 | Users and postings admin UI, role templates | ☐ |
 | 1.3 | PP-2-10 | Number series with preview and safe increment | ☐ |
-| 1.4 | — | `workflow-engine` package with full test suite (04 §8) | ☐ |
+| 1.4 | — | `workflow-engine` package with full test suite (04 §8) | ☑ Pure engine: definition validation, JSONLogic allowlist, eligibility (designation/role/user + department/ward scope, delegation), SUBMIT/APPROVE/RETURN/REJECT/HOLD/RESUME/WITHDRAW/REASSIGN/STATUS_UPDATE, resubmit modes, claim mode, separation of duties, checklists, SLA (working days or dueDay), simulation, version migration check |
 | 1.5 | PP-2-5 | Workflow designer (list editor first; visual later), simulate, maker-checker publish | ☐ |
 | 1.6 | — | `rules-engine` package: QS, average pay, service pension, family pension, gratuity (retirement + death), commutation; golden tests GC-01..GC-15 | ☑ |
 | 1.7 | PP-2-6, 2-7 | Rules workbench: revisions, rate tables, maker-checker, what-if | ☐ |
