@@ -91,6 +91,10 @@ export class PlatformAuthService {
       await this.fail(user, now, meta, "BAD_PASSWORD");
       return { ok: false, code: "auth.invalidCredentials" };
     }
+    if (this.config.mfaDisabled) {
+      await this.audit("platform.password_verified", user.id, meta, { next: "MFA_DISABLED" });
+      return this.startSession(user, now, meta, "MFA_DISABLED");
+    }
     const purpose = user.mfa_enrolled_at ? "mfa" : "enrol";
     await this.audit("platform.password_verified", user.id, meta, { next: purpose });
     return {
@@ -232,7 +236,7 @@ export class PlatformAuthService {
     user: PlatformUserRow,
     now: Date,
     meta: PlatformMeta,
-    method: "TOTP" | "ENROLMENT",
+    method: "TOTP" | "ENROLMENT" | "MFA_DISABLED",
   ): Promise<PlatformLoginResult> {
     const token = randomToken();
     const sessionId = uuidv7(now.getTime());
