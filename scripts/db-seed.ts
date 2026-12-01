@@ -1,19 +1,501 @@
 /**
- * Placeholder. The seed loader for seed/rules and seed/tenants is story 0.7
- * (docs/12-roadmap-and-backlog.md). Until then this only validates that the seed files parse.
+ * Seed loader (story 0.7). Loads, in one run:
+ *   1. the Maharashtra rule baseline   seed/rules/maharashtra-mcs-1982.v0.json
+ *   2. the body-type presets           seed/presets/*.json          (ADR-005)
+ *   3. the tenants                     seed/tenants/*.json          (TMC, KMC)
+ *
+ *   pnpm db:seed            validate everything, then load (owner role, DATABASE_URL)
+ *   pnpm db:seed --check    validate only; touches no database (used in CI)
+ *
+ * Safe to re-run. Baseline rows are platform data and follow the file, except that a revision a
+ * calculation has used is never edited (CLAUDE.md §2.2): the run fails instead. Tenant rows are
+ * created when missing and otherwise left alone (pp_apply_tenant_setup), so a re-run never
+ * overwrites configuration a tenant has edited and never resets a number series.
  */
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import pg from "pg";
+import { seedUsers, type SampleUser } from "./seed-users.js";
+import {
+  baselineSeedSchema,
+  bodyTypePresetSchema,
+  checkBaseline,
+  checkTenantSetup,
+  planBaselineRateTables,
+  planBaselineRevisions,
+  resolveTenantSetup,
+  tenantSeedSchema,
+  type BaselineSeed,
+  type BodyTypePreset,
+  type TenantSetup,
+} from "../packages/shared/src/index.js";
 
 const root = join(import.meta.dirname, "..", "seed");
-const files = [
-  "rules/maharashtra-mcs-1982.v0.json",
-  "tenants/tmc.json",
-  "tenants/kmc.json",
-  "calc-golden-cases.json",
-];
-for (const f of files) {
-  JSON.parse(await readFile(join(root, f), "utf8"));
-  console.log(`ok   seed/${f}`);
+const checkOnly = process.argv.includes("--check");
+
+async function readJson(rel: string): Promise<unknown> {
+  return JSON.parse(await readFile(join(root, rel), "utf8"));
 }
-console.log("Seed files parse. Loading them into the database arrives in story 0.7.");
+
+function parse<T>(
+  schema: {
+    safeParse(
+      x: unknown,
+    ):
+      | { success: true; data: T }
+      | { success: false; error: { issues: { path: (string | number)[]; message: string }[] } };
+  },
+  raw: unknown,
+  file: string,
+  errors: string[],
+): T | undefined {
+  const r = schema.safeParse(raw);
+  if (r.success) return r.data;
+  for (const i of r.error.issues)
+    errors.push(`seed/${file}: ${i.path.join(".") || "(root)"}: ${i.message}`);
+  return undefined;
+}
+
+// ------------------------------------------------------------------ 1. read and validate
+const errors: string[] = [];
+const baselineFile = "rules/maharashtra-mcs-1982.v0.json";
+const baseline = parse<BaselineSeed>(
+  baselineSeedSchema,
+  await readJson(baselineFile),
+  baselineFile,
+  errors,
+);
+if (baseline) errors.push(...checkBaseline(baseline).map((e) => `seed/${baselineFile}: ${e}`));
+
+const presets: BodyTypePreset[] = [];
+for (const f of (await readdir(join(root, "presets"))).filter((x) => x.endsWith(".json")).sort()) {
+  const p = parse<BodyTypePreset>(
+    bodyTypePresetSchema,
+    await readJson(`presets/${f}`),
+    `presets/${f}`,
+    errors,
+  );
+  if (p) presets.push(p);
+}
+const presetTypes = presets.map((p) => p.body_type);
+for (const t of new Set(presetTypes.filter((x, i) => presetTypes.indexOf(x) !== i))) {
+  errors.push(`seed/presets: more than one preset for ${t}`);
+}
+
+const setups: TenantSetup[] = [];
+const usersByTenant = new Map<string, SampleUser[]>();
+for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(".json")).sort()) {
+  const seed = parse(tenantSeedSchema, await readJson(`tenants/${f}`), `tenants/${f}`, errors);
+  if (!seed || !baseline) continue;
+  const preset = presets.find((p) => p.body_type === seed.tenant.type);
+  if (!preset) {
+    errors.push(`seed/tenants/${f}: no preset for body type ${seed.tenant.type}`);
+    continue;
+  }
+  const setup = resolveTenantSetup(seed, preset);
+  errors.push(...checkTenantSetup(setup, baseline).map((e) => `seed/tenants/${f}: ${e}`));
+  setups.push(setup);
+  usersByTenant.set(setup.identity.code, (seed.users_sample ?? []) as unknown as SampleUser[]);
+}
+for (const p of presets) {
+  if (!baseline) break;
+  // A preset must produce a valid tenant on its own (it is the starting point in story 0.8).
+  const probe = resolveTenantSetup(
+    {
+      tenant: {
+        ...setups[0]?.identity,
+        code: "PROBE",
+        type: p.body_type,
+      } as TenantSetup["identity"],
+    },
+    p,
+  );
+  errors.push(
+    ...checkTenantSetup(probe, baseline).map(
+      (e) => `seed/presets ${p.body_type}: ${e.replace("PROBE: ", "")}`,
+    ),
+  );
+}
+const codes = setups.map((s) => s.identity.code);
+for (const c of new Set(codes.filter((x, i) => codes.indexOf(x) !== i)))
+  errors.push(`seed/tenants: duplicate tenant ${c}`);
+
+if (errors.length > 0 || !baseline) {
+  for (const e of errors) console.error(`FAIL ${e}`);
+  process.exit(1);
+}
+console.log(
+  `ok   baseline ${baseline.version}, ${presets.length} presets, tenants ${codes.join(", ")}`,
+);
+if (checkOnly) process.exit(0);
+
+// ------------------------------------------------------------------ 2. load
+const url =
+  process.env.DATABASE_URL ?? "postgres://app_owner:app_owner_dev@localhost:5432/pension_point";
+const client = new pg.Client({ connectionString: url });
+await client.connect();
+
+/** Key-order-independent JSON equality (jsonb does not keep key order). */
+function canonical(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === "object") {
+    return Object.fromEntries(
+      Object.keys(v as object)
+        .sort()
+        .map((k) => [k, canonical((v as Record<string, unknown>)[k])]),
+    );
+  }
+  return v;
+}
+const same = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+const json = (v: unknown): string | null =>
+  v === null || v === undefined ? null : JSON.stringify(v);
+
+async function inTx<T>(fn: () => Promise<T>): Promise<T> {
+  await client.query("BEGIN");
+  try {
+    const r = await fn();
+    await client.query("COMMIT");
+    return r;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  }
+}
+
+async function platformAudit(
+  ownerTenantId: string | null,
+  action: string,
+  entityType: string,
+  entityId: string,
+  after: unknown,
+): Promise<void> {
+  await client.query(
+    `SELECT pp_platform_audit_write($1, 'SYSTEM', NULL, NULL, $2, $3, $4, NULL, $5::jsonb, 'pnpm db:seed', NULL, NULL, NULL)`,
+    [ownerTenantId, action, entityType, entityId, JSON.stringify(after)],
+  );
+}
+
+try {
+  const b = baseline;
+  const baselineId = await inTx(async () => {
+    const { rows } = await client.query<{ id: string }>(
+      `INSERT INTO baselines (code, version, description) VALUES ($1, $2, $3)
+       ON CONFLICT (code) DO UPDATE SET version = EXCLUDED.version, description = EXCLUDED.description,
+         updated_at = now()
+       RETURNING id`,
+      [b.baseline, b.version, b.warning ?? null],
+    );
+    const id = rows[0]!.id;
+
+    const grIds = new Map<string, string>();
+    for (const g of b.government_resolutions ?? []) {
+      const r = await client.query<{ id: string }>(
+        `INSERT INTO government_resolutions (gr_no, gr_date, subject_en, subject_mr, issuing_department, statewide_effective_from)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (gr_no, gr_date) DO UPDATE SET subject_en = EXCLUDED.subject_en,
+           subject_mr = EXCLUDED.subject_mr, issuing_department = EXCLUDED.issuing_department,
+           statewide_effective_from = EXCLUDED.statewide_effective_from, updated_at = now()
+         RETURNING id`,
+        [
+          g.gr_no,
+          g.gr_date,
+          g.subject_en,
+          g.subject_mr ?? null,
+          g.issuing_department ?? null,
+          g.statewide_effective_from ?? null,
+        ],
+      );
+      grIds.set(g.gr_no, r.rows[0]!.id);
+    }
+
+    const stats = { inserted: 0, updated: 0, superseded: 0, unchanged: 0 };
+    // Rule revisions, grouped by key so stale periods of a key can be superseded first.
+    const planned = planBaselineRevisions(b);
+    const groups = new Map<string, typeof planned>();
+    for (const r of planned) {
+      const k = `${r.rule_key}|${r.category ?? "*"}`;
+      groups.set(k, [...(groups.get(k) ?? []), r]);
+    }
+    for (const revs of groups.values()) {
+      const { rule_key, category } = revs[0]!;
+      const existing = (
+        await client.query<{
+          id: string;
+          effective_from: string;
+          used: boolean;
+          value: unknown;
+          confidence: string;
+          gr_ref: string;
+          gr_date: string | null;
+          effective_to: string | null;
+          unit: string | null;
+          note: string | null;
+          status: string;
+        }>(
+          `SELECT id, to_char(effective_from, 'YYYY-MM-DD') AS effective_from, used, value, confidence, gr_ref,
+                  to_char(gr_date, 'YYYY-MM-DD') AS gr_date, to_char(effective_to, 'YYYY-MM-DD') AS effective_to,
+                  unit, note, status
+             FROM baseline_rule_revisions
+            WHERE baseline_id = $1 AND rule_key = $2 AND coalesce(category, '*') = coalesce($3, '*')`,
+          [id, rule_key, category],
+        )
+      ).rows;
+      const wanted = new Set(revs.map((r) => r.effective_from));
+      for (const e of existing.filter(
+        (x) => !wanted.has(x.effective_from) && x.status === "ACTIVE",
+      )) {
+        if (e.used)
+          throw new Error(
+            `Baseline ${rule_key} from ${e.effective_from} is used by a calculation and cannot be removed; add a new dated revision instead`,
+          );
+        await client.query(
+          `UPDATE baseline_rule_revisions SET status = 'SUPERSEDED', updated_at = now() WHERE id = $1`,
+          [e.id],
+        );
+        stats.superseded++;
+      }
+      for (const r of revs) {
+        const e = existing.find((x) => x.effective_from === r.effective_from);
+        const grId = grIds.get(r.gr_ref) ?? null;
+        if (!e) {
+          await client.query(
+            `INSERT INTO baseline_rule_revisions (baseline_id, rule_key, category, value, confidence, unit, note,
+               government_resolution_id, gr_ref, gr_date, effective_from, effective_to, status, source_version)
+             VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,'ACTIVE',$13)`,
+            [
+              id,
+              r.rule_key,
+              r.category,
+              json(r.value),
+              r.confidence,
+              r.unit,
+              r.note,
+              grId,
+              r.gr_ref,
+              r.gr_date,
+              r.effective_from,
+              r.effective_to,
+              b.version,
+            ],
+          );
+          stats.inserted++;
+          continue;
+        }
+        const changed =
+          !same(e.value ?? null, r.value ?? null) ||
+          e.confidence !== r.confidence ||
+          e.gr_ref !== r.gr_ref ||
+          e.gr_date !== r.gr_date ||
+          e.effective_to !== r.effective_to ||
+          e.unit !== r.unit ||
+          e.note !== r.note ||
+          e.status !== "ACTIVE";
+        if (!changed) {
+          stats.unchanged++;
+          continue;
+        }
+        if (e.used)
+          throw new Error(
+            `Baseline ${rule_key} from ${r.effective_from} is used by a calculation and cannot be edited; add a new dated revision instead`,
+          );
+        await client.query(
+          `UPDATE baseline_rule_revisions SET value = $2::jsonb, confidence = $3, unit = $4, note = $5,
+             government_resolution_id = $6, gr_ref = $7, gr_date = $8, effective_to = $9, status = 'ACTIVE',
+             source_version = $10, updated_at = now()
+           WHERE id = $1`,
+          [
+            e.id,
+            json(r.value),
+            r.confidence,
+            r.unit,
+            r.note,
+            grId,
+            r.gr_ref,
+            r.gr_date,
+            r.effective_to,
+            b.version,
+          ],
+        );
+        stats.updated++;
+      }
+    }
+
+    for (const t of planBaselineRateTables(b)) {
+      const e = (
+        await client.query<{
+          id: string;
+          used: boolean;
+          rows: unknown;
+          meta: unknown;
+          confidence: string;
+          gr_ref: string;
+        }>(
+          `SELECT id, used, rows, meta, confidence, gr_ref FROM baseline_rate_tables
+            WHERE baseline_id = $1 AND table_key = $2 AND effective_from = $3`,
+          [id, t.table_key, t.effective_from],
+        )
+      ).rows[0];
+      const grId = grIds.get(t.gr_ref) ?? null;
+      if (!e) {
+        await client.query(
+          `INSERT INTO baseline_rate_tables (baseline_id, table_key, confidence, rows, meta, government_resolution_id,
+             gr_ref, gr_date, effective_from, effective_to, status, source_version)
+           VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8,$9,$10,'ACTIVE',$11)`,
+          [
+            id,
+            t.table_key,
+            t.confidence,
+            JSON.stringify(t.rows),
+            JSON.stringify(t.meta),
+            grId,
+            t.gr_ref,
+            t.gr_date,
+            t.effective_from,
+            t.effective_to,
+            b.version,
+          ],
+        );
+        stats.inserted++;
+      } else if (
+        !same(e.rows, t.rows) ||
+        !same(e.meta, t.meta) ||
+        e.confidence !== t.confidence ||
+        e.gr_ref !== t.gr_ref
+      ) {
+        if (e.used)
+          throw new Error(
+            `Rate table ${t.table_key} is used by a calculation and cannot be edited`,
+          );
+        await client.query(
+          `UPDATE baseline_rate_tables SET confidence = $2, rows = $3::jsonb, meta = $4::jsonb,
+             government_resolution_id = $5, gr_ref = $6, gr_date = $7, source_version = $8, updated_at = now()
+           WHERE id = $1`,
+          [
+            e.id,
+            t.confidence,
+            JSON.stringify(t.rows),
+            JSON.stringify(t.meta),
+            grId,
+            t.gr_ref,
+            t.gr_date,
+            b.version,
+          ],
+        );
+        stats.updated++;
+      } else stats.unchanged++;
+    }
+
+    for (const c of b.categories) {
+      await client.query(
+        `INSERT INTO baseline_categories (baseline_id, code, label_en, label_mr, rule_ref) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (baseline_id, code) DO UPDATE SET label_en = EXCLUDED.label_en, label_mr = EXCLUDED.label_mr,
+           rule_ref = EXCLUDED.rule_ref`,
+        [id, c.code, c.label_en, c.label_mr ?? null, c.rule_ref ?? null],
+      );
+    }
+    for (const d of b.document_types) {
+      await client.query(
+        `INSERT INTO baseline_document_types (baseline_id, code, label_en, label_mr) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (baseline_id, code) DO UPDATE SET label_en = EXCLUDED.label_en, label_mr = EXCLUDED.label_mr`,
+        [id, d.code, d.label_en, d.label_mr ?? null],
+      );
+    }
+
+    for (const p of presets) {
+      const e = (
+        await client.query<{ defaults: unknown }>(
+          `SELECT defaults FROM body_type_presets WHERE body_type = $1 AND version = $2`,
+          [p.body_type, p.version],
+        )
+      ).rows[0];
+      if (!e) {
+        await client.query(
+          `INSERT INTO body_type_presets (body_type, version, label_en, label_mr, defaults) VALUES ($1,$2,$3,$4,$5::jsonb)`,
+          [p.body_type, p.version, p.label_en, p.label_mr ?? null, JSON.stringify(p.defaults)],
+        );
+        await platformAudit(
+          null,
+          "platform.preset_loaded",
+          "body_type_preset",
+          `${p.body_type}@${p.version}`,
+          { version: p.version },
+        );
+      } else if (!same(e.defaults, p.defaults)) {
+        // Presets are versioned: tenants record the preset_version they started from.
+        throw new Error(
+          `Preset ${p.body_type} v${p.version} changed; give it a new version number`,
+        );
+      }
+    }
+
+    if (stats.inserted + stats.updated + stats.superseded > 0) {
+      await platformAudit(null, "platform.baseline_loaded", "baseline", id, {
+        version: b.version,
+        ...stats,
+      });
+    }
+    console.log(
+      `ok   baseline ${b.version}: ${stats.inserted} new, ${stats.updated} updated, ${stats.superseded} superseded, ${stats.unchanged} unchanged`,
+    );
+    return id;
+  });
+
+  for (const s of setups) {
+    await inTx(async () => {
+      const t = s.identity;
+      const ins = await client.query<{ id: string }>(
+        `INSERT INTO tenants (code, name_en, name_mr, type, preset_version, district, baseline_id, default_lang, branding)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
+         ON CONFLICT (code) DO NOTHING RETURNING id`,
+        [
+          t.code,
+          t.name_en,
+          t.name_mr,
+          t.type,
+          s.preset_version,
+          t.district,
+          baselineId,
+          t.default_lang,
+          JSON.stringify(t.branding),
+        ],
+      );
+      let tenantId = ins.rows[0]?.id;
+      if (tenantId) {
+        await platformAudit(tenantId, "tenant.created", "tenant", tenantId, {
+          code: t.code,
+          type: t.type,
+          preset_version: s.preset_version,
+        });
+      } else {
+        tenantId = (
+          await client.query<{ id: string }>(`SELECT id FROM tenants WHERE code = $1`, [t.code])
+        ).rows[0]!.id;
+      }
+      const r = await client.query<{ counts: Record<string, number> }>(
+        `SELECT pp_apply_tenant_setup($1, $2::jsonb, 'SYSTEM', NULL, 'pnpm db:seed') AS counts`,
+        [tenantId, JSON.stringify(s)],
+      );
+      const counts = r.rows[0]!.counts;
+      // Synthetic sample users (local dev and build-phase staging only, D-10). Skipped unless
+      // SEED_DEV_PASSWORD is set; there is no default password.
+      const password = process.env.SEED_DEV_PASSWORD;
+      const sample = usersByTenant.get(t.code) ?? [];
+      if (password && sample.length > 0) {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+        const u = await seedUsers(client, tenantId, sample, password);
+        if (u.created > 0) counts.users = u.created;
+      }
+      const made = Object.entries(counts)
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => `${n} ${k}`);
+      console.log(
+        `ok   tenant ${t.code}${ins.rowCount ? " created" : ""}: ${made.length ? made.join(", ") : "nothing new"}`,
+      );
+    });
+  }
+  console.log("seed complete");
+} finally {
+  await client.end();
+}

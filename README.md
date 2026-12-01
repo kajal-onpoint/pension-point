@@ -31,7 +31,7 @@ This kit is everything Claude (a Claude Project or Claude Code) needs to underst
 | `docs/00`–`15` | Product vision, PRD, domain rules, multi-tenancy, workflow engine, monthly bill, data model, architecture, security, reports, integrations, UX, roadmap, testing, open questions, glossary |
 | `docs/reference/` | What we learned from the ZP pension system (Nivrutti Vetan Vahini, built by MahaIT) and from our research team's BRD, PRD and workbook |
 | `docs/adr/` | Architecture decision records |
-| `seed/` | Example tenant configurations (TMC, KMC), the Maharashtra rule baseline, and golden calculation test cases |
+| `seed/` | Example tenant configurations (TMC, KMC), local-body starter setups (`seed/presets/`), the Maharashtra rule baseline, and golden calculation test cases |
 | `.claude/commands/` | Reusable Claude Code slash commands |
 
 ## Sources this kit was built from
@@ -50,7 +50,7 @@ pnpm install
 cp .env.example .env
 docker compose up -d          # Postgres 16, Redis, MinIO (console :9001), Mailpit (UI :8025)
 pnpm db:migrate               # applies db/migrations/*.sql as app_owner
-pnpm db:seed                  # validates seed files; loading arrives in story 0.7
+pnpm db:seed                  # loads baseline, presets, TMC and KMC (--check: validate only)
 pnpm dev                      # api :4000/api/v1, web :3000, worker
 pnpm lint && pnpm typecheck && pnpm test
 pnpm build && pnpm test:e2e   # Playwright smoke test against the built web app

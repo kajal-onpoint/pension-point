@@ -10,10 +10,20 @@ export default defineConfig({
       : {},
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm --filter @pp/web start",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  // The web shell reads tenant branding from the API (GET /api/v1/tenant), so both run.
+  // The API needs a migrated, seeded database (pnpm db:migrate && pnpm db:seed).
+  webServer: [
+    {
+      command: "pnpm --filter @pp/api start",
+      url: "http://localhost:4000/api/v1/health",
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: "pnpm --filter @pp/web start",
+      url: "http://localhost:3000",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

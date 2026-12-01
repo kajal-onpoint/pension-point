@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { resolveTenant } from "../lib/tenant";
+import { getTenantShell } from "../lib/tenant";
 import { isLanguage, LOCALE_COOKIE } from "./locale";
 
 /**
@@ -11,7 +11,7 @@ export default getRequestConfig(async () => {
   const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLanguage(saved)
     ? saved
-    : resolveTenant((await headers()).get("host")).defaultLang;
+    : (await getTenantShell((await headers()).get("host"))).defaultLang;
   const messages = (await import(`../messages/${locale}.json`)).default;
   return { locale, messages, timeZone: "Asia/Kolkata" };
 });

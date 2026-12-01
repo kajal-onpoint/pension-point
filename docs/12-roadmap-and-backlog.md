@@ -8,11 +8,11 @@ Build in this order. Each line is a buildable slice for Claude Code (one story �
 | 0.1 | — | Monorepo scaffold (pnpm, turbo, TS strict, ESLint, Prettier, Vitest, Playwright), docker compose (Postgres, Redis, MinIO, Mailpit), CI | ☑ |
 | 0.2 | PP-0-1 | `tenancy` module, subdomain resolution, `TenantTx` interceptor, RLS migration helper, **RLS isolation test** | ☑ |
 | 0.3 | PP-0-4 | `audit` module, append-only table, writer, viewer API | ☑ (viewer UI with 0.5 permissions) |
-| 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ☐ |
-| 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ☐ |
+| 0.4 | PP-0-2 | Staff auth (argon2id, sessions, TOTP MFA, lockout) | ◐ API done (login, MFA enrolment + recovery codes, lockout, rotating sessions, CSRF); web login screens next |
+| 0.5 | PP-0-3 | Roles, permissions, postings, scope guard, delegation | ◐ API done (catalogue in packages/shared/permissions.ts, PermissionGuard, AccessService.assertOn, delegations); nav gating next |
 | 0.6 | PP-0-5 | Web shell: tenant branding, i18n (en/mr), nav by permissions, DRAFT watermark | ◐ UI foundation done (ADR-005); permission-gated nav waits on 0.5, branding API on 0.2/0.7 |
-| 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ☐ |
-| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ☐ |
+| 0.7 | — | Seed loader for `seed/rules/*` (baseline) and `seed/tenants/tmc.json`, `kmc.json` | ◐ Loader, presets for the 4 body types, config tables and `pp_apply_tenant_setup` done; sample users wait on 0.4/0.5 |
+| 0.8 | PP-1-1, 1-2 | Platform admin: create tenant from baseline, lifecycle, first admin invite | ◐ Platform tenants API (create from body-type preset, lifecycle with Live checklist) and web branding from `GET /api/v1/tenant` done; waits on the platform login guard and the first-admin invite (login thread) |
 
 **Exit:** two tenants exist; users of TMC cannot see KMC data (automated test); audit records every action.
 
@@ -76,7 +76,7 @@ OCR extraction in shadow mode → assisted confirmation; mismatch flags; anomaly
 Not yet scheduled into a phase number. Priority P0 = do before the slice it extends, P3 = only after the tenant confirms the case occurs.
 | Priority | Slice | Extends | Status |
 |---|---|---|---|
-| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ☐ |
+| P0 | Body-type presets in the seed loader (`body_type_presets`, tenant `type`, `payment_route`) | 0.7, 0.8 | ◐ seed/presets/*.json loaded; used by 0.8 next |
 | P0 | Option registry exported from `rules-engine` (codes for every formula choice) | 1.6 | ☑ |
 | P0 | GR register (`government_resolutions`) linked to rule revisions | 1.7 | ☐ |
 | P1 | GR adoption per tenant (own effective date, decline with reason) + impact simulation dry-run | 1.7 | ☐ |
