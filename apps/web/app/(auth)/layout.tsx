@@ -3,11 +3,11 @@ import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { LanguageToggle } from "../../components/language-toggle";
-import { resolveTenant } from "../../lib/tenant";
+import { getTenantShell } from "../../lib/tenant";
 
 /** Sign-in pages: tenant branding without the staff navigation. */
 export default async function AuthLayout({ children }: { children: ReactNode }) {
-  const tenant = resolveTenant((await headers()).get("host"));
+  const tenant = await getTenantShell((await headers()).get("host"));
   const locale = await getLocale();
   const t = await getTranslations("common");
   const live = tenant.status === "LIVE";
@@ -16,13 +16,15 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="flex items-center justify-between gap-4 bg-brand px-4 py-3 text-on-brand sm:px-6">
         <div className="flex items-center gap-3">
-          <img
-            src={tenant.logoSrc}
-            alt=""
-            width={40}
-            height={40}
-            className="size-10 rounded bg-white p-0.5"
-          />
+          {tenant.logoSrc ? (
+            <img
+              src={tenant.logoSrc}
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 rounded bg-white p-0.5"
+            />
+          ) : null}
           <span className="text-lg font-semibold">{productName}</span>
           {live ? null : (
             <span

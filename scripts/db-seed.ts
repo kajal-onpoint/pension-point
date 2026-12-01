@@ -15,6 +15,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import pg from "pg";
+import { seedUsers, type SampleUser } from "./seed-users.js";
 import {
   baselineSeedSchema,
   bodyTypePresetSchema,
@@ -28,7 +29,6 @@ import {
   type BodyTypePreset,
   type TenantSetup,
 } from "../packages/shared/src/index.js";
-import { seedUsers, type SampleUser } from "./seed-users.js";
 
 const root = join(import.meta.dirname, "..", "seed");
 const checkOnly = process.argv.includes("--check");
@@ -83,8 +83,7 @@ for (const t of new Set(presetTypes.filter((x, i) => presetTypes.indexOf(x) !== 
 }
 
 const setups: TenantSetup[] = [];
-/** Synthetic staff accounts per tenant code (seed/tenants/*.json users_sample). */
-const sampleUsers = new Map<string, SampleUser[]>();
+const usersByTenant = new Map<string, SampleUser[]>();
 for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(".json")).sort()) {
   const seed = parse(tenantSeedSchema, await readJson(`tenants/${f}`), `tenants/${f}`, errors);
   if (!seed || !baseline) continue;
@@ -96,7 +95,7 @@ for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(
   const setup = resolveTenantSetup(seed, preset);
   errors.push(...checkTenantSetup(setup, baseline).map((e) => `seed/tenants/${f}: ${e}`));
   setups.push(setup);
-  sampleUsers.set(seed.tenant.code, (seed.users_sample ?? []) as unknown as SampleUser[]);
+  usersByTenant.set(setup.identity.code, (seed.users_sample ?? []) as unknown as SampleUser[]);
 }
 for (const p of presets) {
   if (!baseline) break;
@@ -479,24 +478,21 @@ try {
         [tenantId, JSON.stringify(s)],
       );
       const counts = r.rows[0]!.counts;
+      // Synthetic sample users (local dev and build-phase staging only, D-10). Skipped unless
+      // SEED_DEV_PASSWORD is set; there is no default password.
+      const password = process.env.SEED_DEV_PASSWORD;
+      const sample = usersByTenant.get(t.code) ?? [];
+      if (password && sample.length > 0) {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+        const u = await seedUsers(client, tenantId, sample, password);
+        if (u.created > 0) counts.users = u.created;
+      }
       const made = Object.entries(counts)
         .filter(([, n]) => n > 0)
         .map(([k, n]) => `${n} ${k}`);
       console.log(
         `ok   tenant ${t.code}${ins.rowCount ? " created" : ""}: ${made.length ? made.join(", ") : "nothing new"}`,
       );
-      // Synthetic staff logins (local/staging only, D-10). Skipped without SEED_DEV_PASSWORD.
-      const devPassword = process.env.SEED_DEV_PASSWORD;
-      const users = sampleUsers.get(t.code) ?? [];
-      if (devPassword && users.length) {
-        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
-        const u = await seedUsers(client, tenantId, users, devPassword);
-        console.log(
-          `ok   tenant ${t.code} users: ${u.created} created, ${u.skipped} already there`,
-        );
-      } else if (users.length) {
-        console.log(`skip tenant ${t.code} users: set SEED_DEV_PASSWORD to create sample logins`);
-      }
     });
   }
   console.log("seed complete");

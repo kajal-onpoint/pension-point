@@ -7,7 +7,7 @@ import { ServerUnavailable } from "../../components/server-unavailable";
 import { StaffShell } from "../../components/staff-shell";
 import { getSession } from "../../lib/api-server";
 import { SAMPLE_CASES } from "../../lib/sample-cases";
-import { resolveTenant } from "../../lib/tenant";
+import { getTenantShell } from "../../lib/tenant";
 
 /**
  * Every staff page needs a signed-in session (PP-0-2). The menu shows only what the user's
@@ -15,7 +15,7 @@ import { resolveTenant } from "../../lib/tenant";
  */
 export default async function StaffLayout({ children }: { children: ReactNode }) {
   const h = await headers();
-  const tenant = resolveTenant(h.get("host"));
+  const tenant = await getTenantShell(h.get("host"));
   const session = await getSession();
   const here = h.get("x-pp-path") ?? "/";
   if (session.kind === "signed-out") redirect(`/login?next=${encodeURIComponent(here)}`);

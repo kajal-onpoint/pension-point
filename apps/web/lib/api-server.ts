@@ -1,6 +1,6 @@
 import { meResponseSchema, type MeResponse } from "@pp/shared";
 import { cookies, headers } from "next/headers";
-import { resolveTenant } from "./tenant";
+import { tenantCodeForHost } from "./tenant";
 
 /** Server-side base URL of the NestJS API (same value the /api/v1 rewrite uses). */
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:4000";
@@ -13,7 +13,7 @@ async function apiFetch(path: string): Promise<Response> {
   const host = (await headers()).get("host");
   const cookie = (await cookies()).toString();
   return fetch(`${API_ORIGIN}/api/v1${path}`, {
-    headers: { cookie, "x-tenant-code": resolveTenant(host).code, accept: "application/json" },
+    headers: { cookie, "x-tenant-code": tenantCodeForHost(host), accept: "application/json" },
     cache: "no-store",
   });
 }

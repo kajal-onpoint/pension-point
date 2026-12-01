@@ -70,7 +70,7 @@ const NAV: { section?: "admin"; items: NavEntry[] }[] = [
 
 export interface StaffShellProps {
   productName: string;
-  logoSrc: string;
+  logoSrc: string | undefined;
   environmentLabel?: string;
   queueCount?: number;
   tenantCode: string;

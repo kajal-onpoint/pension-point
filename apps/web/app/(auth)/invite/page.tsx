@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { resolveTenant } from "../../../lib/tenant";
+import { tenantCodeForHost } from "../../../lib/tenant";
 import { LoginFlow } from "../login/login-flow";
 
 /**
@@ -7,6 +7,6 @@ import { LoginFlow } from "../login/login-flow";
  * server log; the client reads it and posts it to /auth/invites/accept.
  */
 export default async function InvitePage() {
-  const tenant = resolveTenant((await headers()).get("host"));
-  return <LoginFlow tenantCode={tenant.code} next="/" initial="invite" />;
+  const tenantCode = tenantCodeForHost((await headers()).get("host"));
+  return <LoginFlow tenantCode={tenantCode} next="/" initial="invite" />;
 }

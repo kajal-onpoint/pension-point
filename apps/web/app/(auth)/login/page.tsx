@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { safeNext } from "../../../lib/next-path";
-import { resolveTenant } from "../../../lib/tenant";
+import { tenantCodeForHost } from "../../../lib/tenant";
 import { LoginFlow } from "./login-flow";
 
 export default async function LoginPage({
@@ -9,7 +9,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; reason?: string }>;
 }) {
   const { next, reason } = await searchParams;
-  const tenant = resolveTenant((await headers()).get("host"));
+  const tenantCode = tenantCodeForHost((await headers()).get("host"));
   const initial =
     reason === "password"
       ? "password"
@@ -19,6 +19,6 @@ export default async function LoginPage({
           ? "expired"
           : undefined;
   return (
-    <LoginFlow tenantCode={tenant.code} next={safeNext(next)} {...(initial ? { initial } : {})} />
+    <LoginFlow tenantCode={tenantCode} next={safeNext(next)} {...(initial ? { initial } : {})} />
   );
 }
