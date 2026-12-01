@@ -62,8 +62,7 @@ describe("createTenantRequestSchema", () => {
     firstAdmin: { name: "Synthetic Admin", username: "smc.admin", email: "admin@example.test" },
   };
   it("requires the first Tenant Admin", () => {
-    const { firstAdmin: _omit, ...noAdmin } = ok;
-    expect(createTenantRequestSchema.safeParse(noAdmin).success).toBe(false);
+    expect(createTenantRequestSchema.safeParse({ tenant: ok.tenant }).success).toBe(false);
   });
   it("accepts a minimal request and defaults language and FY start", () => {
     const r = createTenantRequestSchema.parse(ok);
