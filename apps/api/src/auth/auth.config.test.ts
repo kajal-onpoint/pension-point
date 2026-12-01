@@ -30,6 +30,12 @@ describe("loadAuthConfig", () => {
     ).toEqual(["203.0.113.0/24", "2001:db8::1"]);
   });
 
+  it("keeps MFA on unless AUTH_MFA_DISABLED is exactly true", () => {
+    expect(loadAuthConfig({}).mfaDisabled).toBe(false);
+    expect(loadAuthConfig({ AUTH_MFA_DISABLED: "1" }).mfaDisabled).toBe(false);
+    expect(loadAuthConfig({ AUTH_MFA_DISABLED: "true" }).mfaDisabled).toBe(true);
+  });
+
   it("uses dev keys and secure cookies by default outside production", () => {
     const c = loadAuthConfig({});
     expect(c.mfaKey).toHaveLength(32);

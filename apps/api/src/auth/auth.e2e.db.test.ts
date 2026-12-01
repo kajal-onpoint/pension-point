@@ -237,6 +237,36 @@ describe.skipIf(!HAS_DB)("staff auth and access over HTTP", () => {
     users.hod = { ...u, secret } as typeof u & { secret: string };
   });
 
+  it("with AUTH_MFA_DISABLED=true an approver signs in with just a password", async () => {
+    await createUser("hodnomfa", ["APPROVER"], fx.tmc);
+    process.env.AUTH_MFA_DISABLED = "true";
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(CLOCK)
+      .useValue(clock)
+      .compile();
+    const app2 = mod.createNestApplication();
+    app2.use(cookieParser());
+    app2.setGlobalPrefix("api/v1");
+    await app2.init();
+    try {
+      const agent = request.agent(app2.getHttpServer());
+      const csrf = (await agent.get("/api/v1/auth/csrf").set("Host", TMC).expect(200)).body.token;
+      const login = await agent
+        .post("/api/v1/auth/login")
+        .set("Host", TMC)
+        .set("X-CSRF-Token", csrf)
+        .send({ username: users.hodnomfa!.username, password: PASSWORD })
+        .expect(200);
+      expect(login.body).toEqual({ status: "OK" });
+      const me = await agent.get("/api/v1/auth/me").set("Host", TMC).expect(200);
+      expect(me.body.permissions).toContain("case.approve");
+      expect(me.body.session.pending).toBeNull();
+    } finally {
+      delete process.env.AUTH_MFA_DISABLED;
+      await app2.close();
+    }
+  });
+
   it("rotates the refresh token and revokes the session when an old one is replayed", async () => {
     const c = await client();
     const login = await c
