@@ -6,6 +6,7 @@
 
 ## 2. Authentication
 - Staff: argon2id passwords; TOTP MFA required for approve, admin and platform roles; lockout after N failures; session idle timeout of 15 minutes (config); absolute timeout of 8 hours.
+- Build-phase exception (Praful, 2026-12-01): the single demo environment runs with `AUTH_MFA_DISABLED=true`, so nobody is asked for an authenticator code. Logins are still audited (`mfaDisabled: true` on `auth.login`). MFA must be switched back on (variable removed) before any tenant goes live.
 - Pensioners: OTP to the registered mobile (rate-limited, 5-minute expiry), device binding, re-OTP for sensitive actions (bank change).
 - Platform staff: MFA plus IP allowlist; support sessions time-boxed and reason-logged. Implemented in `apps/api/src/platform-auth`: TOTP is mandatory before any session (no recovery codes; `pnpm platform:user <username> --reset-mfa` resets), `PLATFORM_IP_ALLOWLIST` gates every `/platform` route, sessions are opaque httpOnly SameSite=Strict cookies (idle 15 min, absolute 8 h), and every attempt or denial is written to `platform_audit_events`.
 

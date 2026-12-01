@@ -147,7 +147,9 @@ export class AuthService {
 
     const snapshot = await this.access.snapshot(user.id);
     const enrolled = user.mfa_enrolled_at !== null;
-    const mfaNeeded = enrolled || policy.mfaForAllUsers || requiresMfa(snapshot.permissions);
+    const mfaNeeded =
+      !this.config.mfaDisabled &&
+      (enrolled || policy.mfaForAllUsers || requiresMfa(snapshot.permissions));
     if (mfaNeeded) {
       const purpose = enrolled ? "mfa" : "enrol";
       await this.audit.record({
@@ -169,7 +171,11 @@ export class AuthService {
       entityType: "user",
       entityId: user.id,
       actor: { type: "USER", id: user.id },
-      after: { sessionId: session.sessionId, mfa: false },
+      after: {
+        sessionId: session.sessionId,
+        mfa: false,
+        ...(this.config.mfaDisabled ? { mfaDisabled: true } : {}),
+      },
     });
     return { ok: true, status: this.statusAfterLogin(user, policy, now), session };
   }
@@ -359,7 +365,8 @@ export class AuthService {
     }
     const access = await this.access.snapshot(user.id);
     const policy = await this.policy();
-    const mfaRequired = policy.mfaForAllUsers || requiresMfa(access.permissions);
+    const mfaRequired =
+      !this.config.mfaDisabled && (policy.mfaForAllUsers || requiresMfa(access.permissions));
     return {
       userId: user.id,
       tenantId,

@@ -5,6 +5,8 @@
  *   AUTH_JWT_SECRET   >= 32 chars, signs access tokens and MFA tickets
  *   AUTH_MFA_KEY      base64 of 32 random bytes, encrypts TOTP secrets at rest
  *   AUTH_COOKIE_SECURE "false" only for plain-http local dev
+ *   AUTH_MFA_DISABLED "true" turns TOTP off for every staff and platform user (build-phase demo
+ *                     environment only, Praful 2026-12-01). Enrolment screens stay in the code.
  *   PLATFORM_IP_ALLOWLIST  comma-separated IPs/CIDRs allowed to reach /platform routes.
  *                     Required in production; "*" explicitly allows any address (avoid
  *                     outside a trial environment). Outside production, unset means any.
@@ -21,6 +23,8 @@ export interface AuthConfig {
   /** How long an invite link stays usable. */
   inviteTtlHours: number;
   cookieSecure: boolean;
+  /** TOTP switched off for everyone (AUTH_MFA_DISABLED=true). Default false: MFA as documented. */
+  mfaDisabled: boolean;
   /** null = any address; otherwise the parsed allowlist entries. */
   platformIpAllowlist: string[] | null;
   /** Issuer shown in authenticator apps; the tenant code is prefixed. */
@@ -47,6 +51,7 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
           .map((s) => s.trim())
           .filter(Boolean);
   return {
+    mfaDisabled: env.AUTH_MFA_DISABLED === "true",
     platformIpAllowlist,
     jwtKey: Buffer.from(jwt, "utf8"),
     mfaKey,
