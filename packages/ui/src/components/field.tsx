@@ -42,6 +42,8 @@ export interface FieldProps {
   required?: boolean;
   /** Reserve hint row height when `hint` is absent (intake / data-entry grids). */
   reserveHintSpace?: boolean;
+  /** Denser label and control row (multi-column forms on laptop widths). */
+  compact?: boolean;
   /** Override the generated control id (needed for error-summary links). */
   id?: string;
   className?: string;
@@ -58,6 +60,7 @@ export function Field({
   error,
   required = false,
   reserveHintSpace = false,
+  compact = false,
   id,
   className,
   children,
@@ -72,12 +75,24 @@ export function Field({
     ...(error ? { errorId: `${controlId}-error` } : {}),
   };
   const showHintSlot = Boolean(hint) || reserveHintSpace;
-  const footerMin = reserveHintSpace ? "min-h-[3.25rem]" : "";
+  const footerMin = reserveHintSpace ? (compact ? "min-h-[2rem]" : "min-h-[3.25rem]") : "";
 
   return (
     <FieldContext.Provider value={ctx}>
-      <div className={cn("grid w-full min-w-0 grid-rows-[auto_2.75rem_auto] gap-1.5", className)}>
-        <Label htmlFor={controlId} className="line-clamp-2 min-h-[2.75rem] self-start leading-snug">
+      <div
+        className={cn(
+          "grid w-full min-w-0",
+          compact ? "gap-1 grid-rows-[auto_2.25rem_auto]" : "gap-1.5 grid-rows-[auto_2.75rem_auto]",
+          className,
+        )}
+      >
+        <Label
+          htmlFor={controlId}
+          className={cn(
+            "line-clamp-2 self-start leading-snug",
+            compact ? "min-h-[1.75rem] text-xs font-semibold" : "min-h-[2.75rem]",
+          )}
+        >
           {label}
           {required ? (
             <span aria-hidden className="ml-0.5 text-status-bad">

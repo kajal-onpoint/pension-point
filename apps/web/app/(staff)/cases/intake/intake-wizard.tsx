@@ -536,7 +536,7 @@ export function IntakeWizard({
 
   return (
     <IntakeContext.Provider value={ctx}>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 sm:gap-4">
         <IntakeStepNav
           steps={steps}
           step={step}
@@ -545,27 +545,21 @@ export function IntakeWizard({
           caseId={caseId}
         />
 
-        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-5">
+        <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
           <IntakeFormToolbar caseId={caseId} dirty={dirty} savedAt={savedAt} busy={busy} caseNo={loaded?.case.caseNo} />
           {readOnly ? (
             <p className="rounded-md border border-line bg-sunken p-3">{t("readOnly")}</p>
           ) : null}
           <ErrorSummary title={tw("f.fix")} errors={errors} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-dashed border-line bg-surface px-3 py-2 text-xs text-ink-muted">
-            <span>
-              <span className="font-semibold text-status-bad" aria-hidden>
-                *
-              </span>{" "}
-              {t("mandatoryLegend")}
-            </span>
-            <span className="hidden sm:inline" aria-hidden>
-              ·
-            </span>
-            <span>{t("autosaveHint")}</span>
-          </div>
+          <p className="text-[11px] text-ink-muted sm:text-xs">
+            <span className="font-semibold text-status-bad" aria-hidden>
+              *
+            </span>{" "}
+            {t("mandatoryLegend")}
+          </p>
           <Card className="overflow-hidden border-line shadow-md ring-1 ring-brand/10">
-            <CardContent className="flex flex-col gap-8 px-4 pb-4 pt-5 sm:px-6 sm:pb-6 sm:pt-6">
+            <CardContent className="flex flex-col gap-3 px-3 pb-3 pt-3 text-sm sm:gap-3.5 sm:px-4 sm:pb-4 sm:pt-4">
               <IntakeStepHeader step={step} index={idx} />
               {step === "employee" ? (
                 <>
@@ -1466,9 +1460,9 @@ function AddressFields({
     onChange({ ...(value ?? {}), [f]: v });
   const t = useTranslations("intake");
   return (
-    <fieldset className="flex flex-col gap-3" id={fid(k)}>
-      <legend className="mb-1 text-lg font-semibold">{title}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <fieldset className="flex flex-col gap-2" id={fid(k)}>
+      <legend className="mb-0.5 text-base font-semibold">{title}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
         <F
           k={`${k}.line1`}
           showKey={k}

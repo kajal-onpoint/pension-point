@@ -176,6 +176,8 @@ export function F(p: FProps) {
     control = (
       <SelectMenu
         value={str}
+        size="sm"
+        className="!h-9"
         disabled={ctx.readOnly}
         onBlur={markTouched}
         placeholder={t("wf.f.choose")}
@@ -192,6 +194,7 @@ export function F(p: FProps) {
       <DatePicker
         value={str}
         disabled={ctx.readOnly}
+        className="h-9 text-sm"
         onBlur={markTouched}
         onChange={(iso) => {
           markTouched();
@@ -205,6 +208,7 @@ export function F(p: FProps) {
         mode="month"
         value={str}
         disabled={ctx.readOnly}
+        className="h-9 text-sm"
         onBlur={markTouched}
         onChange={(iso) => {
           markTouched();
@@ -217,6 +221,7 @@ export function F(p: FProps) {
       <Textarea
         value={str}
         readOnly={ctx.readOnly}
+        className="text-sm"
         onBlur={markTouched}
         onChange={(e) => {
           markTouched();
@@ -233,6 +238,7 @@ export function F(p: FProps) {
         value={numberDisplay}
         readOnly={ctx.readOnly}
         maxLength={p.maxLength}
+        className="h-9 text-sm"
         onBlur={markTouched}
         onChange={(e) => set(e.target.value)}
       />
@@ -247,6 +253,7 @@ export function F(p: FProps) {
       required={required}
       hint={p.hint}
       reserveHintSpace={gridAlign}
+      compact={gridAlign}
       error={fieldError}
       className={cn(gridAlign ? undefined : "grid-rows-[auto_auto_auto]", p.className)}
     >
@@ -269,10 +276,10 @@ export function Group({
 }) {
   if (!show) return null;
   return (
-    <fieldset className="flex flex-col gap-4 rounded-lg border border-line border-l-[5px] border-l-brand bg-gradient-to-br from-sunken/80 to-surface p-4 shadow-sm sm:p-5">
-      <legend className="px-1 text-base font-bold text-brand sm:text-lg">{title}</legend>
-      {hint ? <p className="-mt-1 text-sm text-ink-muted">{hint}</p> : null}
-      <div className="grid w-full gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full">
+    <fieldset className="flex flex-col gap-2 rounded-lg border border-line border-l-[5px] border-l-brand bg-gradient-to-br from-sunken/80 to-surface p-2.5 shadow-sm sm:p-3">
+      <legend className="px-1 text-sm font-bold text-brand">{title}</legend>
+      {hint ? <p className="-mt-0.5 text-xs leading-snug text-ink-muted">{hint}</p> : null}
+      <div className="grid w-full gap-x-2.5 gap-y-2 sm:grid-cols-2 sm:gap-x-3 xl:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full">
         {children}
       </div>
     </fieldset>
@@ -330,7 +337,7 @@ export function Rows<R extends Record<string, unknown>>({
   const update = (i: number, name: string, v: unknown) =>
     onChange(rows.map((r, j) => (j === i ? ({ ...r, [name]: v } as R) : r)));
   return (
-    <section className="flex flex-col gap-3" aria-labelledby={`${fid(k)}-title`} id={fid(k)}>
+    <section className="flex flex-col gap-2" aria-labelledby={`${fid(k)}-title`} id={fid(k)}>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-64 flex-[1_1_20rem]">
           <h3 id={`${fid(k)}-title`} className="text-lg font-semibold">
@@ -448,7 +455,7 @@ function Cell<R>({
   const t = useTranslations();
   const kind = col.kind ?? "text";
   const str = value === null || value === undefined ? "" : String(value);
-  const cls = "h-10 text-sm";
+  const cls = "h-9 text-sm";
   if (kind === "bool") {
     return (
       <input

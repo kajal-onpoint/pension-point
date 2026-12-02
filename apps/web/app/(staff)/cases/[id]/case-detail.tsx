@@ -22,6 +22,7 @@ import {
   ActionPanel,
   Timeline,
   WorkflowProgress,
+  WorkflowRoutingBanner,
   type ActBody,
   type WorkflowView,
 } from "../../../../components/workflow/workflow-view";
@@ -198,11 +199,14 @@ export function CaseDetail({ id }: { id: string }) {
       />
 
       {wf ? (
-        <Card>
-          <CardContent className="overflow-x-auto">
-            <WorkflowProgress view={wf} />
-          </CardContent>
-        </Card>
+        <>
+          <WorkflowRoutingBanner view={wf} caseStatus={c.status} />
+          <Card>
+            <CardContent className="overflow-x-auto">
+              <WorkflowProgress view={wf} />
+            </CardContent>
+          </Card>
+        </>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">

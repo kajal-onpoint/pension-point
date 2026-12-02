@@ -182,6 +182,7 @@ export class CasesService {
           ...dto(r),
           stageKey: d?.stageKey ?? null,
           stageName: d?.stageName ?? null,
+          pendingFromStageName: d?.pendingFromStageName ?? null,
           slaDueAt: d?.slaDueAt ?? null,
           sla: d?.sla ?? "NONE",
           myActions: stage.get(r.id)?.actions ?? [],

@@ -27,6 +27,7 @@ export interface CaseItem {
   status: string;
   eventDate: string;
   stageName: string | null;
+  pendingFromStageName?: string | null;
   slaDueAt: string | null;
   sla: "NONE" | "PAUSED" | "ON_TRACK" | "DUE_SOON" | "OVERDUE";
   calc: { basic_pension: string | null; gratuity: string | null } | null;
@@ -78,7 +79,12 @@ export function CaseList({ view, canCreate }: { view: "queue" | "all"; canCreate
                 {t(`caseStatus.${r.status}`)}
               </StatusChip>
               {r.stageName && r.status !== "PENSION_ACTIVE" ? (
-                <span className="text-sm text-ink-muted">{r.stageName}</span>
+                <span className="text-sm text-ink-muted">
+                  {r.stageName}
+                  {r.pendingFromStageName
+                    ? ` · ${t("routing.pendingFrom")}: ${r.pendingFromStageName}`
+                    : null}
+                </span>
               ) : null}
             </span>
           );

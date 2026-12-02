@@ -209,6 +209,12 @@ export class WorkflowRuntime {
     const stage = stageOf(def, inst.state.currentStageKey);
     const events = await this.repo.events(inst.id);
     const stageName = (k: string | null) => (k ? (stageOf(def, k)?.name.en ?? k) : null);
+    const currentKey = inst.state.currentStageKey;
+    const entry = [...events].reverse().find((e) => e.to_stage === currentKey);
+    const lastMove = [...events].reverse().find((e) =>
+      ["SUBMIT", "APPROVE", "RETURN", "REASSIGN"].includes(e.action),
+    );
+    const pendingWith = await this.repo.userDisplayName(inst.state.assignedUserId);
     return {
       instanceId: inst.id,
       version: inst.version,
@@ -250,6 +256,24 @@ export class WorkflowRuntime {
         hooks: e.hooks,
         at: e.created_at,
       })),
+      routing: {
+        workflowStatus: inst.state.status,
+        pendingAt: stage ? stage.name : null,
+        pendingFrom: entry?.from_stage
+          ? { key: entry.from_stage, name: stageName(entry.from_stage) }
+          : null,
+        pendingWith,
+        stageEnteredAt: inst.state.stageEnteredAt,
+        lastForward: lastMove
+          ? {
+              action: lastMove.action,
+              fromName: stageName(lastMove.from_stage),
+              toName: stageName(lastMove.to_stage),
+              actorName: lastMove.actor_name,
+              at: lastMove.created_at,
+            }
+          : null,
+      },
     };
   }
 
@@ -291,6 +315,7 @@ export class WorkflowRuntime {
       {
         stageKey: string | null;
         stageName: string | null;
+        pendingFromStageName: string | null;
         slaDueAt: string | null;
         sla: string;
         status: string;
@@ -306,9 +331,12 @@ export class WorkflowRuntime {
         def = await this.definitionOf(inst);
         defs.set(inst.definition_id, def);
       }
+      const events = await this.repo.events(inst.id);
+      const entry = [...events].reverse().find((e) => e.to_stage === inst.state.currentStageKey);
       out.set(id, {
         stageKey: inst.state.currentStageKey,
         stageName: this.stageNameOf(def, inst.state.currentStageKey),
+        pendingFromStageName: entry?.from_stage ? this.stageNameOf(def, entry.from_stage) : null,
         slaDueAt: inst.state.slaDueAt,
         sla: slaStatus(inst.state, this.now()),
         status: inst.state.status,

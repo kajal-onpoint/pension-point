@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar as CalendarIcon, Check, ChevronDown } from "lucide-react";
+import { Calendar as CalendarIcon, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Select as RSelect, Popover as RPopover } from "radix-ui";
 import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DayPicker } from "react-day-picker";
@@ -79,7 +79,7 @@ export function SelectMenu({
       <RSelect.Trigger
         {...a11y}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-lg border border-line-strong px-3 font-medium shadow-sm",
+          "flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg border border-line-strong px-3 font-medium shadow-sm",
           "bg-[linear-gradient(to_bottom,var(--color-surface)_0%,color-mix(in_oklab,var(--color-sunken)_35%,var(--color-surface))_100%)]",
           "hover:border-brand/40 hover:shadow",
           "focus-visible:border-brand focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/25",
@@ -89,8 +89,11 @@ export function SelectMenu({
           className,
         )}
       >
-        <RSelect.Value placeholder={placeholder} />
-        <RSelect.Icon className="text-brand">
+        <RSelect.Value
+          placeholder={placeholder}
+          className="min-w-0 flex-1 truncate text-left"
+        />
+        <RSelect.Icon className="shrink-0 text-brand">
           <ChevronDown className="size-4 opacity-80" aria-hidden />
         </RSelect.Icon>
       </RSelect.Trigger>
@@ -99,19 +102,19 @@ export function SelectMenu({
           position="popper"
           sideOffset={4}
           className={cn(
-            "z-50 max-h-[min(18rem,50vh)] min-w-[var(--radix-select-trigger-width)] overflow-hidden",
+            "z-[60] max-h-[min(16rem,50vh)] min-w-[var(--radix-select-trigger-width)] overflow-hidden",
             "rounded-lg border border-line bg-surface shadow-lg",
             "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
           )}
         >
-          <RSelect.Viewport className="p-1">
+          <RSelect.Viewport className="max-h-[min(16rem,50vh)] overflow-y-auto p-1.5 [scrollbar-width:thin]">
             {options.map((o) => (
               <RSelect.Item
                 key={o.value}
                 value={o.value}
                 className={cn(
-                  "relative flex cursor-pointer select-none items-center rounded-md py-2 pr-2 pl-8 text-sm outline-none",
-                  "focus:bg-brand/10 data-[highlighted]:bg-brand/10 data-[state=checked]:font-semibold",
+                  "relative flex min-h-9 cursor-pointer select-none items-center rounded-md py-2 pr-3 pl-9 text-sm outline-none",
+                  "focus:bg-brand/12 data-[highlighted]:bg-brand/12 data-[state=checked]:bg-brand/8 data-[state=checked]:font-semibold data-[state=checked]:text-brand",
                 )}
               >
                 <span className="absolute left-2 flex size-4 items-center justify-center">
@@ -169,31 +172,20 @@ export interface DatePickerProps {
   "aria-invalid"?: boolean;
 }
 
-/** react-day-picker dropdowns: invisible native select; caption_label is the visible control. */
 const calendarClassNames = {
   root: "w-full",
   months: "relative flex w-full flex-col",
-  month: "relative grid w-full gap-2",
-  month_caption: "relative mb-2 flex h-9 w-full items-center justify-center pe-[4.25rem]",
-  dropdowns: "relative inline-flex items-center justify-center gap-2",
-  dropdown_root: cn(
-    "relative inline-flex min-h-9 items-center",
-    "[&_select:focus-visible+span]:ring-2 [&_select:focus-visible+span]:ring-brand/30",
-  ),
-  dropdown:
-    "absolute inset-0 z-[2] m-0 h-full w-full cursor-pointer appearance-none border-0 bg-transparent p-0 opacity-0",
-  months_dropdown: "",
-  years_dropdown: "",
-  caption_label: cn(
-    "pointer-events-none relative z-[1] inline-flex h-9 w-auto min-w-[5.25rem] items-center justify-between gap-1.5",
-    "whitespace-nowrap rounded-md border border-line-strong bg-surface px-2 text-sm font-medium capitalize shadow-sm",
-  ),
-  chevron: "size-4 shrink-0 fill-current text-ink-muted",
-  nav: "absolute end-0 top-0 flex h-9 items-center gap-0.5",
-  button_previous:
-    "inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface hover:bg-sunken disabled:opacity-40",
-  button_next:
-    "inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface hover:bg-sunken disabled:opacity-40",
+  month: "relative grid w-full gap-1",
+  month_caption: "sr-only",
+  dropdowns: "hidden",
+  dropdown: "hidden",
+  months_dropdown: "hidden",
+  years_dropdown: "hidden",
+  caption_label: "sr-only",
+  chevron: "hidden",
+  nav: "hidden",
+  button_previous: "hidden",
+  button_next: "hidden",
   month_grid: "w-full border-collapse",
   weekdays: "grid grid-cols-7 gap-0",
   weekday: "text-center text-xs font-medium text-ink-muted",
@@ -253,10 +245,23 @@ export function DatePicker({
     () =>
       Array.from({ length: 12 }, (_, i) => ({
         value: String(i),
-        label: new Date(2000, i, 1).toLocaleDateString(undefined, { month: "long" }),
+        label: new Date(2000, i, 1).toLocaleDateString(undefined, { month: "short" }),
       })),
     [],
   );
+
+  const yearSelectOptions = useMemo(
+    () => yearOptions.map((y) => ({ value: String(y), label: String(y) })),
+    [yearOptions],
+  );
+
+  const shiftViewMonth = (delta: number) => {
+    setViewMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+  };
+
+  const setViewMonthFromParts = (year: number, monthIndex: number) => {
+    setViewMonth(new Date(year, monthIndex, 1));
+  };
 
   const monthOnly =
     mode === "month" && value ? /^(\d{4})-(\d{2})/.exec(value) : null;
@@ -304,44 +309,89 @@ export function DatePicker({
           )}
         >
           {mode === "date" ? (
-            <DayPicker
-              mode="single"
-              selected={selected}
-              month={viewMonth}
-              onMonthChange={setViewMonth}
-              captionLayout="dropdown"
-              navLayout="after"
-              startMonth={new Date(yearSpan.start, 0, 1)}
-              endMonth={new Date(yearSpan.end, 11, 31)}
-              onSelect={(d) => {
-                onChange(d ? toIsoDate(d) : null);
-                setOpen(false);
-              }}
-              classNames={calendarClassNames}
-            />
-          ) : (
-            <div className="flex min-w-[16rem] flex-col gap-3">
-              <label className="text-xs font-semibold text-ink-muted">
-                Year
+            <div className="flex min-w-[17.5rem] flex-col gap-2">
+              <div className="flex items-center gap-1.5">
                 <SelectMenu
-                  className="mt-1"
-                  value={String(monthYear)}
-                  onChange={(y) => onChange(monthIso(Number(y), monthIndex))}
-                  options={yearOptions.map((y) => ({ value: String(y), label: y }))}
-                />
-              </label>
-              <label className="text-xs font-semibold text-ink-muted">
-                Month
-                <SelectMenu
-                  className="mt-1"
-                  value={String(monthIndex)}
-                  onChange={(m) => {
-                    onChange(monthIso(monthYear, Number(m)));
-                    setOpen(false);
-                  }}
+                  size="sm"
+                  className="!h-9 min-w-0 flex-[1.2]"
+                  value={String(viewMonth.getMonth())}
+                  onChange={(m) => setViewMonthFromParts(viewMonth.getFullYear(), Number(m))}
                   options={monthOptions}
+                  aria-label="Month"
                 />
-              </label>
+                <SelectMenu
+                  size="sm"
+                  className="!h-9 min-w-[6.25rem] flex-1"
+                  value={String(viewMonth.getFullYear())}
+                  onChange={(y) => setViewMonthFromParts(Number(y), viewMonth.getMonth())}
+                  options={yearSelectOptions}
+                  aria-label="Year"
+                />
+                <div className="flex shrink-0 gap-0.5">
+                  <button
+                    type="button"
+                    className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface hover:bg-sunken disabled:opacity-40"
+                    aria-label="Previous month"
+                    disabled={viewMonth.getFullYear() === yearSpan.start && viewMonth.getMonth() === 0}
+                    onClick={() => shiftViewMonth(-1)}
+                  >
+                    <ChevronLeft className="size-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface hover:bg-sunken disabled:opacity-40"
+                    aria-label="Next month"
+                    disabled={
+                      viewMonth.getFullYear() === yearSpan.end && viewMonth.getMonth() === 11
+                    }
+                    onClick={() => shiftViewMonth(1)}
+                  >
+                    <ChevronRight className="size-4" aria-hidden />
+                  </button>
+                </div>
+              </div>
+              <DayPicker
+                mode="single"
+                selected={selected}
+                month={viewMonth}
+                onMonthChange={setViewMonth}
+                captionLayout="label"
+                startMonth={new Date(yearSpan.start, 0, 1)}
+                endMonth={new Date(yearSpan.end, 11, 31)}
+                onSelect={(d) => {
+                  onChange(d ? toIsoDate(d) : null);
+                  setOpen(false);
+                }}
+                classNames={calendarClassNames}
+              />
+            </div>
+          ) : (
+            <div className="flex min-w-[17.5rem] flex-col gap-3">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold text-ink-muted">
+                  Year
+                  <SelectMenu
+                    size="sm"
+                    className="!h-9"
+                    value={String(monthYear)}
+                    onChange={(y) => onChange(monthIso(Number(y), monthIndex))}
+                    options={yearSelectOptions}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold text-ink-muted">
+                  Month
+                  <SelectMenu
+                    size="sm"
+                    className="!h-9"
+                    value={String(monthIndex)}
+                    onChange={(m) => {
+                      onChange(monthIso(monthYear, Number(m)));
+                      setOpen(false);
+                    }}
+                    options={monthOptions}
+                  />
+                </label>
+              </div>
               {value ? (
                 <button
                   type="button"

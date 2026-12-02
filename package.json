@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "dotenv -e .env -- turbo run dev --filter=@pp/api --filter=@pp/web --filter=@pp/worker",
+    "dev": "dotenv -e .env -- turbo run dev --ui=stream --filter=@pp/api --filter=@pp/web --filter=@pp/worker",
     "dev:stop": "powershell -NoProfile -Command \"Get-NetTCPConnection -LocalPort 3000,4000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }\"",
     "build": "turbo run build",
     "lint": "eslint . --max-warnings=0",

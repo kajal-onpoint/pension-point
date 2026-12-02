@@ -70,12 +70,110 @@ export interface WorkflowView {
     hooks: string[];
     at: string;
   }[];
+  routing: {
+    workflowStatus: string;
+    pendingAt: Label | null;
+    pendingFrom: { key: string; name: string | null } | null;
+    pendingWith: string | null;
+    stageEnteredAt: string;
+    lastForward: {
+      action: string;
+      fromName: string | null;
+      toName: string | null;
+      actorName: string | null;
+      at: string;
+    } | null;
+  };
 }
 
 export function useLabel() {
   const locale = useLocale();
   return (l: Label | null | undefined) =>
     l ? (locale === "mr" && l.mr && !l.mr.startsWith("[") ? l.mr : l.en) : "";
+}
+
+/** Where the file is in the chain: current stage, who forwarded it, and who must act. */
+export function WorkflowRoutingBanner({
+  view,
+  caseStatus,
+}: {
+  view: WorkflowView;
+  caseStatus?: string;
+}) {
+  const t = useTranslations("wf");
+  const label = useLabel();
+  const r = view.routing;
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  });
+  const statusKey = caseStatus ?? r.workflowStatus;
+  const pendingStage = r.pendingAt ? label(r.pendingAt) : "—";
+  const fromStage = r.pendingFrom?.name ?? "—";
+  const last = r.lastForward;
+
+  return (
+    <section
+      aria-label={t("routing.title")}
+      className="rounded-xl border border-brand/25 bg-gradient-to-br from-brand/[0.06] via-surface to-surface p-3 shadow-sm sm:p-4"
+    >
+      <h2 className="text-xs font-bold uppercase tracking-wide text-brand">{t("routing.title")}</h2>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg border border-line/80 bg-surface/80 px-3 py-2">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            {t("routing.currentStatus")}
+          </dt>
+          <dd className="mt-1">
+            <StatusChip tone={statusKey === "ON_HOLD" ? "held" : statusKey === "RETURNED" ? "returned" : "in-progress"}>
+              {t.has(`caseStatus.${statusKey}`) ? t(`caseStatus.${statusKey}`) : statusKey}
+            </StatusChip>
+          </dd>
+        </div>
+        <div className="rounded-lg border border-line/80 bg-surface/80 px-3 py-2">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            {t("routing.pendingAt")}
+          </dt>
+          <dd className="mt-1 text-sm font-semibold text-ink">{pendingStage}</dd>
+          {r.pendingWith ? (
+            <dd className="mt-0.5 text-xs text-ink-muted">{t("routing.withOfficer", { name: r.pendingWith })}</dd>
+          ) : view.currentStage?.system ? (
+            <dd className="mt-0.5 text-xs text-ink-muted">{t("waitingSystem", { stage: pendingStage })}</dd>
+          ) : (
+            <dd className="mt-0.5 text-xs text-ink-muted">{t("routing.sharedQueue")}</dd>
+          )}
+        </div>
+        <div className="rounded-lg border border-line/80 bg-surface/80 px-3 py-2">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            {t("routing.pendingFrom")}
+          </dt>
+          <dd className="mt-1 text-sm font-semibold text-ink">{fromStage}</dd>
+          <dd className="mt-0.5 text-xs text-ink-muted">
+            {t("routing.since")} <DateText value={r.stageEnteredAt} />
+          </dd>
+        </div>
+        <div className="rounded-lg border border-line/80 bg-surface/80 px-3 py-2">
+          <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            {t("routing.lastForward")}
+          </dt>
+          {last ? (
+            <>
+              <dd className="mt-1 text-sm font-semibold leading-snug text-ink">
+                {last.fromName && last.toName
+                  ? t("routing.moved", { from: last.fromName, to: last.toName })
+                  : (last.toName ?? last.fromName ?? "—")}
+              </dd>
+              <dd className="mt-0.5 text-xs text-ink-muted">
+                {last.actorName ?? t("system")} · {fmt.format(new Date(last.at))}
+              </dd>
+            </>
+          ) : (
+            <dd className="mt-1 text-sm text-ink-muted">{t("routing.notForwardedYet")}</dd>
+          )}
+        </div>
+      </dl>
+    </section>
+  );
 }
 
 export function slaTone(sla: WorkflowView["sla"]): StatusTone {

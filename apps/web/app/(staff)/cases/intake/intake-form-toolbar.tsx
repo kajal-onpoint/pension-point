@@ -19,7 +19,7 @@ export function IntakeFormToolbar({
 }) {
   const t = useTranslations("intake");
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-gradient-to-r from-sunken/90 to-surface px-3 py-2.5 text-sm shadow-sm">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-gradient-to-r from-sunken/90 to-surface px-2.5 py-2 text-xs shadow-sm sm:text-sm">
       {caseId ? (
         <StatusChip tone="draft" className="font-mono text-xs">
           {caseNo ?? t("draftRef")}

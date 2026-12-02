@@ -321,6 +321,15 @@ export class WorkflowRepository {
     );
   }
 
+  async userDisplayName(userId: string | null): Promise<string | null> {
+    if (!userId) return null;
+    const r = await this.db.query<{ name: string }>(
+      `SELECT name FROM users WHERE tenant_id = $1 AND id = $2`,
+      [this.t, userId],
+    );
+    return r[0]?.name ?? null;
+  }
+
   // ---- people (read-only lookups)
 
   private async postingRows(today: string, userId?: string): Promise<PostingLookupRow[]> {
