@@ -9,6 +9,7 @@ export * from "./rules.js";
 export * from "./compose.js";
 export * from "./catalogue.js";
 export * from "./pay.js";
+export * from "./pay-concordance.js";
 export * from "./rounding.js";
 export * from "./calc.js";
 export * from "./service.js";

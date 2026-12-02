@@ -119,7 +119,7 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
   const ticks = (view: { workflow: { currentStage: { checklist: { key: string }[] } } }) =>
     Object.fromEntries(view.workflow.currentStage.checklist.map((c) => [c.key, true]));
 
-  it("moves a new case through clerk → HOD → AMC → audit → CAFO → pension cell", async () => {
+  it("moves a new case through clerk → HOD → GAD → AMC → finance → audit → CAFO → pension cell", async () => {
     const clerk = as("tmc.clerk.health");
     const core = {
       category: "SUPERANNUATION" as const,
@@ -180,7 +180,7 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
         .post(`/cases/${id}/actions`, { action: "SUBMIT", version: v.workflow.version })
         .expect(200)
     ).body;
-    expect(v.workflow.currentStage.key).toBe("DEPT_VERIFY");
+    expect(v.workflow.currentStage.key).toBe("DEPARTMENTAL_VERIFICATION");
     expect(v.case.status).toBe("UNDER_REVIEW");
 
     // A HOD of another department cannot see it; the clerk cannot act on the HOD's stage.
@@ -204,7 +204,7 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
       await hod
         .post(`/cases/${id}/actions`, {
           action: "RETURN",
-          returnTo: "INITIATE",
+          returnTo: "SERVICE_VERIFICATION",
           remarks: "Attach leave account",
           version: h.workflow.version,
         })
@@ -236,9 +236,16 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
         })
         .expect(200)
     ).body;
-    expect(h.workflow.currentStage.key).toBe("AMC_SANCTION");
+    expect(h.workflow.currentStage.key).toBe("PERSONNEL_AUDIT");
 
-    for (const user of ["tmc.amc", "tmc.audit", "tmc.cafo"]) {
+    for (const user of [
+      "tmc.personnel.gad",
+      "tmc.dycom.gad",
+      "tmc.pension.auditor",
+      "tmc.audit",
+      "tmc.cafo",
+      "tmc.amc",
+    ]) {
       const s = as(user);
       const cur = (await s.get(`/cases/${id}`).expect(200)).body;
       await s
@@ -251,10 +258,8 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
     }
     const cell = as("tmc.pension");
     let c = (await cell.get(`/cases/${id}`).expect(200)).body;
-    expect(c.case.status).toBe("AUTHORIZED");
-    expect(c.case.orders.ppo_no).toMatch(/^TMC\/PPO\//);
-    expect(c.case.orders.gpo_no).toMatch(/^TMC\/GPO\//);
-    expect(c.case.orders.cpo_no).toMatch(/^TMC\/CPO\//);
+    expect(c.workflow.currentStage.key).toBe("PPO_GENERATION");
+    expect(c.case.status).toBe("UNDER_REVIEW");
     expect(c.calc.isApproved).toBe(true);
     c = (
       await cell
@@ -266,11 +271,16 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
         .expect(200)
     ).body;
     expect(c.case.status).toBe("PENSION_ACTIVE");
+    expect(c.case.orders.ppo_no).toMatch(/^TMC\/PPO\//);
+    expect(c.case.orders.gpo_no).toMatch(/^TMC\/GPO\//);
+    expect(c.case.orders.cpo_no).toMatch(/^TMC\/CPO\//);
     expect(c.workflow.timeline.map((e: { action: string }) => e.action)).toEqual([
       "START",
       "SUBMIT",
       "RETURN",
       "SUBMIT",
+      "APPROVE",
+      "APPROVE",
       "APPROVE",
       "APPROVE",
       "APPROVE",
@@ -341,20 +351,16 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
         .post(`/roll-months/${m.month.id}/actions`, {
           action: "APPROVE",
           version: b.workflow.version,
-          checklist: ticks(b),
+          checklist: {
+            ...ticks(b),
+            consolidated_bill_prepared_20_25: true,
+            bill_totals_and_bank_wise_breakup: true,
+            head_of_account_and_certificate: true,
+          },
         })
         .expect(200)
     ).body;
     expect(b.month.billNo).toMatch(/^TMC\/PB\//);
-    b = (
-      await cafo
-        .post(`/roll-months/${m.month.id}/actions`, {
-          action: "APPROVE",
-          version: b.workflow.version,
-          checklist: ticks(b),
-        })
-        .expect(200)
-    ).body;
     expect(b.month.status).toBe("SENT");
     expect(b.workflow.currentStage.system).toBe(true);
 
@@ -369,12 +375,16 @@ describe.skipIf(!HAS_DB || !HAS_SEED_USERS)("workflows end to end (seeded TMC/KM
         .expect(200)
     ).body;
     expect(t.month.status).toBe("RECONCILING");
+    const cashier = as("tmc.treasury.cashier");
+    t = (await cashier.get(`/roll-months/${m.month.id}`).expect(200)).body;
     t = (
-      await cell
+      await cashier
         .post(`/roll-months/${m.month.id}/actions`, {
           action: "APPROVE",
           version: t.workflow.version,
-          checklist: {},
+          checklist: {
+            treasury_payment_archive_imported: true,
+          },
         })
         .expect(200)
     ).body;

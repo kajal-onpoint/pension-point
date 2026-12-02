@@ -26,6 +26,7 @@ import {
   type WorkflowView,
 } from "../../../../components/workflow/workflow-view";
 import { call, useApiErrorText, useResource, type ApiErrorBody } from "../../../../lib/use-api";
+import { CalcStepsPanel, formatBlockedCode } from "../../../../components/calc/calc-display";
 import { CASE_TONE } from "../case-list";
 import { stepOf } from "../intake/intake-wizard";
 
@@ -103,9 +104,9 @@ interface CaseDetailData {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="font-medium">{children ?? "—"}</dd>
+    <div className="flex flex-col gap-1 rounded-lg border border-line/80 bg-sunken/40 px-3 py-2.5">
+      <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</dt>
+      <dd className="text-base font-semibold text-ink">{children ?? "—"}</dd>
     </div>
   );
 }
@@ -302,17 +303,22 @@ export function CaseDetail({ id }: { id: string }) {
               ) : null}
               {!data.calc ? <p className="text-ink-muted">{t("noCalc")}</p> : null}
               {data.calc?.status === "BLOCKED" ? (
-                <p className="rounded-md bg-sunken p-3">
-                  {t("calcBlockedWhy", { code: data.calc.blockedCode ?? "?" })}
+                <p className="rounded-md border border-status-warn/30 bg-status-warn/10 px-4 py-3 text-sm leading-relaxed">
+                  {t("calcBlockedWhy", {
+                    code: formatBlockedCode(data.calc.blockedCode, t, t.has),
+                  })}
                 </p>
               ) : null}
               {s ? (
-                <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <Row label={t("calc.qualifying")}>
-                    {s.qualifying_service_years
-                      ? t("calc.years", { n: s.qualifying_service_years })
+                    {s.qualifying_service_years != null
+                      ? t("calc.years", { n: String(s.qualifying_service_years) })
                       : null}
                   </Row>
+                  {s.half_year_units != null ? (
+                    <Row label={t("calc.halfYears")}>{String(s.half_year_units)}</Row>
+                  ) : null}
                   <Row label={t("calc.pensionablePay")}>
                     {s.pensionable_pay ? <Money amount={s.pensionable_pay} /> : null}
                   </Row>
@@ -369,29 +375,13 @@ export function CaseDetail({ id }: { id: string }) {
                 </p>
               ) : null}
               {data.calc?.steps.length ? (
-                <details className="rounded-md border border-line">
-                  <summary className="min-h-11 cursor-pointer px-3 py-2 font-semibold">
+                <details className="rounded-lg border border-line bg-sunken/30 open:bg-surface">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-brand hover:bg-brand/5">
                     {t("calcSteps", { count: data.calc.steps.length })}
                   </summary>
-                  <ol className="flex flex-col divide-y divide-line">
-                    {data.calc.steps.map((st) => (
-                      <li key={st.id} className="flex flex-col gap-1 px-3 py-2 text-sm">
-                        <p className="font-semibold">{st.label}</p>
-                        <p className="font-mono text-ink-muted">{st.formula}</p>
-                        {st.params.length ? (
-                          <p className="text-ink-muted">
-                            {t("calcParams")}:{" "}
-                            {st.params.map((p) => `${p.key} = ${String(p.value)}`).join("; ")}
-                          </p>
-                        ) : null}
-                        <p>
-                          {t("calcResult")}:{" "}
-                          <span className="tabular font-semibold">{st.result}</span>
-                        </p>
-                        {st.note ? <p className="text-ink-muted">{st.note}</p> : null}
-                      </li>
-                    ))}
-                  </ol>
+                  <div className="border-t border-line px-4 pb-4 pt-2">
+                    <CalcStepsPanel steps={data.calc.steps} />
+                  </div>
                 </details>
               ) : null}
             </CardContent>

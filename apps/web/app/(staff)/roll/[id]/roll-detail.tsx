@@ -66,7 +66,8 @@ export function RollDetail({ id }: { id: string }) {
   const tw = useTranslations("wf");
   const errorText = useApiErrorText();
   const { data, loading, error, set } = useResource<RollDetailData>(`/roll-months/${id}`);
-  const [onlyChanges, setOnlyChanges] = useState(true);
+  /** Default off so the full roll is visible when net matches last month (no change reasons). */
+  const [onlyChanges, setOnlyChanges] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [tStatus, setTStatus] = useState<string>("PAID");
@@ -189,7 +190,10 @@ export function RollDetail({ id }: { id: string }) {
     } else setMsg(errorText(r.body));
   };
 
-  const lines = onlyChanges ? data.lines.filter((l) => l.reasons.length) : data.lines;
+  const changedOnly = onlyChanges ? data.lines.filter((l) => l.reasons.length) : data.lines;
+  const linesUnchangedFallback =
+    onlyChanges && changedOnly.length === 0 && data.lines.length > 0 && data.changeCount === 0;
+  const lines = linesUnchangedFallback ? data.lines : changedOnly;
   const delta = m.prevNet !== null ? Number(m.net) - Number(m.prevNet) : null;
   const stopped = Number(m.components.stopped ?? 0);
 
@@ -310,7 +314,10 @@ export function RollDetail({ id }: { id: string }) {
               {t("onlyChanges")}
             </label>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-2">
+            {linesUnchangedFallback ? (
+              <p className="text-sm text-ink-muted">{t("unchangedRollHint")}</p>
+            ) : null}
             <DataTable
               columns={columns}
               data={lines}

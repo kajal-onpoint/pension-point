@@ -3,6 +3,7 @@
  * once each, inside a transaction, recording them in schema_migrations.
  * Runs as the owner role (DATABASE_URL), never as app_user.
  */
+import "./load-env.js";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import pg from "pg";

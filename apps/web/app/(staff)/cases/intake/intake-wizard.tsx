@@ -18,6 +18,7 @@ import {
   FIXATION_REASONS,
   MARITAL_STATUSES,
   PAY_COMMISSION_CODES,
+  type PayCommissionCode,
   PENSIONER_TYPES,
   PENSION_SCHEMES,
   PROCEEDINGS_KINDS,
@@ -27,11 +28,13 @@ import {
   SERVICE_BODY_TYPES,
   TRANSACTION_TYPES,
   INTAKE_STEPS,
+  intakeStructuralIssues,
   isVisible,
   monthsEnding,
   payRowTotal,
   type Address,
   type CaseDetails,
+  type PayConcordanceRowView,
   type DocumentCheck,
   type DuesCertificate,
   type FamilyMember,
@@ -39,18 +42,26 @@ import {
   type IntakeStep,
   type PayFixation,
   type PayMonth,
+  type ReadinessCore,
   type ReadinessIssue,
   type Recovery,
   type ServiceBreak,
   type ServicePeriod,
 } from "@pp/shared";
-import { Button, Card, CardContent, ErrorSummary, Money, cn } from "@pp/ui";
-import { AlertTriangle, CheckCircle2, CircleDot } from "lucide-react";
+import { Button, Card, CardContent, DatePicker, ErrorSummary, Money, SelectMenu, cn } from "@pp/ui";
+import { AlertTriangle, Calculator, CircleDot } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { call, useApiErrorText, useResource, type ApiErrorBody } from "../../../../lib/use-api";
+import { PayConcordancePanel } from "./pay-concordance-panel";
+import { formatBlockedCode, formatServicePeriod } from "../../../../components/calc/calc-display";
+import { PayLevelFields } from "./pay-level-fields";
+import { sanitizePayMonthRow } from "./pay-level-options";
+import { suggestMarathiNameFromEnglish } from "./name-transliterate";
+import { IntakeFormToolbar } from "./intake-form-toolbar";
+import { IntakeStepHeader, IntakeStepNav } from "./intake-step-nav";
 import { F, Group, IntakeContext, Rows, fid, useIssueText, type Column } from "./kit";
 
 // ---------------------------------------------------------------- state
@@ -72,6 +83,29 @@ export interface Core {
   bankIfsc: string;
   bankAccountLast4: string;
 }
+
+function todayIsoLocal(): string {
+  const n = new Date();
+  const y = n.getFullYear();
+  const m = String(n.getMonth() + 1).padStart(2, "0");
+  const d = String(n.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function nextIsoDay(iso: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  d.setDate(d.getDate() + 1);
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${mo}-${day}`;
+}
+
+const EMPTY_DETAILS: CaseDetails = {
+  header: { scheme: "OPS", applicationDate: todayIsoLocal() },
+};
 
 const EMPTY_CORE: Core = {
   category: "SUPERANNUATION",
@@ -130,7 +164,8 @@ interface Rules {
   commutationMaxPct: number | null;
 }
 interface FormOptions {
-  departments: { id: string; name_en: string }[];
+  departments: { id: string; name_en: string; name_mr?: string | null }[];
+  designations: { id: string; code: string; name_en: string; name_mr?: string | null }[];
   categories: string[];
   intake: IntakeConfig;
   rules: Rules;
@@ -189,6 +224,28 @@ function clean<T>(v: T): T {
   return v;
 }
 
+function readinessCore(core: Core): ReadinessCore {
+  return {
+    category: core.category,
+    employeeNo: core.employeeNo || null,
+    dateOfBirth: core.dateOfBirth,
+    dateOfJoining: core.dateOfJoining,
+    eventDate: core.eventDate,
+    commutationPct:
+      core.commutationPct && core.category !== "FAMILY" ? Number(core.commutationPct) / 100 : null,
+    bankIfsc: core.bankIfsc || null,
+    bankAccountLast4: core.bankAccountLast4 || null,
+  };
+}
+
+function mergeIssues(...lists: ReadinessIssue[][]): ReadinessIssue[] {
+  const map = new Map<string, ReadinessIssue>();
+  for (const list of lists) {
+    for (const i of list) map.set(`${i.field}:${i.code}:${i.severity}`, i);
+  }
+  return [...map.values()];
+}
+
 /** API body (core + details) from the wizard state. */
 function body(core: Core, d: CaseDetails) {
   const family = core.category === "FAMILY";
@@ -240,8 +297,10 @@ export function stepOf(i: ReadinessIssue): IntakeStep {
   return (INTAKE_STEPS as readonly string[]).includes(s) ? (s as IntakeStep) : "employee";
 }
 
-const ymd = (p: Ymd | undefined, t: (k: string, v: Record<string, number>) => string) =>
-  p ? t("ymd", { y: p.years, m: p.months, d: p.days }) : "—";
+const ymd = (
+  p: Ymd | undefined,
+  t: (k: string, v?: Record<string, number | string>) => string,
+) => formatServicePeriod(p, t);
 
 // ---------------------------------------------------------------- component
 
@@ -254,13 +313,14 @@ export function IntakeWizard({
 }) {
   const t = useTranslations("intake");
   const tw = useTranslations("wf");
+  const locale = useLocale();
   const router = useRouter();
   const errorText = useApiErrorText();
   const opts = useResource<FormOptions>("/cases/form-options");
   const [caseId, setCaseId] = useState(loaded?.case.id ?? null);
   const [version, setVersion] = useState(loaded?.case.version ?? 0);
   const [core, setCore] = useState<Core>(loaded ? coreFrom(loaded.case) : EMPTY_CORE);
-  const [d, setD] = useState<CaseDetails>(loaded?.details ?? { header: { scheme: "OPS" } });
+  const [d, setD] = useState<CaseDetails>(loaded?.details ?? EMPTY_DETAILS);
   const [issues, setIssues] = useState<ReadinessIssue[]>(loaded?.intake.issues ?? []);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -270,12 +330,21 @@ export function IntakeWizard({
   const readOnly = loaded ? !loaded.canEdit : false;
 
   const config = loaded?.intake.intake ?? opts.data?.intake ?? null;
+  const localStructural = useMemo(() => {
+    if (!config) return [];
+    const shown = (k: string) => isVisible(config, k);
+    return intakeStructuralIssues(readinessCore(core), d, { shown });
+  }, [config, core, d]);
+  const displayIssues = useMemo(
+    () => mergeIssues(localStructural, issues),
+    [localStructural, issues],
+  );
   const rules = preview?.rules ?? loaded?.intake.rules ?? opts.data?.rules ?? null;
   const documents = loaded?.intake.documents ?? opts.data?.documents ?? [];
   const steps: IntakeStep[] = useMemo(() => {
     const s = config?.steps ?? [...INTAKE_STEPS];
     return s.filter((x) => {
-      if (x === "otherBenefits") return !config || isVisible(config, "otherBenefits");
+      if (x === "otherBenefits") return false;
       if (x === "recoveries")
         return !config || isVisible(config, "recoveries") || isVisible(config, "dues");
       if (x === "documents") return !config || isVisible(config, "documents");
@@ -287,12 +356,34 @@ export function IntakeWizard({
   );
   const family = core.category === "FAMILY";
 
+  const pensionCommencementManual = useRef(Boolean(loaded?.details.header?.pensionCommencementDate));
+
+  const nameMrManual = useRef(
+    Boolean(
+      loaded?.details.personal?.nameMr &&
+        loaded.details.personal.nameMr !==
+          suggestMarathiNameFromEnglish(loaded.case.employeeName ?? ""),
+    ),
+  );
+
   const setC =
     <K extends keyof Core>(k: K) =>
     (v: string | number | boolean | null) => {
       setCore((x) => ({ ...x, [k]: v === null ? "" : String(v) }));
       setDirty(true);
     };
+
+  const setEmployeeName = (v: string | number | boolean | null) => {
+    const name = v === null ? "" : String(v);
+    setCore((x) => ({ ...x, employeeName: name }));
+    setDirty(true);
+    if (nameMrManual.current) return;
+    const suggested = suggestMarathiNameFromEnglish(name);
+    setD((x) => ({
+      ...x,
+      personal: { ...(x.personal ?? {}), nameMr: suggested || null },
+    }));
+  };
   const setSec =
     <S extends keyof CaseDetails>(s: S) =>
     (k: string) =>
@@ -324,6 +415,18 @@ export function IntakeWizard({
     core.departmentId
   );
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (pensionCommencementManual.current || !core.eventDate) return;
+    const next = nextIsoDay(core.eventDate);
+    if (!next) return;
+    const cur = d.header?.pensionCommencementDate;
+    if (cur === next) return;
+    setD((x) => ({
+      ...x,
+      header: { ...(x.header ?? {}), pensionCommencementDate: next },
+    }));
+  }, [core.eventDate, d.header?.pensionCommencementDate]);
+
   useEffect(() => {
     if (
       !canPreview ||
@@ -363,6 +466,12 @@ export function IntakeWizard({
           fieldId: fid(`case.${k}`),
           message: t("ready.required", { field: t(`f.${l}`) }),
         });
+    const rCore = readinessCore(core);
+    for (const i of intakeStructuralIssues(rCore, d)) {
+      if (i.field.startsWith("case.")) {
+        missing.push({ fieldId: fid(i.field), message: t(`ready.${i.code}`) });
+      }
+    }
     setErrors(missing);
     if (missing.length) {
       setStep("employee");
@@ -403,67 +512,61 @@ export function IntakeWizard({
   const nextStep = steps[idx + 1];
   const prevStep = steps[idx - 1];
   const errorsByStep = new Map<IntakeStep, number>();
-  for (const i of issues)
+  for (const i of displayIssues)
     if (i.severity === "error") errorsByStep.set(stepOf(i), (errorsByStep.get(stepOf(i)) ?? 0) + 1);
   const docNames = Object.fromEntries(documents.map((x) => [x.code, x.nameEn]));
-  const ctx = { config, category: core.category, issues, readOnly, docNames };
+  const ctx = { config, category: core.category, issues: displayIssues, readOnly, docNames };
 
   if (opts.loading && !loaded) return <p className="text-ink-muted">{tw("loading")}</p>;
 
+  const deptLabels = Object.fromEntries(
+    (opts.data?.departments ?? []).map((x) => [
+      x.id,
+      locale === "mr" && x.name_mr ? x.name_mr : x.name_en,
+    ]),
+  );
+  const designationList = opts.data?.designations ?? [];
+  const designationOptions = designationList.map((x) => x.name_en);
+  const designationLabels = Object.fromEntries(
+    designationList.map((x) => [
+      x.name_en,
+      locale === "mr" && x.name_mr ? x.name_mr : x.name_en,
+    ]),
+  );
+
   return (
     <IntakeContext.Provider value={ctx}>
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_18rem]">
-        <nav aria-label={t("stepsLabel")} className="lg:sticky lg:top-4 lg:self-start">
-          <ol className="flex gap-1 overflow-x-auto lg:flex-col">
-            {steps.map((s, i) => {
-              const n = errorsByStep.get(s) ?? 0;
-              const active = s === step;
-              return (
-                <li key={s}>
-                  <button
-                    type="button"
-                    onClick={() => setStep(s)}
-                    aria-current={active ? "step" : undefined}
-                    disabled={!caseId && s !== "employee"}
-                    className={cn(
-                      "flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left whitespace-nowrap",
-                      active ? "bg-brand text-white" : "hover:bg-sunken disabled:opacity-50",
-                    )}
-                  >
-                    <span className="tabular text-sm opacity-70">{i + 1}</span>
-                    <span className="flex-1">{t(`step.${s}`)}</span>
-                    {caseId && s !== "review" ? (
-                      n > 0 ? (
-                        <span
-                          className={cn(
-                            "rounded-full px-2 text-xs font-semibold",
-                            active ? "bg-white/25" : "bg-status-bad/15 text-status-bad",
-                          )}
-                          aria-label={t("issuesCount", { count: n })}
-                        >
-                          {n}
-                        </span>
-                      ) : (
-                        <CheckCircle2
-                          aria-label={t("issuesCount", { count: 0 })}
-                          className="size-4 opacity-80"
-                        />
-                      )
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+      <div className="flex flex-col gap-5">
+        <IntakeStepNav
+          steps={steps}
+          step={step}
+          onStep={setStep}
+          errorsByStep={errorsByStep}
+          caseId={caseId}
+        />
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <IntakeFormToolbar caseId={caseId} dirty={dirty} savedAt={savedAt} busy={busy} caseNo={loaded?.case.caseNo} />
           {readOnly ? (
             <p className="rounded-md border border-line bg-sunken p-3">{t("readOnly")}</p>
           ) : null}
           <ErrorSummary title={tw("f.fix")} errors={errors} />
-          <Card>
-            <CardContent className="flex flex-col gap-8 pt-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-dashed border-line bg-surface px-3 py-2 text-xs text-ink-muted">
+            <span>
+              <span className="font-semibold text-status-bad" aria-hidden>
+                *
+              </span>{" "}
+              {t("mandatoryLegend")}
+            </span>
+            <span className="hidden sm:inline" aria-hidden>
+              ·
+            </span>
+            <span>{t("autosaveHint")}</span>
+          </div>
+          <Card className="overflow-hidden border-line shadow-md ring-1 ring-brand/10">
+            <CardContent className="flex flex-col gap-8 px-4 pb-4 pt-5 sm:px-6 sm:pb-6 sm:pt-6">
+              <IntakeStepHeader step={step} index={idx} />
               {step === "employee" ? (
                 <>
                   <Group title={t("sections.case")}>
@@ -492,6 +595,7 @@ export function IntakeWizard({
                       value={core.departmentId}
                       onChange={setC("departmentId")}
                       options={(opts.data?.departments ?? []).map((x) => x.id)}
+                      optionText={deptLabels}
                     />
                     <F
                       k="header.pensionerType"
@@ -543,7 +647,7 @@ export function IntakeWizard({
                       onChange={header("applicationDate")}
                     />
                   </Group>
-                  <Group title={tw("f.employeeSection")}>
+                  <Group title={tw("f.employeeSection")} hint={tw("f.syntheticHint")}>
                     <F k="case.employeeNo" value={core.employeeNo} onChange={setC("employeeNo")} />
                     <F
                       k="personal.sevaarthId"
@@ -554,19 +658,34 @@ export function IntakeWizard({
                       k="case.employeeName"
                       required
                       value={core.employeeName}
-                      onChange={setC("employeeName")}
-                      hint={tw("f.syntheticHint")}
+                      onChange={setEmployeeName}
                     />
                     <F
                       k="personal.nameMr"
                       value={d.personal?.nameMr}
-                      onChange={personal("nameMr")}
+                      hint={t("nameMrAutoHint")}
+                      onChange={(v) => {
+                        const s = v === null ? null : String(v);
+                        nameMrManual.current = Boolean(s?.trim());
+                        personal("nameMr")(s);
+                      }}
                     />
-                    <F
-                      k="case.designation"
-                      value={core.designationName}
-                      onChange={setC("designationName")}
-                    />
+                    {designationOptions.length > 0 ? (
+                      <F
+                        k="case.designation"
+                        kind="select"
+                        value={core.designationName}
+                        onChange={setC("designationName")}
+                        options={designationOptions}
+                        optionText={designationLabels}
+                      />
+                    ) : (
+                      <F
+                        k="case.designation"
+                        value={core.designationName}
+                        onChange={setC("designationName")}
+                      />
+                    )}
                     <F
                       k="case.gender"
                       kind="select"
@@ -597,6 +716,16 @@ export function IntakeWizard({
                       value={core.eventDate}
                       onChange={setC("eventDate")}
                       hint={tw("f.eventHint")}
+                    />
+                    <F
+                      k="header.pensionCommencementDate"
+                      kind="date"
+                      value={d.header?.pensionCommencementDate}
+                      onChange={(v) => {
+                        pensionCommencementManual.current = true;
+                        header("pensionCommencementDate")(v);
+                      }}
+                      hint={t("pensionCommencementHint")}
                     />
                   </Group>
                 </>
@@ -739,6 +868,7 @@ export function IntakeWizard({
                       value={d.service?.group}
                       onChange={service("group")}
                       options={EMPLOYEE_GROUPS}
+                      optionLabels="intake.enum.GROUP"
                     />
                     <F
                       k="service.officeName"
@@ -1059,14 +1189,14 @@ export function IntakeWizard({
                       />
                       {d.commutation?.opted ? (
                         <>
-                          <F
-                            k="commutation.pct"
-                            showKey="commutation.opted"
-                            required
-                            kind="text"
-                            inputMode="decimal"
-                            value={core.commutationPct}
-                            onChange={setC("commutationPct")}
+                  <F
+                    k="case.commutationPct"
+                    showKey="commutation.opted"
+                    required
+                    kind="text"
+                    inputMode="decimal"
+                    value={core.commutationPct}
+                    onChange={setC("commutationPct")}
                             hint={
                               rules?.commutationMaxPct
                                 ? `≤ ${Math.round(rules.commutationMaxPct * 100)}%`
@@ -1272,9 +1402,9 @@ export function IntakeWizard({
                 />
               ) : null}
 
-              {step === "review" ? <Review issues={issues} onGo={setStep} caseId={caseId} /> : null}
+              {step === "review" ? <Review issues={displayIssues} onGo={setStep} caseId={caseId} /> : null}
 
-              <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-2 border-t-2 border-brand/15 bg-gradient-to-r from-sunken to-brand/[0.03] px-4 py-4 -mx-4 -mb-4 mt-2 sm:-mx-6 sm:-mb-6 sm:px-6">
                 {prevStep ? (
                   <Button type="button" variant="outline" onClick={() => setStep(prevStep)}>
                     {t("back")}
@@ -1312,7 +1442,8 @@ export function IntakeWizard({
           </Card>
         </div>
 
-        <LivePanel preview={preview} family={family} issues={issues} />
+        <LivePanel preview={preview} family={family} issues={displayIssues} />
+        </div>
       </div>
     </IntakeContext.Provider>
   );
@@ -1400,16 +1531,48 @@ function PayStep({
   const t = useTranslations("intake");
   const p = d.pay ?? {};
   const pc = p.payCommissionCode ?? d.header?.payCommissionCode ?? null;
+  const concordance = useResource<PayConcordanceRowView[]>(
+    pc ? "/pay-commissions/concordance-matrix" : null,
+  );
   const months = [...(p.months ?? [])].sort((a, b) => a.month.localeCompare(b.month));
-  const parts = (x: typeof p) => ({
-    payCommissionCode: x.payCommissionCode ?? pc ?? undefined,
-    levelCode: x.levelCode ?? undefined,
-    basicPay: x.basicPay ?? undefined,
-    gradePay: x.gradePay ?? undefined,
-    dearnessPay: x.dearnessPay ?? undefined,
-    npa: x.npa ?? undefined,
-    otherPensionable: x.otherPensionable ?? undefined,
-  });
+  const rowPc = (code: PayCommissionCode | null | undefined) =>
+    (code ?? pc) as (typeof PAY_COMMISSION_CODES)[number] | undefined;
+  const parts = (x: typeof p) => {
+    const c = rowPc(x.payCommissionCode ?? pc);
+    return {
+      payCommissionCode: x.payCommissionCode ?? pc ?? undefined,
+      levelCode: x.levelCode ?? undefined,
+      basicPay: x.basicPay ?? undefined,
+      gradePay: c === "6PC" ? x.gradePay ?? undefined : undefined,
+      dearnessPay: c === "4PC" || c === "5PC" ? x.dearnessPay ?? undefined : undefined,
+      npa: x.npa ?? undefined,
+      otherPensionable: x.otherPensionable ?? undefined,
+    };
+  };
+  const monthNeedsGradePay = (m: PayMonth) => rowPc(m.payCommissionCode) === "6PC";
+  const monthNeedsDearness = (m: PayMonth) => {
+    const c = rowPc(m.payCommissionCode);
+    return c === "4PC" || c === "5PC";
+  };
+  const showGradePayCol = pc === "6PC" || months.some(monthNeedsGradePay);
+  const showDearnessCol =
+    pc === "4PC" || pc === "5PC" || months.some(monthNeedsDearness);
+  useEffect(() => {
+    if (pc && pc !== "6PC" && p.gradePay != null) pay("gradePay")(null);
+  }, [pc, pay, p.gradePay]);
+  useEffect(() => {
+    const raw = p.months;
+    if (!raw?.length) return;
+    let dirty = false;
+    const cleaned = raw.map((m) => {
+      const n = sanitizePayMonthRow(m, pc);
+      if (n.gradePay !== m.gradePay || n.dearnessPay !== m.dearnessPay || n.payCell !== m.payCell) {
+        dirty = true;
+      }
+      return n;
+    });
+    if (dirty) pay("months")(cleaned);
+  }, [p.months, pc, pay]);
   const fill = () => {
     if (!core.eventDate) return;
     const have = new Map(months.map((m) => [m.month, m]));
@@ -1425,8 +1588,8 @@ function PayStep({
     { name: "payCommissionCode", kind: "select", options: PAY_COMMISSION_CODES, width: "6rem" },
     { name: "levelCode", width: "9rem" },
     { name: "basicPay", kind: "number", required: true },
-    { name: "gradePay", kind: "number" },
-    { name: "dearnessPay", kind: "number" },
+    ...(showGradePayCol ? [{ name: "gradePay" as const, kind: "number" as const }] : []),
+    ...(showDearnessCol ? [{ name: "dearnessPay" as const, kind: "number" as const }] : []),
     { name: "npa", kind: "number" },
     { name: "otherPensionable", kind: "number" },
   ];
@@ -1443,12 +1606,27 @@ function PayStep({
           optionLabels="intake.enum.PC"
           required
         />
-        <F
-          k="pay.levelCode"
-          value={p.levelCode}
-          onChange={pay("levelCode")}
-          hint={pc && t.has(`levelHint.${pc}`) ? t(`levelHint.${pc}` as "title") : undefined}
+        <PayLevelFields
+          pc={pc}
+          levelCode={p.levelCode}
+          gradePay={p.gradePay}
+          onLevelCode={(v) => pay("levelCode")(v)}
+          onGradePay={(v) => pay("gradePay")(v)}
         />
+        {concordance.data?.length ? (
+          <PayConcordancePanel
+            rows={concordance.data}
+            payCommission={pc}
+            levelCode={p.levelCode}
+            onPickLevel={(code) => {
+              pay("levelCode")(code);
+              if (pc === "6PC") {
+                const row = concordance.data!.find((r) => r.levelByCommission["6PC"] === code);
+                if (row?.pc6GradePay != null) pay("gradePay")(row.pc6GradePay);
+              }
+            }}
+          />
+        ) : null}
         {pc === "7PC" ? (
           <F
             k="pay.payCell"
@@ -1460,17 +1638,6 @@ function PayStep({
           />
         ) : null}
         <F k="pay.basicPay" kind="number" value={p.basicPay} onChange={pay("basicPay")} />
-        {pc === "6PC" ? (
-          <F
-            k="pay.gradePay"
-            showKey="pay.basicPay"
-            kind="number"
-            value={p.gradePay}
-            onChange={pay("gradePay")}
-            required
-            hint={t("f.pay.gradePayNote")}
-          />
-        ) : null}
         {pc === "5PC" || pc === "4PC" ? (
           <F
             k="pay.dearnessPay"
@@ -1507,7 +1674,7 @@ function PayStep({
         title={t("group.months")}
         hint={t("group.monthsHint")}
         rows={months as (PayMonth & Record<string, unknown>)[]}
-        onChange={(rows) => pay("months")(rows)}
+        onChange={(rows) => pay("months")(rows.map((r) => sanitizePayMonthRow(r as PayMonth, pc)))}
         blank={() =>
           ({
             month: core.eventDate ? `${core.eventDate.slice(0, 8)}01` : "",
@@ -1542,6 +1709,7 @@ function PayStep({
       <Rows<PayFixation & Record<string, unknown>>
         k="pay.fixations"
         title={t("group.fixations")}
+        hint={t("group.fixationsHint")}
         rows={(p.fixations ?? []) as (PayFixation & Record<string, unknown>)[]}
         onChange={(rows) => pay("fixations")(rows)}
         blank={() =>
@@ -1607,25 +1775,31 @@ function DocumentsStep({
     <section className="flex flex-col gap-3" id={fid("documents")}>
       <h3 className="text-lg font-semibold">{t("f.documents")}</h3>
       <p className="text-sm text-ink-muted">{t("documentsNote")}</p>
-      <div className="overflow-x-auto rounded-md border border-line">
+      <div className="overflow-x-auto rounded-lg border border-line shadow-sm">
         <table className="w-full min-w-max text-sm">
-          <thead className="bg-sunken text-left">
+          <thead className="bg-gradient-to-r from-brand/[0.12] to-sunken text-left text-xs font-bold uppercase tracking-wide text-ink">
             <tr>
-              <th className="px-2 py-2">{t("col.document")}</th>
-              <th className="px-2 py-2">{t("col.status")}</th>
-              <th className="px-2 py-2">{t("col.receivedOn")}</th>
-              <th className="px-2 py-2">{t("col.remarks")}</th>
+              <th className="px-3 py-2.5">{t("col.document")}</th>
+              <th className="px-3 py-2.5">{t("col.status")}</th>
+              <th className="px-3 py-2.5">{t("col.receivedOn")}</th>
+              <th className="px-3 py-2.5">{t("col.remarks")}</th>
             </tr>
           </thead>
           <tbody>
-            {sorted.map((doc) => {
+            {sorted.map((doc, rowIdx) => {
               const r = byCode.get(doc.code);
               const missing = issues.some(
                 (i) => i.field === `documents.${doc.code}` && i.severity === "error",
               );
               return (
-                <tr key={doc.code} className="border-t border-line">
-                  <td className="px-2 py-2">
+                <tr
+                  key={doc.code}
+                  className={cn(
+                    "border-t border-line transition-colors hover:bg-brand/[0.03]",
+                    rowIdx % 2 === 1 && "bg-sunken/40",
+                  )}
+                >
+                  <td className="px-3 py-2.5">
                     {doc.nameEn}
                     {doc.mandatory ? (
                       <span
@@ -1639,33 +1813,28 @@ function DocumentsStep({
                     ) : null}
                   </td>
                   <td className="px-1 py-1">
-                    <select
+                    <SelectMenu
                       aria-label={`${t("col.status")}: ${doc.nameEn}`}
-                      className="h-10 rounded-md border border-line-strong bg-surface px-2"
-                      value={r?.status ?? ""}
+                      size="sm"
+                      className="min-w-[10rem]"
+                      value={r?.status ?? "PENDING"}
                       disabled={readOnly}
-                      onChange={(e) =>
-                        set(doc.code, {
-                          status: (e.target.value || "PENDING") as DocumentCheck["status"],
-                        })
+                      options={CHECK_STATUSES.map((s) => ({
+                        value: s,
+                        label: t(`enum.CHECK.${s}`),
+                      }))}
+                      onChange={(v) =>
+                        set(doc.code, { status: (v || "PENDING") as DocumentCheck["status"] })
                       }
-                    >
-                      <option value="">—</option>
-                      {CHECK_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {t(`enum.CHECK.${s}`)}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </td>
                   <td className="px-1 py-1">
-                    <input
-                      type="date"
+                    <DatePicker
                       aria-label={`${t("col.receivedOn")}: ${doc.nameEn}`}
-                      readOnly={readOnly}
-                      className="h-10 rounded-md border border-line-strong bg-surface px-2"
+                      className="min-w-[11rem]"
                       value={r?.receivedOn ?? ""}
-                      onChange={(e) => set(doc.code, { receivedOn: e.target.value || null })}
+                      disabled={readOnly}
+                      onChange={(iso) => set(doc.code, { receivedOn: iso })}
                     />
                   </td>
                   <td className="px-1 py-1">
@@ -1707,6 +1876,9 @@ function Review({
   return (
     <section className="flex flex-col gap-4">
       <p>{errs.length ? t("reviewIntro") : t("readyToSubmit")}</p>
+      {warns.length && !errs.length ? (
+        <p className="text-sm text-ink-muted">{t("warningsDoNotBlock")}</p>
+      ) : null}
       {[errs, warns].map((list, n) =>
         list.length ? (
           <div key={n} className="flex flex-col gap-2">
@@ -1756,6 +1928,7 @@ function LivePanel({
   issues: ReadinessIssue[];
 }) {
   const t = useTranslations("intake");
+  const tw = useTranslations("wf");
   const s = preview?.summary ?? {};
   const q = preview?.qualifyingService;
   const errs = issues.filter((i) => i.severity === "error").length;
@@ -1766,53 +1939,87 @@ function LivePanel({
       className="flex flex-col gap-3 xl:sticky xl:top-4 xl:self-start"
       aria-labelledby="live-title"
     >
-      <Card>
-        <CardContent className="flex flex-col gap-3 pt-5">
-          <h2 id="live-title" className="font-semibold">
-            {t("live")}
-          </h2>
-          <p className="text-xs text-ink-muted">{t("liveHint")}</p>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm" aria-live="polite">
-            <dt className="text-ink-muted">{t("grossService")}</dt>
-            <dd className="tabular">{ymd(q?.gross_service, t)}</dd>
-            <dt className="text-ink-muted">{t("nonQualifying")}</dt>
-            <dd className="tabular">{ymd(q?.non_qualifying, t)}</dd>
-            <dt className="font-medium">{t("qs")}</dt>
-            <dd className="tabular font-semibold">{ymd(q?.qualifying_service, t)}</dd>
-            <dt className="text-ink-muted">{t("halfYears")}</dt>
-            <dd className="tabular">{q?.half_year_units ?? "—"}</dd>
-            <dt className="text-ink-muted">{t("pensionablePay")}</dt>
-            <dd>{amount(s.pensionable_pay)}</dd>
-            {family ? (
-              <>
-                <dt className="font-medium">{t("estFamily")}</dt>
-                <dd className="font-semibold">
-                  {amount(s.enhanced_family_pension ?? s.ordinary_family_pension)}
+      <Card className="overflow-hidden border-brand/25 shadow-md ring-1 ring-brand/10">
+        <div className="border-b border-line bg-gradient-to-br from-brand/[0.14] to-brand/[0.05] px-4 py-3">
+          <div className="flex items-start gap-2">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand text-white shadow-sm">
+              <Calculator className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h2 id="live-title" className="text-sm font-bold uppercase tracking-wide text-brand">
+                {t("live")}
+              </h2>
+              <p className="mt-0.5 text-xs leading-snug text-ink-muted">{t("liveHint")}</p>
+            </div>
+          </div>
+        </div>
+        <CardContent className="flex flex-col gap-3 pt-4">
+          <dl className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2" aria-live="polite">
+            {(
+              [
+                ["grossService", ymd(q?.gross_service, t)],
+                ["nonQualifying", ymd(q?.non_qualifying, t)],
+                ["qs", ymd(q?.qualifying_service, t), true],
+                ["halfYears", q?.half_year_units ?? "—"],
+                ["pensionablePay", amount(s.pensionable_pay)],
+              ] as const
+            ).map(([key, val, highlight]) => (
+              <div
+                key={key}
+                className={
+                  highlight
+                    ? "col-span-1 rounded-md border border-brand/20 bg-brand/10 px-2.5 py-2 sm:col-span-2"
+                    : "rounded-md border border-line/60 bg-sunken/50 px-2.5 py-2"
+                }
+              >
+                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  {t(key)}
+                </dt>
+                <dd className={highlight ? "mt-0.5 text-base font-bold tabular text-brand" : "mt-0.5 font-medium tabular-nums"}>
+                  {val}
                 </dd>
-              </>
-            ) : (
-              <>
-                <dt className="font-medium">{t("estPension")}</dt>
-                <dd className="font-semibold">{amount(s.basic_pension)}</dd>
-              </>
-            )}
-            <dt className="text-ink-muted">{t("estGratuity")}</dt>
-            <dd>{amount(s.gratuity)}</dd>
+              </div>
+            ))}
+            <div className="col-span-1 rounded-md border border-line bg-surface px-2.5 py-2 sm:col-span-2">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                {family ? t("estFamily") : t("estPension")}
+              </dt>
+              <dd className="mt-0.5 text-base font-bold">
+                {family
+                  ? amount(s.enhanced_family_pension ?? s.ordinary_family_pension)
+                  : amount(s.basic_pension)}
+              </dd>
+            </div>
+            <div className="rounded-md border border-line/60 bg-sunken/50 px-2.5 py-2">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                {t("estGratuity")}
+              </dt>
+              <dd className="mt-0.5 font-medium">{amount(s.gratuity)}</dd>
+            </div>
             {s.net_gratuity !== s.gratuity ? (
-              <>
-                <dt className="text-ink-muted">{t("netGratuity")}</dt>
-                <dd>{amount(s.net_gratuity)}</dd>
-              </>
+              <div className="rounded-md border border-line/60 bg-sunken/50 px-2.5 py-2">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  {t("netGratuity")}
+                </dt>
+                <dd className="mt-0.5 font-medium">{amount(s.net_gratuity)}</dd>
+              </div>
             ) : null}
           </dl>
           {preview?.status === "BLOCKED" ? (
-            <p className="text-sm text-status-warn">
-              {t("calcBlocked", { code: preview.blockedCode ?? "" })}
+            <p className="rounded-md border border-status-warn/30 bg-status-warn/10 px-3 py-2 text-sm text-status-warn">
+              {t("calcBlocked", {
+                code: formatBlockedCode(preview.blockedCode, tw, tw.has),
+              })}
             </p>
           ) : null}
-          <p className={cn("text-sm font-medium", errs ? "text-status-bad" : "text-status-good")}>
+          <div
+            className={cn(
+              "rounded-md border px-3 py-2.5 text-sm font-medium",
+              errs ? "border-status-bad/30 bg-status-bad/10 text-status-bad" : "border-status-good/30 bg-status-good/10 text-status-good",
+            )}
+          >
             {t("issuesCount", { count: errs })}
-          </p>
+          </div>
         </CardContent>
       </Card>
     </aside>

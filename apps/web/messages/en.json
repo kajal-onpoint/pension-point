@@ -1,6 +1,6 @@
 {
   "common": {
-    "draftSample": "DRAFT / SAMPLE",
+    "draftSample": "",
     "sampleData": "Sample data. All names and amounts are synthetic.",
     "close": "Close",
     "language": "Language",
@@ -915,7 +915,10 @@
       "title": "Pay commissions",
       "intro": "Each pay commission is a dated pay structure: scales (4th, 5th), pay bands with grade pay (6th) or a pay matrix (7th). A state commission is in force here from the date this corporation adopts its GR in GR configuration. You can record a new commission, such as an 8th one, or your own tables for a state commission; a second user approves it. Case entry and pay checks use whichever commission was in force on the date.",
       "tabList": "Commissions",
+      "tabConcordance": "CPC concordance",
       "tabTools": "Pay check and fitment",
+      "concordanceRefIntro": "Platform reference linking 4th through 7th CPC scales (36 rows). Update seed/pay/cpc-concordance-reference.v0.json and re-run db:seed; per-commission concordance on each commission record is edited on the commission detail screen.",
+      "concordanceEmpty": "No concordance rows loaded. Run database migration 0720 and pnpm db:seed.",
       "code": "Code",
       "codeHint": "Short code such as 7PC or 8PC. Using a state code records your own tables for it.",
       "name": "Name",
@@ -1154,7 +1157,31 @@
       "gratuity": "Gratuity",
       "enhancedFamily": "Enhanced family pension",
       "ordinaryFamily": "Ordinary family pension",
-      "enhancedUntil": "Enhanced rate until"
+      "enhancedUntil": "Enhanced rate until",
+      "halfYears": "Half-year units",
+      "input": {
+        "date_of_joining": "Date of joining",
+        "date_of_retirement": "Date of retirement",
+        "from": "From",
+        "to": "To",
+        "type": "Type",
+        "gross": "Gross service",
+        "non_qualifying": "Non-qualifying",
+        "added": "Added service",
+        "qualifying_service": "Qualifying service",
+        "monthly_pay": "Monthly emoluments",
+        "pensionable_pay": "Pensionable pay",
+        "basic_pension": "Basic pension",
+        "qualifying_service_years": "Qualifying service (years)"
+      },
+      "blocked": {
+        "INVALID_INPUT": "Some case data is incomplete or inconsistent",
+        "INVALID_RULE_VALUE": "A rule value in the master data is invalid",
+        "RULE_NOT_FOUND": "A required rule is not configured for this date",
+        "INVALID_INPUT:monthly_pay": "Enter the full number of months required for average pay",
+        "INVALID_INPUT:half_year_units": "Qualifying service half-years could not be derived",
+        "INVALID_INPUT:breaks": "Break dates must fall within service and be in order"
+      }
     },
     "f": {
       "department": "Department",
@@ -1224,6 +1251,10 @@
     "openIntro": "Opening a month computes every active pensioner's line with the rules for that month and compares it with last month.",
     "open": "Open month",
     "empty": "No months yet.",
+    "emptyWithPensioners": "{count, plural, one {# active pensioner — open a month above to build the roll.} other {# active pensioners — open a month above to build the roll.}}",
+    "emptyOpenSuggestedMonth": "{count, plural, one {# approved pensioner is not on a roll yet. Open {month} above (pension commencement).} other {# approved pensioners — open {month} above for pension commencement.}}",
+    "activePensionersHint": "Open roll month {month} or later (pension commencement).",
+    "unchangedRollHint": "No amount changes from last month. Showing all pensioners on this roll.",
     "monthTitle": "Roll for {month}",
     "treasury": "Treasury",
     "treasury_": {
@@ -1381,6 +1412,71 @@
   "intake": {
     "title": "Pension case papers",
     "newIntro": "Enter the case the way the pension file is built: service book, last pay certificate, pension papers and no-dues. Save a draft at any step; the case can be submitted once nothing is missing.",
+    "formNoticeTitle": "Official inward — pension case papers",
+    "mandatoryLegend": "Fields marked with an asterisk (*) are mandatory for this step.",
+    "stepProgress": "Step {current} of {total}: {label}",
+    "progressPct": "{pct}% complete",
+    "guideTitle": "Before you begin",
+    "guide": {
+      "tip1": "Complete each step left to right; later steps unlock after the case is created.",
+      "tip2": "Mandatory fields are marked with * — validation runs when you leave a field.",
+      "tip3": "Use Save draft often; live figures on the right update as pay and service are entered."
+    },
+    "newDraft": "New inward (not saved)",
+    "draftRef": "Case ref.",
+    "saving": "Saving…",
+    "autosaveHint": "Changes are saved only when you use Save draft or Save and continue.",
+    "nameMrAutoHint": "Filled from the English name (ITRANS). Edit here to override.",
+    "pensionCommencementHint": "Usually the day after retirement or death. You can override if rules require.",
+    "payConcordance": {
+      "intro": "Central Pay Commission concordance (from pay-commission master). Click a row to set the level for the selected commission.",
+      "levelPickHint": "Choose pay band, scale or matrix level from the list (or pick a row in the table below).",
+      "loadingLevels": "Loading pay levels…",
+      "gradePayPickHint": "Grade pay for the selected pay band / level.",
+      "sn": "S.No.",
+      "pc4": "4th CPC (w.e.f. 01-01-1986)",
+      "pc5": "5th CPC (w.e.f. 01-01-1996)",
+      "pc6": "6th CPC (w.e.f. 01-01-2006)",
+      "pc7": "7th CPC (w.e.f. 01-01-2016)",
+      "pc4Scale": "Pay scale",
+      "pc5Grade": "Grade",
+      "pc5Scale": "Pay scale",
+      "pc6Band": "Pay band / scale",
+      "pc6BandRange": "Band / scale range",
+      "pc6Gp": "Grade pay",
+      "pc7Level": "Level",
+      "pc7Range": "Pay range",
+      "adminNote": "Rows are loaded from the platform CPC concordance reference (admin: pay-commissions). Data marked VERIFY must be checked against Revised Pay Rules."
+    },
+    "warningsDoNotBlock": "Yellow items are reminders only; you can still submit when there are no red errors.",
+    "stepHint": {
+      "employee": "Category, department, and employee particulars that appear on the inward register.",
+      "personal": "Identity, contact and addresses as per service book and pension papers.",
+      "service": "Service book entries: appointments, qualifying periods and breaks in service.",
+      "pay": "Last pay certificate and ten months of pensionable emoluments.",
+      "family": "Nominees and family members entitled under the rules.",
+      "bank": "Account for pension disbursement (masked account; IFSC as per treasury norms).",
+      "commutation": "Commutation option and gratuity-related payments, if applicable.",
+      "recoveries": "Outstanding recoveries and no-dues certificates from departments.",
+      "otherBenefits": "Leave encashment, GPF and other items recorded with the file.",
+      "documents": "Checklist of papers received; originals verified before marking received.",
+      "review": "Summary of gaps before calculation and submission from the case screen."
+    },
+    "validate": {
+      "required": "This field is required.",
+      "pan": "Enter a valid PAN (e.g. ABCDE1234F).",
+      "mobile": "Enter a valid 10-digit Indian mobile number.",
+      "email": "Enter a valid email address.",
+      "aadhaarLast4": "Enter exactly 4 digits.",
+      "ifsc": "Enter a valid IFSC (e.g. SBIN0123456).",
+      "accountLast4": "Enter exactly 4 digits of the account number.",
+      "pin": "Enter a valid 6-digit PIN code.",
+      "commutationPct": "Enter a percentage between 0 and 100.",
+      "number": "Enter a valid number.",
+      "heightCm": "Enter height in centimetres (e.g. 168.5).",
+      "dojAfterDob": "Date of joining must be after date of birth.",
+      "eventAfterDoj": "Event date must be on or after date of joining."
+    },
     "saveDraft": "Save draft",
     "saveNext": "Save and continue",
     "createNext": "Create case and continue",
@@ -1455,7 +1551,8 @@
     "group": {
       "periods": "Periods of service",
       "periodsHint": "Every spell of service from the service book, including service in another local body or government. Mark non-pensionable spells as not qualifying.",
-      "breaks": "Breaks and non-qualifying periods",
+      "breaks": "Breaks and non-qualifying service",
+      "fixationsHint": "Chronological pay fixation / increment steps before retirement (orders from the service book), alongside the LPC.",
       "breaksHint": "Break types come from the rules in force; a condoned break counts as service.",
       "exit": "Retirement or exit order",
       "added": "Added service (weightage)",
@@ -1498,7 +1595,8 @@
         "caseSource": "How the case started",
         "inwardNo": "Inward no.",
         "inwardDate": "Inward date",
-        "applicationDate": "Application date"
+        "applicationDate": "Application date",
+        "pensionCommencementDate": "Pension commencement date"
       },
       "personal": {
         "nameMr": "Name in Marathi",
@@ -1774,12 +1872,23 @@
         "M": "Male",
         "F": "Female",
         "O": "Other"
+      },
+      "GROUP": {
+        "A": "Group A",
+        "B": "Group B",
+        "C": "Group C",
+        "D": "Group D"
       }
     },
     "ready": {
       "required": "{field} is required",
       "schemeNotCalculated": "NPS and RNPS cases are recorded only; the pension is not calculated",
+      "dojAfterDob": "Date of joining must be after date of birth",
+      "eventAfterDoj": "Event date must be on or after date of joining",
       "firstAppointmentAfterJoining": "First appointment cannot be after joining this body",
+      "regularisationBeforeFirstAppointment": "Regularisation cannot be before the date of first appointment",
+      "confirmationBeforeRegularisation": "Confirmation cannot be before the date of regularisation",
+      "commencementBeforeEvent": "Pension commencement cannot be before the event date",
       "proceedingsPending": "Proceedings are pending: gratuity may be withheld",
       "dateOrder": "The end date is before the start date",
       "otherBodyService": "Service in another body: liability share to be settled",

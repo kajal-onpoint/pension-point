@@ -7,7 +7,7 @@
  * its own scales. A second tab checks a pay against a level and fixes pay into a new commission,
  * the same checks the case intake uses.
  */
-import type { PayCommissionView, PayFitView, PayLevelsView } from "@pp/shared";
+import type { PayCommissionView, PayConcordanceRowView, PayFitView, PayLevelsView } from "@pp/shared";
 import {
   Button,
   DataTable,
@@ -39,6 +39,7 @@ import {
   useResource,
   useTableLabels,
 } from "../admin-kit";
+import { PayConcordancePanel } from "../../cases/intake/pay-concordance-panel";
 import { PayCommissionDialog } from "./pay-form";
 
 const TONE: Record<string, StatusTone> = {
@@ -64,15 +65,34 @@ export function PayCommissions() {
       <Tabs defaultValue="list">
         <TabsList>
           <TabsTrigger value="list">{t("admin.pay.tabList")}</TabsTrigger>
+          <TabsTrigger value="concordance">{t("admin.pay.tabConcordance")}</TabsTrigger>
           <TabsTrigger value="tools">{t("admin.pay.tabTools")}</TabsTrigger>
         </TabsList>
         <TabsContent value="list">
           <ListTab />
         </TabsContent>
+        <TabsContent value="concordance">
+          <ConcordanceTab />
+        </TabsContent>
         <TabsContent value="tools">
           <ToolsTab />
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function ConcordanceTab() {
+  const t = useTranslations();
+  const errorText = useErrorText();
+  const rows = useResource<PayConcordanceRowView[]>("/pay-commissions/concordance-matrix");
+  if (rows.loading) return <p className="text-ink-muted">{t("common.loading")}</p>;
+  if (rows.error) return <Notice kind="error">{errorText(rows.error)}</Notice>;
+  if (!rows.data?.length) return <p className="text-ink-muted">{t("admin.pay.concordanceEmpty")}</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="max-w-3xl text-sm text-ink-muted">{t("admin.pay.concordanceRefIntro")}</p>
+      <PayConcordancePanel rows={rows.data} payCommission={null} />
     </div>
   );
 }

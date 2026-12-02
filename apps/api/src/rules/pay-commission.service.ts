@@ -10,6 +10,7 @@
  */
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  buildCpcConcordanceMatrix,
   checkPay,
   composeTenantPayCommissions,
   fitPay,
@@ -22,6 +23,7 @@ import type {
   PayCheckInput,
   PayCheckView,
   PayCommissionView,
+  PayConcordanceRowView,
   PayFitInput,
   PayFitView,
   PayLevelsView,
@@ -156,6 +158,27 @@ export class PayCommissionService {
         version: t.version,
       },
     };
+  }
+
+  /** 4th–7th CPC concordance rows for pay step (platform reference; falls back to composed commission chains). */
+  async concordanceMatrix(): Promise<PayConcordanceRowView[]> {
+    const ref = await this.repo.concordanceReference();
+    if (ref.length > 0) return ref;
+    const { composed } = await this.composed();
+    return buildCpcConcordanceMatrix(composed).map((r) => ({
+      sn: r.sn,
+      pc4Scale: r.pc4Scale,
+      pc5Grade: r.pc5Grade,
+      pc5Scale: r.pc5Scale,
+      pc6PayBand: r.pc6PayBand,
+      pc6BandRange: r.pc6BandRange,
+      pc6GradePay: r.pc6GradePay,
+      pc7Level: r.pc7Level,
+      pc7PayRange: r.pc7PayRange,
+      levelByCommission: Object.fromEntries(
+        Object.entries(r.levelByCommission).filter((e): e is [string, string] => e[1] != null),
+      ),
+    }));
   }
 
   /** Levels of a commission as the tenant uses it (its own tables win over the state ones). */

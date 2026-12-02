@@ -64,12 +64,15 @@ export function RollList({ canOpen }: { canOpen: boolean }) {
   const { data, loading, error } = useResource<{
     items: RollMonthItem[];
     activePensioners: number;
+    suggestedOpenMonth?: string | null;
+    eligibleForSuggestedMonth?: number;
   }>("/roll-months");
   const items = data?.items ?? [];
   const [month, setMonth] = useState("");
   const [busy, setBusy] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
-  const suggested = nextMonth(items[0]?.month);
+  const suggested =
+    data?.suggestedOpenMonth ?? nextMonth(items[0]?.month);
 
   const open = async () => {
     setBusy(true);
@@ -113,7 +116,6 @@ export function RollList({ canOpen }: { canOpen: boolean }) {
         accessorKey: "pensionerCount",
         header: t("pensioners"),
         cell: (c) => <span className="tabular">{c.getValue<number>()}</span>,
-        meta: { hideBelow: "md" },
       },
       {
         accessorKey: "net",
@@ -148,6 +150,19 @@ export function RollList({ canOpen }: { canOpen: boolean }) {
   );
 
   const latest = items[0];
+  const active = data?.activePensioners ?? 0;
+  const eligible = data?.eligibleForSuggestedMonth ?? active;
+  const pendingCommencement = active > eligible;
+  const emptyLabel = loading
+    ? tw("loading")
+    : active > 0 && items.length === 0
+      ? pendingCommencement && data?.suggestedOpenMonth
+        ? t("emptyOpenSuggestedMonth", {
+            count: active,
+            month: data.suggestedOpenMonth,
+          })
+        : t("emptyWithPensioners", { count: active })
+      : t("empty");
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6">
@@ -156,6 +171,11 @@ export function RollList({ canOpen }: { canOpen: boolean }) {
         <StatCard
           label={t("activePensioners")}
           value={<span className="tabular">{data?.activePensioners ?? "—"}</span>}
+          hint={
+            pendingCommencement && data?.suggestedOpenMonth
+              ? t("activePensionersHint", { month: data.suggestedOpenMonth })
+              : undefined
+          }
         />
         <StatCard
           label={t("latestMonth")}
@@ -201,7 +221,7 @@ export function RollList({ canOpen }: { canOpen: boolean }) {
         onRowActivate={(r) => router.push(`/roll/${r.id}`)}
         labels={{
           caption: t("title"),
-          empty: loading ? tw("loading") : t("empty"),
+          empty: emptyLabel,
           columns: tw("columns"),
           sortAscending: tw("sortAsc"),
           sortDescending: tw("sortDesc"),

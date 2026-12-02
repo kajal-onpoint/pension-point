@@ -3,7 +3,7 @@
  * unit-tested without a database. No pension figure is computed here: the engine does that
  * from rule revisions (CLAUDE.md §2.2, §2.3).
  */
-import type { CaseInput as EngineCaseInput } from "@pp/rules-engine";
+import { Decimal, type CaseInput as EngineCaseInput } from "@pp/rules-engine";
 import { payRowTotal, type CaseDetails } from "@pp/shared";
 
 export interface CaseRecord {
@@ -124,7 +124,28 @@ export interface CalcSummary {
   enhanced_until: string | null;
 }
 
-const s = (v: unknown): string | null => (v === undefined || v === null ? null : String(v));
+const s = (v: unknown): string | null => {
+  if (v === undefined || v === null) return null;
+  if (typeof v === "string") return v;
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  if (v instanceof Decimal) return v.toString();
+  if (typeof v === "object") {
+    try {
+      const asDec = new Decimal(v as Decimal.Value);
+      return asDec.toString();
+    } catch {
+      return null;
+    }
+  }
+  return String(v);
+};
+
+/** Engine outputs hold Decimal instances; JSON and summaries need plain strings. */
+export function serialiseEngineOutputs<T>(outputs: T): T {
+  return JSON.parse(
+    JSON.stringify(outputs, (_key, v) => (v instanceof Decimal ? v.toString() : v)),
+  ) as T;
+}
 
 export function summarise(outputs: Record<string, unknown>): CalcSummary {
   const o = outputs as {

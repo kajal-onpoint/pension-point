@@ -230,6 +230,7 @@ export const BUILTIN_ROLE_TEMPLATES: Readonly<Record<BuiltinRoleCode, readonly P
       "roll.view",
       "roll.verify",
       "bill.approve",
+      "bill.sign",
       "adjustment.view",
       "adjustment.approve",
       "rules.view",
@@ -245,6 +246,7 @@ export const BUILTIN_ROLE_TEMPLATES: Readonly<Record<BuiltinRoleCode, readonly P
     DISBURSING: [
       "case.view.all",
       "case.action.stage",
+      "doc.issue",
       "pensioner.view",
       "pensioner.edit",
       "pensioner.event.record",

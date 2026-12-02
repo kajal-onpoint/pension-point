@@ -108,6 +108,14 @@ const money = z.coerce.number().min(0).max(100_000_000);
 const optMoney = money.nullable().optional();
 const optBool = z.boolean().nullable().optional();
 const optInt = (max: number) => z.number().int().min(0).max(max).nullable().optional();
+/** Up to one decimal place (avoids Zod `multipleOf(0.1)` float false positives e.g. 168). */
+const optHeightCm = z
+  .number()
+  .min(0)
+  .max(300)
+  .refine((n) => Math.abs(Math.round(n * 10) - n * 10) < 1e-6, "At most one decimal place")
+  .nullable()
+  .optional();
 const optEnum = <T extends readonly [string, ...string[]]>(v: T) => z.enum(v).nullable().optional();
 
 export const addressSchema = z
@@ -134,6 +142,7 @@ export const caseHeaderSchema = z
     inwardNo: optText(40),
     inwardDate: optDate,
     applicationDate: optDate,
+    pensionCommencementDate: optDate,
   })
   .strict();
 
@@ -149,12 +158,13 @@ export const casePersonalSchema = z
       .regex(/^\d{4}$/, "Last 4 digits only")
       .nullable()
       .optional(),
-    pan: z
-      .string()
-      .regex(/^[A-Z]{5}\d{4}[A-Z]$/, "PAN looks like ABCDE1234F")
-      .nullable()
-      .optional(),
-    heightCm: optInt(250),
+    pan: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() ? v.trim().toUpperCase() : v),
+      z
+        .union([z.string().regex(/^[A-Z]{5}\d{4}[A-Z]$/, "PAN looks like ABCDE1234F"), z.null()])
+        .optional(),
+    ),
+    heightCm: optHeightCm,
     identificationMark1: optText(120),
     identificationMark2: optText(120),
     bloodGroup: optText(5),
@@ -509,6 +519,86 @@ const empty = (v: unknown): boolean =>
   (Array.isArray(v) && v.length === 0) ||
   (typeof v === "object" && !Array.isArray(v) && Object.values(v as object).every(empty));
 
+type StructuralOpts = { shown?: (fieldKey: string) => boolean };
+
+/**
+ * Cross-field date and order checks. Run on the client while typing and from `caseReadiness`
+ * (same messages on the field and in review).
+ */
+export function intakeStructuralIssues(
+  core: ReadinessCore,
+  d: CaseDetails,
+  opts?: StructuralOpts,
+): ReadinessIssue[] {
+  const shown = opts?.shown ?? (() => true);
+  const out: ReadinessIssue[] = [];
+  const push = (
+    section: ReadinessIssue["section"],
+    field: string,
+    code: string,
+    severity: ReadinessIssue["severity"] = "error",
+    params?: ReadinessIssue["params"],
+  ) =>
+    out.push(
+      params ? { section, field, code, severity, params } : { section, field, code, severity },
+    );
+
+  const s = d.service ?? {};
+  const h = d.header ?? {};
+  const pay = d.pay ?? {};
+
+  if (core.dateOfBirth && core.dateOfJoining && core.dateOfJoining <= core.dateOfBirth)
+    push("case", "case.dateOfJoining", "dojAfterDob");
+  if (core.dateOfJoining && core.eventDate && core.eventDate < core.dateOfJoining)
+    push("case", "case.eventDate", "eventAfterDoj");
+
+  if (s.dateOfFirstAppointment && core.dateOfJoining && s.dateOfFirstAppointment > core.dateOfJoining)
+    push("service", "service.dateOfFirstAppointment", "firstAppointmentAfterJoining");
+  if (
+    s.dateOfFirstAppointment &&
+    s.regularisationDate &&
+    s.regularisationDate < s.dateOfFirstAppointment
+  )
+    push("service", "service.regularisationDate", "regularisationBeforeFirstAppointment");
+  if (s.regularisationDate && s.confirmationDate && s.confirmationDate < s.regularisationDate)
+    push("service", "service.confirmationDate", "confirmationBeforeRegularisation");
+
+  if (core.eventDate && h.pensionCommencementDate && h.pensionCommencementDate < core.eventDate)
+    push("header", "header.pensionCommencementDate", "commencementBeforeEvent");
+
+  if (shown("service.periods"))
+    for (const [i, per] of (s.periods ?? []).entries()) {
+      if (per.fromDate && per.toDate && per.toDate < per.fromDate)
+        push("service", `service.periods.${i}.toDate`, "dateOrder");
+    }
+
+  if (shown("service.breaks"))
+    for (const [i, b] of (s.breaks ?? []).entries()) {
+      if (b.fromDate && b.toDate && b.toDate < b.fromDate)
+        push("service", `service.breaks.${i}.toDate`, "dateOrder");
+      if (
+        core.dateOfJoining &&
+        core.eventDate &&
+        b.fromDate &&
+        b.toDate &&
+        (b.fromDate < core.dateOfJoining || b.toDate > core.eventDate)
+      )
+        push("service", `service.breaks.${i}.fromDate`, "breakOutsideService");
+    }
+
+  for (const [i, fx] of (pay.fixations ?? []).entries())
+    if (fx.effectiveDate && core.eventDate && fx.effectiveDate > core.eventDate)
+      push("pay", `pay.fixations.${i}.effectiveDate`, "afterEvent");
+
+  if (shown("recoveries"))
+    for (const [i, r] of (d.recoveries ?? []).entries()) {
+      if (r.fromDate && r.toDate && r.toDate < r.fromDate)
+        push("recoveries", `recoveries.${i}.toDate`, "dateOrder");
+    }
+
+  return out;
+}
+
 /** Value of each scalar intake field, for the configured "required" check. */
 function fieldValues(core: ReadinessCore, d: CaseDetails): Record<string, unknown> {
   const s = d.service ?? {};
@@ -590,10 +680,8 @@ export function caseReadiness(
   const h = d.header ?? {};
   const s = d.service ?? {};
   const pay = d.pay ?? {};
+  out.push(...intakeStructuralIssues(core, d, { shown }));
   if (h.scheme && h.scheme !== "OPS") push("header", "header.scheme", "schemeNotCalculated");
-
-  if (s.dateOfFirstAppointment && s.dateOfFirstAppointment > core.dateOfJoining)
-    push("service", "service.dateOfFirstAppointment", "firstAppointmentAfterJoining");
   if (s.proceedingsPending)
     push(
       "service",
@@ -603,16 +691,12 @@ export function caseReadiness(
     );
   if (shown("service.periods"))
     for (const [i, per] of (s.periods ?? []).entries()) {
-      if (per.toDate < per.fromDate) push("service", `service.periods.${i}.toDate`, "dateOrder");
       if (per.bodyType !== "THIS_BODY")
         push("service", `service.periods.${i}.bodyType`, "otherBodyService", "warning");
     }
   const breakTypes = new Set(cfg.breakTypes);
   if (shown("service.breaks"))
     for (const [i, b] of (s.breaks ?? []).entries()) {
-      if (b.toDate < b.fromDate) push("service", `service.breaks.${i}.toDate`, "dateOrder");
-      if (b.fromDate < core.dateOfJoining || b.toDate > core.eventDate)
-        push("service", `service.breaks.${i}.fromDate`, "breakOutsideService");
       if (!breakTypes.has(b.breakType))
         push("service", `service.breaks.${i}.breakType`, "unknownBreakType");
       if (b.condoned && !b.condonationOrderRef)
@@ -643,10 +727,6 @@ export function caseReadiness(
       if (m.eolDays) push("pay", `pay.months.${i}.eolDays`, "eolInAverage", "warning");
     }
   }
-  for (const [i, fx] of (pay.fixations ?? []).entries())
-    if (fx.effectiveDate > core.eventDate)
-      push("pay", `pay.fixations.${i}.effectiveDate`, "afterEvent");
-
   const members = d.family?.members ?? [];
   if (family && members.filter((m) => m.isClaimant).length !== 1)
     push("family", "family.members", "oneClaimant");
@@ -684,8 +764,6 @@ export function caseReadiness(
 
   if (shown("recoveries"))
     for (const [i, r] of (d.recoveries ?? []).entries()) {
-      if (r.fromDate && r.toDate && r.toDate < r.fromDate)
-        push("recoveries", `recoveries.${i}.toDate`, "dateOrder");
       if (
         r.instalmentsTotal != null &&
         r.instalmentsPaid != null &&

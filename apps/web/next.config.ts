@@ -1,5 +1,9 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+
+const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
@@ -11,6 +15,7 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:4000";
 
 const config: NextConfig = {
+  outputFileTracingRoot: monorepoRoot,
   transpilePackages: ["@pp/shared", "@pp/ui"],
   poweredByHeader: false,
   async rewrites() {

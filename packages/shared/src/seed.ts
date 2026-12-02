@@ -352,6 +352,17 @@ export const tenantSeedSchema = z
       .optional(),
     number_series: numberSeriesSchema.optional(),
     users_sample: z.array(z.record(z.unknown())).optional(),
+    roles_custom: z
+      .array(
+        z
+          .object({
+            code: z.string().min(1),
+            name_en: z.string().min(1),
+            permissions: z.array(z.string().min(1)),
+          })
+          .passthrough(),
+      )
+      .optional(),
     workflows: z.array(workflowSeedSchema).optional(),
     cycle_settings: cycleSettingsSchema.optional(),
     integrations: integrationsSchema.optional(),

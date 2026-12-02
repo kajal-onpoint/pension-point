@@ -16,7 +16,20 @@
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "APP_DATABASE_URL",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "API_PORT",
+        "API_ORIGIN",
+        "TENANT_BASE_DOMAINS",
+        "AUTH_COOKIE_SECURE",
+        "AUTH_MFA_DISABLED",
+        "AUTH_JWT_SECRET",
+        "AUTH_MFA_KEY",
+        "NODE_ENV"
+      ]
     }
   }
 }

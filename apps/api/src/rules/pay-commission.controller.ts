@@ -63,6 +63,12 @@ export class PayCommissionController {
   }
 
   @RequireAnyPermission("rules.view", "case.create", "case.view.scope", "case.view.all")
+  @Get("concordance-matrix")
+  concordanceMatrix() {
+    return this.pay.concordanceMatrix();
+  }
+
+  @RequireAnyPermission("rules.view", "case.create", "case.view.scope", "case.view.all")
   @Get(":code/levels")
   levels(@Param("code") c: string) {
     return this.pay.levels(code(c));

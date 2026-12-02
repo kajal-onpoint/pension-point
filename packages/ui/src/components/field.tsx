@@ -11,17 +11,9 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "../cn.js";
-
-interface FieldContextValue {
-  id: string;
-  hintId?: string;
-  errorId?: string;
-  invalid: boolean;
-  required: boolean;
-}
-
-const FieldContext = createContext<FieldContextValue | null>(null);
+import { FieldContext, type FieldContextValue } from "./field-context.js";
 
 /** Props every control picks up from its surrounding <Field>. */
 function useFieldControl(props: {
@@ -43,11 +35,13 @@ function useFieldControl(props: {
 
 export interface FieldProps {
   label: ReactNode;
-  /** Help text under the label, e.g. "DD/MM/YYYY". */
+  /** Help text below the control (keeps multi-column grids aligned). */
   hint?: ReactNode;
   /** Validation message (already translated). Presence marks the control invalid. */
   error?: ReactNode;
   required?: boolean;
+  /** Reserve hint row height when `hint` is absent (intake / data-entry grids). */
+  reserveHintSpace?: boolean;
   /** Override the generated control id (needed for error-summary links). */
   id?: string;
   className?: string;
@@ -63,6 +57,7 @@ export function Field({
   hint,
   error,
   required = false,
+  reserveHintSpace = false,
   id,
   className,
   children,
@@ -76,10 +71,13 @@ export function Field({
     ...(hint ? { hintId: `${controlId}-hint` } : {}),
     ...(error ? { errorId: `${controlId}-error` } : {}),
   };
+  const showHintSlot = Boolean(hint) || reserveHintSpace;
+  const footerMin = reserveHintSpace ? "min-h-[3.25rem]" : "";
+
   return (
     <FieldContext.Provider value={ctx}>
-      <div className={cn("flex flex-col gap-1.5", className)}>
-        <Label htmlFor={controlId}>
+      <div className={cn("grid w-full min-w-0 grid-rows-[auto_2.75rem_auto] gap-1.5", className)}>
+        <Label htmlFor={controlId} className="line-clamp-2 min-h-[2.75rem] self-start leading-snug">
           {label}
           {required ? (
             <span aria-hidden className="ml-0.5 text-status-bad">
@@ -87,16 +85,26 @@ export function Field({
             </span>
           ) : null}
         </Label>
-        {hint ? (
-          <p id={ctx.hintId} className="text-sm text-ink-muted">
-            {hint}
-          </p>
-        ) : null}
-        {children}
-        {error ? (
-          <p id={ctx.errorId} className="text-sm font-medium text-status-bad">
-            {error}
-          </p>
+        <div className="flex min-w-0 items-center">{children}</div>
+        {error || showHintSlot ? (
+          <div className={cn("flex items-start", footerMin)}>
+            {error ? (
+              <p id={ctx.errorId} className="text-sm font-medium leading-snug text-status-bad">
+                {error}
+              </p>
+            ) : (
+              <p
+                id={hint ? ctx.hintId : undefined}
+                className={cn(
+                  "text-xs leading-snug text-ink-muted",
+                  !hint && reserveHintSpace && "invisible",
+                )}
+                {...(hint ? {} : { "aria-hidden": true })}
+              >
+                {hint ?? "\u00a0"}
+              </p>
+            )}
+          </div>
         ) : null}
       </div>
     </FieldContext.Provider>
@@ -108,7 +116,7 @@ export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElem
 }
 
 const control = [
-  "w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink",
+  "w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink",
   "placeholder:text-ink-muted/70 transition-[border-color,box-shadow] duration-150",
   "hover:border-ink-muted focus-visible:border-brand-2 focus-visible:outline-none",
   "focus-visible:ring-3 focus-visible:ring-brand-2/25",
@@ -148,15 +156,39 @@ export function Textarea({
   );
 }
 
-/** Native select: fully accessible and fast for long code lists (designations, IFSC). */
-export function Select({
+/** Native `<select>` — use {@link SelectMenu} for shadcn-style dropdowns in forms. */
+export function NativeSelect({
   className,
   ref,
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) {
   const a11y = useFieldControl(props);
-  return <select ref={ref} className={cn(control, "h-11 pr-8", className)} {...props} {...a11y} />;
+  return (
+    <div className="relative w-full">
+      <select
+        ref={ref}
+        className={cn(
+          control,
+          "h-11 cursor-pointer appearance-none rounded-lg border-line-strong pr-10 font-medium shadow-sm",
+          "bg-[linear-gradient(to_bottom,var(--color-surface)_0%,color-mix(in_oklab,var(--color-sunken)_35%,var(--color-surface))_100%)]",
+          "hover:border-brand/40 hover:shadow",
+          "focus-visible:border-brand focus-visible:ring-brand/20",
+          "[&>option]:bg-surface [&>option]:font-normal",
+          className,
+        )}
+        {...props}
+        {...a11y}
+      />
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-brand"
+        aria-hidden
+      />
+    </div>
+  );
 }
+
+/** @deprecated Prefer {@link NativeSelect} for native HTML; use {@link SelectMenu} for Radix UI. */
+export const Select = NativeSelect;
 
 export interface ErrorSummaryProps {
   title: ReactNode;

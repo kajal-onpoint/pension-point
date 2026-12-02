@@ -15,6 +15,7 @@ import {
   BUILTIN_ROLE_TEMPLATES,
   checkPassword,
   DEFAULT_AUTH_POLICY,
+  isPermissionCode,
   PLATFORM_PERMISSIONS,
 } from "../packages/shared/src/index.js";
 import type pg from "pg";
@@ -26,6 +27,12 @@ export interface SampleUser {
   designation: string | null;
   scope: "ALL" | { departments?: string[]; offices?: string[] };
   roles: string[];
+}
+
+export interface CustomRoleSeed {
+  code: string;
+  name_en: string;
+  permissions: string[];
 }
 
 const ROLE_NAMES: Record<string, string> = {
@@ -65,6 +72,30 @@ async function idsByCode(
   return map;
 }
 
+export async function seedCustomRoles(
+  client: pg.ClientBase,
+  tenantId: string,
+  customRoles: CustomRoleSeed[],
+): Promise<void> {
+  for (const role of customRoles) {
+    for (const p of role.permissions) {
+      if (!isPermissionCode(p)) throw new Error(`seed-users: ${role.code} has unknown permission ${p}`);
+    }
+    const r = await client.query<{ id: string }>(
+      `INSERT INTO roles (tenant_id, code, name_en, is_builtin) VALUES ($1, $2, $3, false)
+       ON CONFLICT (tenant_id, code) DO NOTHING RETURNING id`,
+      [tenantId, role.code, role.name_en],
+    );
+    const id = r.rows[0]?.id;
+    if (!id) continue;
+    await client.query(
+      `INSERT INTO role_permissions (tenant_id, role_id, permission_code)
+       SELECT $1, $2, unnest($3::text[])`,
+      [tenantId, id, role.permissions],
+    );
+  }
+}
+
 export async function seedBuiltinRoles(client: pg.ClientBase, tenantId: string): Promise<void> {
   for (const code of BUILTIN_ROLE_CODES) {
     const r = await client.query<{ id: string }>(
@@ -87,10 +118,12 @@ export async function seedUsers(
   tenantId: string,
   usersSample: SampleUser[],
   password: string,
+  customRoles: CustomRoleSeed[] = [],
 ): Promise<{ created: number; skipped: number }> {
   const problems = checkPassword(DEFAULT_AUTH_POLICY, password);
   if (problems.length) throw new Error(`SEED_DEV_PASSWORD fails the password policy: ${problems}`);
   await seedBuiltinRoles(client, tenantId);
+  if (customRoles.length > 0) await seedCustomRoles(client, tenantId, customRoles);
 
   const passwordHash = await hash(password, {
     algorithm: 2, // Algorithm.Argon2id (a const enum, not importable under isolatedModules)

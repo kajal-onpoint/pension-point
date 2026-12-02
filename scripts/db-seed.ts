@@ -1,9 +1,11 @@
+import "./load-env.js";
 /**
  * Seed loader (story 0.7). Loads, in one run:
  *   1. the Maharashtra rule baseline   seed/rules/maharashtra-mcs-1982.v0.json
  *   2. the body-type presets           seed/presets/*.json          (ADR-005)
  *   3. the tenants                     seed/tenants/*.json          (TMC, KMC)
  *   4. the pay-commission master       seed/pay/maharashtra-pay-commissions.v0.json
+ *   5. CPC concordance reference       seed/pay/cpc-concordance-reference.v0.json
  *
  *   pnpm db:seed            validate everything, then load (owner role, DATABASE_URL)
  *   pnpm db:seed --check    validate only; touches no database (used in CI)
@@ -20,12 +22,14 @@ import {
   SAMPLE_PLATFORM_USER,
   seedPlatformUser,
   seedUsers,
+  type CustomRoleSeed,
   type SampleUser,
 } from "./seed-users.js";
 import {
   baselineSeedSchema,
   bodyTypePresetSchema,
   payMasterSeedSchema,
+  payConcordanceSeedSchema,
   checkBaseline,
   checkTenantSetup,
   planBaselineRateTables,
@@ -35,6 +39,7 @@ import {
   type BaselineSeed,
   type BodyTypePreset,
   type GrAdoptionSeed,
+  type PayConcordanceSeed,
   type PayMasterSeed,
   type TenantSetup,
 } from "../packages/shared/src/index.js";
@@ -96,6 +101,14 @@ if (payMaster && baseline) {
       errors.push(`seed/${payFile}: ${p.code}: unknown gr_no ${p.gr_no}`);
 }
 
+const concordanceFile = "pay/cpc-concordance-reference.v0.json";
+const payConcordance = parse<PayConcordanceSeed>(
+  payConcordanceSeedSchema,
+  await readJson(concordanceFile),
+  concordanceFile,
+  errors,
+);
+
 const presets: BodyTypePreset[] = [];
 for (const f of (await readdir(join(root, "presets"))).filter((x) => x.endsWith(".json")).sort()) {
   const p = parse<BodyTypePreset>(
@@ -113,6 +126,7 @@ for (const t of new Set(presetTypes.filter((x, i) => presetTypes.indexOf(x) !== 
 
 const setups: TenantSetup[] = [];
 const usersByTenant = new Map<string, SampleUser[]>();
+const customRolesByTenant = new Map<string, CustomRoleSeed[]>();
 const adoptionsByTenant = new Map<string, GrAdoptionSeed>();
 for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(".json")).sort()) {
   const seed = parse(tenantSeedSchema, await readJson(`tenants/${f}`), `tenants/${f}`, errors);
@@ -126,6 +140,10 @@ for (const f of (await readdir(join(root, "tenants"))).filter((x) => x.endsWith(
   errors.push(...checkTenantSetup(setup, baseline).map((e) => `seed/tenants/${f}: ${e}`));
   setups.push(setup);
   usersByTenant.set(setup.identity.code, (seed.users_sample ?? []) as unknown as SampleUser[]);
+  customRolesByTenant.set(
+    setup.identity.code,
+    (seed.roles_custom ?? []) as unknown as CustomRoleSeed[],
+  );
   if (seed.gr_adoptions) {
     adoptionsByTenant.set(setup.identity.code, seed.gr_adoptions);
     const known = new Set((baseline.government_resolutions ?? []).map((g) => g.gr_no));
@@ -607,6 +625,43 @@ try {
       );
     console.log(`ok   pay master ${payMaster?.version}: ${payChanged} loaded or changed`);
 
+    if (payConcordance) {
+      await client.query(`DELETE FROM pay_concordance_reference`);
+      for (const row of payConcordance.rows) {
+        await client.query(
+          `INSERT INTO pay_concordance_reference (
+             sn, pc4_scale, pc5_grade, pc5_scale, pc6_pay_band, pc6_band_range, pc6_grade_pay,
+             pc7_level, pc7_pay_range, level_by_commission, master_version, confidence, source_note
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13)`,
+          [
+            row.sn,
+            row.pc4Scale,
+            row.pc5Grade,
+            row.pc5Scale,
+            row.pc6PayBand,
+            row.pc6BandRange,
+            row.pc6GradePay,
+            row.pc7Level,
+            row.pc7PayRange,
+            JSON.stringify(row.levelByCommission),
+            payConcordance.version,
+            payConcordance.confidence,
+            payConcordance.source ?? null,
+          ],
+        );
+      }
+      await platformAudit(
+        null,
+        "platform.pay_concordance_loaded",
+        "pay_concordance_reference",
+        payConcordance.version,
+        { version: payConcordance.version, rows: payConcordance.rows.length },
+      );
+      console.log(
+        `ok   CPC concordance ${payConcordance.version}: ${payConcordance.rows.length} rows`,
+      );
+    }
+
     if (stats.inserted + stats.updated + stats.superseded > 0) {
       await platformAudit(null, "platform.baseline_loaded", "baseline", id, {
         version: b.version,
@@ -671,7 +726,13 @@ try {
       const sample = usersByTenant.get(t.code) ?? [];
       if (password && sample.length > 0) {
         await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
-        const u = await seedUsers(client, tenantId, sample, password);
+        const u = await seedUsers(
+          client,
+          tenantId,
+          sample,
+          password,
+          customRolesByTenant.get(t.code) ?? [],
+        );
         if (u.created > 0) counts.users = u.created;
       }
       const adoptions = adoptionsByTenant.get(t.code);

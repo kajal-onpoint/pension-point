@@ -4,7 +4,7 @@
  */
 import { Inject, Injectable } from "@nestjs/common";
 import type { PayLevel } from "@pp/rules-engine";
-import type { TenantPayCommissionUpsert } from "@pp/shared";
+import type { PayConcordanceRowView, TenantPayCommissionUpsert } from "@pp/shared";
 import { TenantDb } from "../tenancy/tenant-db.service";
 
 export interface StatePayRow {
@@ -53,6 +53,22 @@ export class PayCommissionRepository {
 
   private get t(): string {
     return this.db.tenantId;
+  }
+
+  concordanceReference(): Promise<PayConcordanceRowView[]> {
+    return this.db.query<PayConcordanceRowView>(
+      `SELECT sn,
+              pc4_scale AS "pc4Scale",
+              pc5_grade AS "pc5Grade",
+              pc5_scale AS "pc5Scale",
+              pc6_pay_band AS "pc6PayBand",
+              pc6_band_range AS "pc6BandRange",
+              pc6_grade_pay AS "pc6GradePay",
+              pc7_level AS "pc7Level",
+              pc7_pay_range AS "pc7PayRange",
+              level_by_commission AS "levelByCommission"
+         FROM pp_list_pay_concordance_reference()`,
+    );
   }
 
   statePay(): Promise<StatePayRow[]> {

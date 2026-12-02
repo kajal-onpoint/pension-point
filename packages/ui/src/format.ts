@@ -44,6 +44,17 @@ export function formatDate(isoDate: string): string {
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
+/** Like formatDate but returns the original string when it is not an ISO date prefix. */
+export function tryFormatDate(value: string): string {
+  const s = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return value;
+  try {
+    return formatDate(s);
+  } catch {
+    return value;
+  }
+}
+
 const ONES = [
   "",
   "One",

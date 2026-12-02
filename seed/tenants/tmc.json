@@ -168,7 +168,28 @@
       "code": "COMMISSIONER",
       "name_en": "Municipal Commissioner",
       "group": "A",
+      "is_approver": true,
       "name_mr": "महापालिका आयुक्त"
+    },
+    {
+      "code": "PERSONNEL_OFFICER_GAD",
+      "name_en": "Personnel Officer (GAD)",
+      "group": "B",
+      "is_approver": true,
+      "name_mr": "कार्मिक अधिकारी (सामान्य प्रशासन)"
+    },
+    {
+      "code": "PENSION_AUDITOR",
+      "name_en": "Pension Auditor / Accountant (Finance)",
+      "group": "A",
+      "is_approver": true,
+      "name_mr": "निवृत्तीवेतन लेखापरीक्षक / लेखापाल (वित्त)"
+    },
+    {
+      "code": "TREASURY_CASHIER",
+      "name_en": "Treasury Cashier / Coordinator",
+      "group": "B",
+      "name_mr": "कोषागार रोखपाल / समन्वयक"
     }
   ],
   "number_series": {
@@ -261,19 +282,93 @@
         "TENANT_ADMIN"
       ],
       "note": "Local dev only. In UAT/prod onPoint acts through support sessions (D-10)."
+    },
+    {
+      "username": "tmc.personnel.gad",
+      "name": "N. Patwardhan (synthetic)",
+      "designation": "PERSONNEL_OFFICER_GAD",
+      "scope": "ALL",
+      "roles": [
+        "APPROVER"
+      ]
+    },
+    {
+      "username": "tmc.dycom.gad",
+      "name": "S. More (synthetic)",
+      "designation": "DY_COMMISSIONER_GAD",
+      "scope": "ALL",
+      "roles": [
+        "APPROVER"
+      ]
+    },
+    {
+      "username": "tmc.pension.auditor",
+      "name": "D. Naik (synthetic)",
+      "designation": "PENSION_AUDITOR",
+      "scope": "ALL",
+      "roles": [
+        "PENSION_FINANCE"
+      ]
+    },
+    {
+      "username": "tmc.commissioner",
+      "name": "[Commissioner] (synthetic)",
+      "designation": "COMMISSIONER",
+      "scope": "ALL",
+      "roles": [
+        "SANCTIONING_AUTHORITY",
+        "LEADERSHIP_READONLY"
+      ]
+    },
+    {
+      "username": "tmc.treasury.cashier",
+      "name": "K. Mhatre (synthetic)",
+      "designation": "TREASURY_CASHIER",
+      "scope": "ALL",
+      "roles": [
+        "TREASURY_OPS"
+      ]
+    }
+  ],
+  "roles_custom": [
+    {
+      "code": "TREASURY_OPS",
+      "name_en": "Treasury operations",
+      "permissions": [
+        "case.view.all",
+        "roll.view",
+        "treasury.update",
+        "recon.import",
+        "report.view"
+      ]
+    },
+    {
+      "code": "PENSION_FINANCE",
+      "name_en": "Pension finance (calculation)",
+      "permissions": [
+        "case.view.scope",
+        "case.view.all",
+        "case.action.stage",
+        "case.approve",
+        "calc.run",
+        "calc.override",
+        "pensioner.view",
+        "report.view"
+      ]
     }
   ],
   "workflows": [
     {
       "processType": "PENSION_CASE_NEW",
-      "version": 1,
+      "version": 3,
       "claimMode": "SHARED",
       "resubmitTo": "RETURNING_STAGE",
+      "note": "TMC stage names per Q-01 table (docs/14 § Q-01); publish after sign-off",
       "stages": [
         {
-          "key": "INITIATE",
+          "key": "SERVICE_VERIFICATION",
           "name": {
-            "en": "Case initiation",
+            "en": "Service verification",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -289,9 +384,9 @@
           "isInitiator": true
         },
         {
-          "key": "DEPT_VERIFY",
+          "key": "DEPARTMENTAL_VERIFICATION",
           "name": {
-            "en": "Department verification",
+            "en": "Departmental verification",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -308,7 +403,7 @@
             "HOLD"
           ],
           "returnTargets": [
-            "INITIATE"
+            "SERVICE_VERIFICATION"
           ],
           "checklist": [
             {
@@ -368,58 +463,113 @@
           }
         },
         {
-          "key": "AMC_SANCTION",
+          "key": "PERSONNEL_AUDIT",
           "name": {
-            "en": "Administrative sanction",
+            "en": "Personnel audit",
             "mr": "[MR translation]"
           },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
-              "ADDL_COMMISSIONER"
+              "PERSONNEL_OFFICER_GAD"
             ],
             "scope": "ALL"
           },
           "actions": [
             "APPROVE",
             "RETURN",
-            "REJECT"
+            "HOLD"
           ],
           "returnTargets": [
-            "INITIATE",
-            "DEPT_VERIFY"
+            "SERVICE_VERIFICATION",
+            "DEPARTMENTAL_VERIFICATION"
           ],
           "checklist": [
             {
-              "key": "retirement_type_and_date_are_correct",
+              "key": "career_history_and_promotions_verified",
               "label": {
-                "en": "Retirement type and date are correct",
+                "en": "Career history, promotions and pay fixation verified",
                 "mr": "[MR translation]"
               }
             },
             {
-              "key": "pension_papers_are_complete",
+              "key": "step_ups_and_pay_fixation_checked",
               "label": {
-                "en": "Pension papers are complete",
-                "mr": "[MR translation]"
-              }
-            },
-            {
-              "key": "case_is_within_sanctioning_powers",
-              "label": {
-                "en": "Case is within sanctioning powers",
+                "en": "Step-ups and pay fixation orders checked",
                 "mr": "[MR translation]"
               }
             }
           ],
-          "slaDays": 5,
-          "condition": null,
-          "note": "TMC to confirm whether AMC sanction applies to all cases or is conditional (Q-01)"
+          "slaDays": 5
         },
         {
-          "key": "AUDIT",
+          "key": "ADMIN_CLEARANCE",
           "name": {
-            "en": "Audit check",
+            "en": "Admin clearance",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "DY_COMMISSIONER_GAD"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "SERVICE_VERIFICATION",
+            "PERSONNEL_AUDIT"
+          ],
+          "checklist": [
+            {
+              "key": "service_book_and_qs_certified",
+              "label": {
+                "en": "Service book and qualifying service certified for Finance",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 5
+        },
+        {
+          "key": "PENSION_CALCULATION",
+          "name": {
+            "en": "Pension calculation",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "PENSION_AUDITOR"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN"
+          ],
+          "returnTargets": [
+            "SERVICE_VERIFICATION",
+            "ADMIN_CLEARANCE"
+          ],
+          "checklist": [
+            {
+              "key": "pension_gratuity_cvp_dcrg_calculated",
+              "label": {
+                "en": "Pension, gratuity (DCRG), and commutation (CVP) calculated and verified",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 5
+        },
+        {
+          "key": "PRE_AUDIT",
+          "name": {
+            "en": "Pre-audit",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -434,7 +584,8 @@
             "RETURN"
           ],
           "returnTargets": [
-            "INITIATE"
+            "SERVICE_VERIFICATION",
+            "PENSION_CALCULATION"
           ],
           "checklist": [
             {
@@ -469,9 +620,9 @@
           "slaDays": 7
         },
         {
-          "key": "AUTHORIZE",
+          "key": "FINANCE_APPROVAL",
           "name": {
-            "en": "Authorization & PPO",
+            "en": "Finance approval",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -487,8 +638,8 @@
             "RETURN"
           ],
           "returnTargets": [
-            "INITIATE",
-            "AUDIT"
+            "SERVICE_VERIFICATION",
+            "PRE_AUDIT"
           ],
           "checklist": [
             {
@@ -513,25 +664,77 @@
               }
             },
             {
-              "key": "ppo_details_checked",
+              "key": "amounts_match_finance_calculation",
               "label": {
-                "en": "PPO details checked",
+                "en": "Authorized amounts match Finance calculation sheet",
                 "mr": "[MR translation]"
               }
             }
           ],
           "slaDays": 5,
           "onApprove": [
-            "SNAPSHOT_CALC",
-            "ISSUE_PPO",
-            "ISSUE_GPO",
-            "ISSUE_CPO"
+            "SNAPSHOT_CALC"
           ]
         },
         {
-          "key": "SETUP",
+          "key": "EXECUTIVE_SANCTION",
           "name": {
-            "en": "Pension account setup",
+            "en": "Executive sanction",
+            "mr": "[MR translation]"
+          },
+          "assignee": {
+            "type": "DESIGNATION",
+            "designations": [
+              "ADDL_COMMISSIONER",
+              "COMMISSIONER"
+            ],
+            "scope": "ALL"
+          },
+          "actions": [
+            "APPROVE",
+            "RETURN",
+            "REJECT"
+          ],
+          "returnTargets": [
+            "SERVICE_VERIFICATION",
+            "DEPARTMENTAL_VERIFICATION",
+            "PERSONNEL_AUDIT",
+            "ADMIN_CLEARANCE",
+            "PENSION_CALCULATION",
+            "PRE_AUDIT",
+            "FINANCE_APPROVAL"
+          ],
+          "checklist": [
+            {
+              "key": "retirement_type_and_date_are_correct",
+              "label": {
+                "en": "Retirement type and date are correct",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "pension_papers_are_complete",
+              "label": {
+                "en": "Pension papers are complete",
+                "mr": "[MR translation]"
+              }
+            },
+            {
+              "key": "case_is_within_sanctioning_powers",
+              "label": {
+                "en": "Case is within sanctioning powers",
+                "mr": "[MR translation]"
+              }
+            }
+          ],
+          "slaDays": 5,
+          "condition": null,
+          "note": "TMC to confirm whether executive sanction applies to all cases or is conditional (Q-01)"
+        },
+        {
+          "key": "PPO_GENERATION",
+          "name": {
+            "en": "PPO generation",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -546,9 +749,17 @@
             "RETURN"
           ],
           "returnTargets": [
-            "AUTHORIZE"
+            "FINANCE_APPROVAL",
+            "EXECUTIVE_SANCTION"
           ],
           "checklist": [
+            {
+              "key": "ppo_gpo_cpo_issued",
+              "label": {
+                "en": "PPO, GPO and CPO issued to pensioner",
+                "mr": "[MR translation]"
+              }
+            },
             {
               "key": "pension_account_opened_with_nodal",
               "label": {
@@ -573,6 +784,9 @@
           ],
           "slaDays": 5,
           "onApprove": [
+            "ISSUE_PPO",
+            "ISSUE_GPO",
+            "ISSUE_CPO",
             "CREATE_PENSIONER",
             "ADD_TO_ROLL"
           ]
@@ -581,7 +795,8 @@
     },
     {
       "processType": "MONTHLY_BILL",
-      "version": 1,
+      "version": 3,
+      "note": "TMC stage names per Q-01: DDO bill processing, treasury release, bank payment (Q-01)",
       "stages": [
         {
           "key": "PREPARE",
@@ -687,9 +902,9 @@
           "dueDay": 18
         },
         {
-          "key": "APPROVE_BILL",
+          "key": "BILL_PROCESSING",
           "name": {
-            "en": "Approve roll & generate bill",
+            "en": "Bill processing",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -706,28 +921,14 @@
           "returnTargets": [
             "PREPARE"
           ],
-          "onApprove": [
-            "GENERATE_BILL"
-          ],
-          "dueDay": 20
-        },
-        {
-          "key": "SIGN_SEND",
-          "name": {
-            "en": "Sign & send to treasury",
-            "mr": "[MR translation]"
-          },
-          "assignee": {
-            "type": "DESIGNATION",
-            "designations": [
-              "CAFO"
-            ],
-            "scope": "ALL"
-          },
-          "actions": [
-            "APPROVE"
-          ],
           "checklist": [
+            {
+              "key": "consolidated_bill_prepared_20_25",
+              "label": {
+                "en": "Consolidated monthly pension bill prepared (between 20th and 25th)",
+                "mr": "[MR translation]"
+              }
+            },
             {
               "key": "bill_totals_and_bank_wise_breakup",
               "label": {
@@ -738,21 +939,22 @@
             {
               "key": "head_of_account_and_certificate",
               "label": {
-                "en": "Head of account and certificate checked",
+                "en": "Head of account, DDO certificates and signatory checked",
                 "mr": "[MR translation]"
               }
             }
           ],
           "onApprove": [
+            "GENERATE_BILL",
             "GENERATE_PAYMENT_FILE",
             "SUBMIT_TREASURY"
           ],
-          "allowSameActor": true
+          "dueDay": 20
         },
         {
-          "key": "TREASURY",
+          "key": "PAYMENT_PROCESSING",
           "name": {
-            "en": "Treasury processing",
+            "en": "Payment processing",
             "mr": "[MR translation]"
           },
           "assignee": {
@@ -760,23 +962,33 @@
           },
           "actions": [
             "STATUS_UPDATE"
-          ]
+          ],
+          "note": "Partner bank / treasury credits; status updates only"
         },
         {
-          "key": "RECONCILE",
+          "key": "TREASURY_RELEASE",
           "name": {
-            "en": "Reconcile payments",
+            "en": "Treasury release",
             "mr": "[MR translation]"
           },
           "assignee": {
             "type": "DESIGNATION",
             "designations": [
-              "PENSION_CELL"
+              "TREASURY_CASHIER"
             ],
             "scope": "ALL"
           },
           "actions": [
             "APPROVE"
+          ],
+          "checklist": [
+            {
+              "key": "treasury_payment_archive_imported",
+              "label": {
+                "en": "Cleared payment archive uploaded after fund-liquidity reconciliation",
+                "mr": "[MR translation]"
+              }
+            }
           ],
           "onApprove": [
             "CLOSE_MONTH"

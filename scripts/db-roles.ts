@@ -8,6 +8,7 @@
  *   DATABASE_URL=... APP_DB_PASSWORD=... pnpm db:roles
  *   DATABASE_URL=... pnpm db:roles --check      # verify only, change nothing
  */
+import "./load-env.js";
 import pg from "pg";
 
 const url = process.env.DATABASE_URL;

@@ -30,6 +30,7 @@ export const INTAKE_FIELDS: readonly IntakeFieldDef[] = [
   { key: "header.inwardNo", section: "header" },
   { key: "header.inwardDate", section: "header" },
   { key: "header.applicationDate", section: "header" },
+  { key: "header.pensionCommencementDate", section: "header" },
   // B. identity
   { key: "case.employeeNo", section: "case" },
   { key: "personal.sevaarthId", section: "personal" },

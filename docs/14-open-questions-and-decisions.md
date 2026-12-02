@@ -25,10 +25,26 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | D-18 | Seed loading rules (story 0.7). Baseline revisions load as ACTIVE in the platform baseline, keeping the file's CONFIRMED_OBS/CANDIDATE/TO_CONFIRM as a separate `confidence`; the engine blocks on TO_CONFIRM (NULL) values. ACTIVE in the baseline does not make a value usable by a tenant: a tenant calculation may use a baseline value only after that tenant has adopted it through a GR adoption approved by its Accounts checker (ADR-005 §5), and the engine never uses an unadopted value for a tenant. The confidence stays visible on the rules workbench and in calculation lineage. A parameter without its own `effective_from` takes the file's `default_revision` dates, so set `effective_from` explicitly when a GR starts a new period. Tenant seed rule overrides load as DRAFT only. Re-running the seed creates missing tenant rows and never overwrites existing tenant configuration; a baseline row a calculation has used is never edited (the run fails). Presets are versioned: changing one needs a new version number. **Implemented 1 Dec 2026 (migration 0700):** the resolver uses only adopted GRs; TMC and KMC get sample adoptions (source SEED, labelled as samples) at the statewide dates, and the TMC sample leaves the DR 60% GR unadopted so the adoption flow can be shown | 30 Nov 2026 | Product/domain lead (adoption condition), seed loader thread |
 | D-19 | Generic by configuration. Any question that differs between corporations (case papers and field order, pay-commission eras, GR adoption dates, revision method, gratuity emoluments basis, notional increment, benefits in the same file, liability shares) is answered by tenant or platform configuration, never by code and never by waiting for a tenant. GR configuration is the centre: an admin adds any old or new GR (identity, effective and adoption dates, applicability by event date, category, pay commission and group, new cases vs existing pensioners) with its rule changes (parameters, rate tables, option choices, intake requirements), approved maker-checker, and behaviour follows by statutory event date. Pay commissions are admin data. Employee ID is the tenant's own code; Sevaarth ID is an optional field, hidden until a tenant enables it | 1 Dec 2026 | Product Owner |
 
+## B1. UAT feedback (2 Dec 2026 — intake/calc)
+| Item | Status | Notes |
+|---|---|---|
+| PAN accepts lowercase / mixed case | Fixed | Uppercase on save + validation |
+| Height decimals | Fixed | cm with 0.1 step |
+| Invalid numeric shows NaN | Fixed | Shows validation message |
+| Designation dropdown | Fixed | Tenant master designations on `/cases/form-options` |
+| Pension commencement date | Fixed | Field + default day after event |
+| Other benefits step | Hidden | Step removed from wizard (TMC UAT) |
+| Pay fixation history | Documented | Hint on pay fixation table |
+| Service breaks label (MR) | Updated | खंड व अपात्र सेवा कालावधी |
+| Other-body service blocks submit | Clarified | Severity is **warning** only; review screen notes warnings do not block |
+| Total service round-off | Open | `qs_fraction_rule` in rules revision (Q-36); needs TMC Accounts sign-off |
+| Gratuity incorrect | Open | Needs golden case + Q-04 (emoluments basis, ceiling) |
+| Commutation factor table | Open | `COMMUTATION_FACTOR` in rate tables; admin rules UI Q-05 |
+
 ## B. Open questions — to confirm with each corporation (TMC first)
 | ID | Question | Area | Owner | Blocks |
 |---|---|---|---|---|
-| Q-01 | Exact approval chain and delegation of powers (designations, thresholds for AMC sanction, final authority) | Workflow | TMC GAD/Accounts | 1.5 config |
+| Q-01 | Exact approval chain and delegation of powers (designations, thresholds for AMC sanction, final authority). **Candidate mapping and workflow v2** are in [§ Q-01 below](#q-01--tmc-roles-permissions-and-approval-chain-candidate). | Workflow | TMC GAD/Accounts | 1.5 config |
 | Q-02 | Does TMC follow MCS Pension Rules 1982 as-is? List of local General Body resolutions | Rules | TMC Legal/Accounts | 1.7 activation |
 | Q-03 | Pensionable pay basis: average of 10 months, last pay, or higher of the two | Rules | Accounts | calc activation |
 | Q-04 | Gratuity monetary ceiling, emoluments basis (basic vs basic+DA), death gratuity slabs | Rules | Accounts | calc activation |
@@ -69,6 +85,53 @@ Claude: when you hit an unknown, add it here (next ID) and build it as configura
 | Q-39 | Which documents does TMC require per pension category? The baseline matrix (`mandatory_for` on document types) is a draft; Settings > Case intake changes it per tenant. | Process | TMC Pension cell | documents |
 | Q-40 | Non-qualifying service periods entered in the service book are passed to the engine as a break of type `OTHER` (non-qualifying). Should they have their own break type in the `break_types` rule? | Rules | TMC Accounts | QS |
 | Q-41 | Gratuity emoluments: which pay components (basic, grade pay, dearness pay, NPA, DA) count, by pay commission? The papers capture every component; the engine uses the configured `gratuity_emoluments_basis`. | Rules | TMC Accounts | gratuity |
+
+### Q-01 — TMC roles, permissions, and approval chain (candidate)
+
+**Model (unchanged):** authorization = permission from a **builtin or tenant-cloned role** ∧ **posting scope** ∧ **workflow stage assignee**. Officer titles are **designations** in org config, not one permission code each (`docs/08` §3, `packages/shared/src/permissions.ts`).
+
+**Older preset tenants (KMC / body-type presets):** still use the short chain `INITIATE` → `DEPT_VERIFY` → … until each tenant publishes an updated definition.
+
+**TMC candidate `PENSION_CASE_NEW` v3 in `seed/tenants/tmc.json` (sign-off pending):**
+
+| # | Officer | Workflow stage key | Notes |
+|---|---|---|---|
+| — | (draft) | — | Case opened; clerk edits until submit |
+| 2 | Establishment Clerk | `SERVICE_VERIFICATION` | Initiator; compile service book, QS, no-dues; `SUBMIT` |
+| 3 | HOD / Ward Officer | `DEPARTMENTAL_VERIFICATION` | Department records, discipline |
+| 4 | Personnel Officer (GAD) | `PERSONNEL_AUDIT` | Career, promotions, pay fixation |
+| 5 | Dy Commissioner (GAD) | `ADMIN_CLEARANCE` | Forward to Finance |
+| 6 | Pension Auditor / Accountant | `PENSION_CALCULATION` | Pension, CVP, DCRG (`calc.run`) |
+| 7 | Internal Auditor | `PRE_AUDIT` | Pre-audit verification |
+| 8 | CFAO | `FINANCE_APPROVAL` | `SNAPSHOT_CALC` on approve |
+| 9 | MC / AMC | `EXECUTIVE_SANCTION` | **After** finance approval (order confirmed by TMC table) |
+| 10 | Pension Section | `PPO_GENERATION` | `ISSUE_PPO` / `ISSUE_GPO` / `ISSUE_CPO`, pensioner + roll |
+
+**TMC `MONTHLY_BILL` v3 (after roll prepare/verify — unchanged assignees):**
+
+| # | Officer | Stage key | Notes |
+|---|---|---|---|
+| 11 | DDO (CAFO as DDO signatory) | `BILL_PROCESSING` | Consolidated bill ~20th–25th; generate bill + payment file |
+| 12 | Cashier / Treasury Coordinator | `TREASURY_RELEASE` | Upload cleared payment archive; `recon.import` |
+| 13 | Partner Bank | `PAYMENT_PROCESSING` | `SYSTEM` stage; treasury/bank status updates |
+
+| TMC officer role | Designation (seed) | Builtin / tenant role |
+|---|---|---|
+| Establishment Clerk | `EST_CLERK` | `CLERK` |
+| HOD / Ward Officer | `HOD`, `WARD_OFFICER` | `APPROVER` |
+| Personnel Officer (GAD) | `PERSONNEL_OFFICER_GAD` | `APPROVER` |
+| Dy Commissioner (GAD) | `DY_COMMISSIONER_GAD` | `APPROVER` |
+| Pension Auditor / Finance | `PENSION_AUDITOR` | `PENSION_FINANCE` |
+| Internal Auditor | `MUNICIPAL_AUDIT_OFFICER` | `AUDIT` |
+| CFAO | `CAFO` | `ACCOUNTS` |
+| MC / AMC | `ADDL_COMMISSIONER`, `COMMISSIONER` | `SANCTIONING_AUTHORITY` |
+| Pension Section | `PENSION_CELL` | `DISBURSING` |
+| DDO | profile `ddo_code` + CAFO posting | `ACCOUNTS` (`bill.approve`, `bill.sign`) |
+| Treasury Cashier | `TREASURY_CASHIER` | `TREASURY_OPS` |
+
+**Still to confirm with TMC (blocks publish in UAT):** executive sanction conditional thresholds; whether Commissioner and AMC are interchangeable at stage 9; treasury vs own-fund route (Q-11).
+
+**Not RBAC blockers (product backlog):** PPO/GPO/CPO PDF issue (1.13), pensioner portal (Phase 2), treasury reconciliation file UI (Q-11), full DDO bill MTR layout (2.7–2.9).
 
 ## C. Proposed answers loaded as CANDIDATE (D-17, baseline 0.3.0)
 | Q | Proposed answer now in `seed/rules` | Basis |

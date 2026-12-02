@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   caseDetailsSchema,
   caseReadiness,
+  intakeStructuralIssues,
   monthsEnding,
   payRowTotal,
   type CaseDetails,
@@ -50,6 +51,22 @@ const errors = (d: CaseDetails, c = cfg(), k = core) =>
   caseReadiness(k, d, c)
     .filter((i) => i.severity === "error")
     .map((i) => `${i.field}:${i.code}`);
+
+describe("intakeStructuralIssues", () => {
+  it("flags cross-field date order on core and service fields", () => {
+    const codes = intakeStructuralIssues(
+      { ...core, dateOfJoining: "1968-05-15" },
+      { service: { dateOfFirstAppointment: "1995-01-01" } },
+    ).map((i) => i.code);
+    expect(codes).toContain("dojAfterDob");
+    expect(codes).toContain("firstAppointmentAfterJoining");
+    expect(
+      intakeStructuralIssues(core, { service: { dateOfFirstAppointment: "1994-06-01" } }).map(
+        (i) => i.code,
+      ),
+    ).not.toContain("firstAppointmentAfterJoining");
+  });
+});
 
 describe("intake helpers", () => {
   it("adds pay components and lists the averaging window", () => {

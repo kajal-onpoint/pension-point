@@ -132,6 +132,13 @@ export class CasesRepository {
     );
   }
 
+  designations(): Promise<{ id: string; code: string; name_en: string; name_mr: string | null }[]> {
+    return this.db.query(
+      `SELECT id, code, name_en, name_mr FROM designations WHERE tenant_id = $1 AND active = true ORDER BY name_en`,
+      [this.t],
+    );
+  }
+
   async find(id: string): Promise<CaseRow | undefined> {
     const r = await this.db.query<CaseRow>(`${CASE_SELECT} WHERE c.tenant_id = $1 AND c.id = $2`, [
       this.t,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInWords, compareDecimal, formatDate, formatInr } from "./format.js";
+import { amountInWords, compareDecimal, formatDate, formatInr, tryFormatDate } from "./format.js";
 
 describe("formatInr", () => {
   it("uses lakh/crore grouping", () => {
@@ -25,6 +25,13 @@ describe("formatDate", () => {
   it("formats DD/MM/YYYY", () => {
     expect(formatDate("2026-11-30")).toBe("30/11/2026");
     expect(formatDate("2026-04-01T00:00:00Z")).toBe("01/04/2026");
+  });
+});
+
+describe("tryFormatDate", () => {
+  it("formats ISO dates and leaves other text", () => {
+    expect(tryFormatDate("2015-08-01")).toBe("01/08/2015");
+    expect(tryFormatDate("25y 3m 0d")).toBe("25y 3m 0d");
   });
 });
 

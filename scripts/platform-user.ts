@@ -7,6 +7,7 @@
  *
  * The user gets every platform permission and must enrol TOTP at first sign-in.
  */
+import "./load-env.js";
 import { hash } from "@node-rs/argon2";
 import pg from "pg";
 import {

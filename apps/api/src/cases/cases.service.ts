@@ -25,10 +25,11 @@ import type { Principal } from "../auth/ports";
 import { DocNumbers } from "../numbering/doc-numbers.service";
 import { RuleSetService } from "../rules/rule-set.service";
 import { WorkflowRuntime } from "../workflow/workflow-runtime.service";
-import { engineInput, summarise, type CalcSummary } from "./case-calc";
+import { engineInput, serialiseEngineOutputs, summarise, type CalcSummary } from "./case-calc";
 import { CaseDetailsRepository } from "./case-details.repository";
 import { CaseIntakeService, caseRules } from "./case-intake.service";
 import { CasesRepository, type CaseRow } from "./cases.repository";
+import { RollService } from "../roll/roll.service";
 
 export const CASE_PROCESS = "PENSION_CASE_NEW";
 
@@ -127,6 +128,7 @@ export class CasesService {
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(CaseDetailsRepository) private readonly details: CaseDetailsRepository,
     @Inject(CaseIntakeService) private readonly intake: CaseIntakeService,
+    @Inject(RollService) private readonly roll: RollService,
   ) {}
 
   private readinessCore(c: CaseRow) {
@@ -246,6 +248,7 @@ export class CasesService {
     const docs = await this.intake.documentChecklist("SUPERANNUATION");
     return {
       departments,
+      designations: await this.repo.designations(),
       categories: PENSION_CATEGORIES.filter((c) => c !== "PROVISIONAL"),
       payCommissions: PAY_COMMISSION_CODES,
       intake: await this.intake.config(),
@@ -349,7 +352,7 @@ export class CasesService {
     const input = engineInput(c, view.details);
     const rules = await this.rules.forEvent(c.event_date, c.category);
     const result = calculateCase(input, rules);
-    const outputs = JSON.parse(JSON.stringify(result.outputs)) as Record<string, unknown>;
+    const outputs = serialiseEngineOutputs(result.outputs) as Record<string, unknown>;
     const summary = summarise(outputs);
     const runId = await this.repo.insertCalcRun({
       caseId: id,
@@ -401,7 +404,7 @@ export class CasesService {
     const engine = engineInput(record, details);
     const rules = await this.rules.forEvent(input.eventDate, input.category);
     const result = calculateCase(engine, rules);
-    const outputs = JSON.parse(JSON.stringify(result.outputs)) as Record<string, unknown>;
+    const outputs = serialiseEngineOutputs(result.outputs) as Record<string, unknown>;
     const intake = await this.intake.evaluate(
       caseId,
       {
@@ -522,6 +525,7 @@ export class CasesService {
       case "CREATE_PENSIONER": {
         if (!summary?.basic_pension) throw badRequest("case.calc.required");
         const ppo = orders.ppo_no ?? c.case_no;
+        const commencement = nextDay(c.event_date);
         const pensionerId = await this.repo.insertPensioner({
           pensionerNo: ppo,
           ppoNo: ppo,
@@ -535,7 +539,7 @@ export class CasesService {
           cvpAmount: summary.commuted_portion ?? "0",
           cvpFrom: summary.reduction_from,
           cvpRestoredFrom: summary.restoration_date,
-          commencement: nextDay(c.event_date),
+          commencement,
           bankLast4: c.bank_account_last4,
           by,
         });
@@ -546,10 +550,12 @@ export class CasesService {
           entityId: pensionerId,
           after: { caseId: c.id, ppo },
         });
+        await this.roll.syncPensionerIntoPrepareRolls(commencement, by);
         return {};
       }
+      case "ADD_TO_ROLL":
+        return {};
       default:
-        // ADD_TO_ROLL: an ACTIVE pensioner is picked up by the next roll month. Others: later stories.
         return {};
     }
   }

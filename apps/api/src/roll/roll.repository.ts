@@ -112,6 +112,31 @@ export class RollRepository {
     return Number(r[0]?.n ?? 0);
   }
 
+  async eligiblePensionerCount(monthEnd: string): Promise<number> {
+    const r = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM pensioners
+        WHERE tenant_id = $1 AND status = 'ACTIVE' AND commencement_date <= $2::date`,
+      [this.t, monthEnd],
+    );
+    return Number(r[0]?.n ?? 0);
+  }
+
+  async earliestActiveCommencement(): Promise<string | null> {
+    const r = await this.db.query<{ d: string | null }>(
+      `SELECT min(commencement_date)::text AS d FROM pensioners
+        WHERE tenant_id = $1 AND status = 'ACTIVE'`,
+      [this.t],
+    );
+    return r[0]?.d ?? null;
+  }
+
+  prepareMonths(): Promise<Pick<RollMonthRow, "id" | "month">[]> {
+    return this.db.query(
+      `SELECT id, month::text AS month FROM roll_months WHERE tenant_id = $1 AND status = 'PREPARE' ORDER BY month`,
+      [this.t],
+    );
+  }
+
   activePensioners(monthEnd: string): Promise<PensionerRow[]> {
     return this.db.query<PensionerRow>(
       `SELECT id, pensioner_no, date_of_birth::text AS date_of_birth, category, basic_pension::text AS basic_pension,

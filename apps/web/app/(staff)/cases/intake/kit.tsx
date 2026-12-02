@@ -7,10 +7,15 @@
  * issue the API reported for it.
  */
 import { isRequired, isVisible, type IntakeConfig, type ReadinessIssue } from "@pp/shared";
-import { Button, Field, Input, Select, Textarea } from "@pp/ui";
+import { Button, DatePicker, Field, Input, SelectMenu, Textarea, cn } from "@pp/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  intakeFieldLocallyValid,
+  intakeValueEmpty,
+  validateIntakeField,
+} from "./intake-field-validation";
 
 export interface IntakeCtx {
   config: IntakeConfig | null;
@@ -74,6 +79,8 @@ export interface FProps {
   options?: readonly string[];
   /** translation prefix for option labels, e.g. "intake.enum.SCHEME" */
   optionLabels?: string;
+  /** option value → display label (e.g. department id → name) */
+  optionText?: Record<string, string>;
   /** label override key under intake.f (for derived keys like "case.eventDateDeath") */
   labelKey?: string;
   hint?: ReactNode;
@@ -90,71 +97,158 @@ export interface FProps {
 export function F(p: FProps) {
   const ctx = useIntake();
   const t = useTranslations();
+  const ti = useTranslations("intake");
   const label = useFieldLabel();
   const issueText = useIssueText();
   const showKey = p.showKey ?? p.k;
   if (ctx.config && !isVisible(ctx.config, showKey)) return null;
   const required =
     p.required ?? (ctx.config ? isRequired(ctx.config, showKey, ctx.category) : false);
-  const issue = ctx.issues.find((i) => i.field === p.k && i.severity === "error");
+  const rawIssue = ctx.issues.find((i) => i.field === p.k && i.severity === "error");
   const id = fid(p.k);
   const kind = p.kind ?? "text";
   const str = p.value === null || p.value === undefined ? "" : String(p.value);
+  const [touched, setTouched] = useState(false);
+  const [numberDraft, setNumberDraft] = useState<string | null>(null);
+  useEffect(() => {
+    setNumberDraft(null);
+  }, [p.value]);
+  const markTouched = () => setTouched(true);
+  const effectiveValue =
+    kind === "number"
+      ? numberDraft !== null && numberDraft !== ""
+        ? numberDraft
+        : p.value
+      : p.value;
+  const numberInvalid =
+    kind === "number" &&
+    numberDraft !== null &&
+    numberDraft !== "" &&
+    Number.isNaN(Number(numberDraft));
+  const showValidation = touched || Boolean(rawIssue) || !intakeValueEmpty(effectiveValue);
+  const formatKey =
+    showValidation && !numberInvalid ? validateIntakeField(p.k, effectiveValue) : null;
+  const formatError = !showValidation
+    ? undefined
+    : numberInvalid
+      ? ti("validate.number")
+      : formatKey
+        ? ti.has(formatKey)
+          ? ti(formatKey)
+          : formatKey
+        : undefined;
+  const emptyRequired = showValidation && required && intakeValueEmpty(effectiveValue);
+  const requiredError = emptyRequired ? ti("validate.required") : undefined;
+  const hideStaleRequired =
+    rawIssue?.code === "required" && intakeFieldLocallyValid(p.k, effectiveValue, required);
+  const issue = rawIssue && !hideStaleRequired ? rawIssue : undefined;
+  const fieldError = issue ? issueText(issue) : requiredError ?? formatError;
   const set = (raw: string) => {
-    if (kind === "number") p.onChange(raw === "" ? null : Number(raw));
-    else p.onChange(raw === "" ? null : raw);
+    setTouched(true);
+    if (kind === "number") {
+      setNumberDraft(raw);
+      if (raw === "") p.onChange(null);
+      else {
+        const n = Number(raw);
+        if (!Number.isNaN(n)) {
+          const rounded = Math.round(n * 10) / 10;
+          p.onChange(rounded);
+        }
+      }
+      return;
+    }
+    p.onChange(raw === "" ? null : raw);
   };
+  const numberDisplay = kind === "number" && numberDraft !== null ? numberDraft : str;
   let control: ReactNode;
   if (kind === "select" || kind === "bool") {
     const opts = kind === "bool" ? ["true", "false"] : (p.options ?? []);
+    const options = opts.map((o) => ({
+      value: o,
+      label:
+        kind === "bool"
+          ? t(o === "true" ? "intake.yes" : "intake.no")
+          : (p.optionText?.[o] ??
+            (p.optionLabels && t.has(`${p.optionLabels}.${o}`)
+              ? t(`${p.optionLabels}.${o}`)
+              : o)),
+    }));
     control = (
-      <Select
+      <SelectMenu
         value={str}
         disabled={ctx.readOnly}
-        onChange={(e) => {
-          const v = e.target.value;
+        onBlur={markTouched}
+        placeholder={t("wf.f.choose")}
+        options={options}
+        onChange={(v) => {
+          markTouched();
           if (kind === "bool") p.onChange(v === "" ? null : v === "true");
           else p.onChange(v === "" ? null : v);
         }}
-      >
-        <option value="">{t("wf.f.choose")}</option>
-        {opts.map((o) => (
-          <option key={o} value={o}>
-            {kind === "bool"
-              ? t(o === "true" ? "intake.yes" : "intake.no")
-              : p.optionLabels && t.has(`${p.optionLabels}.${o}`)
-                ? t(`${p.optionLabels}.${o}`)
-                : o}
-          </option>
-        ))}
-      </Select>
+      />
+    );
+  } else if (kind === "date") {
+    control = (
+      <DatePicker
+        value={str}
+        disabled={ctx.readOnly}
+        onBlur={markTouched}
+        onChange={(iso) => {
+          markTouched();
+          p.onChange(iso === null ? null : iso);
+        }}
+      />
+    );
+  } else if (kind === "month") {
+    control = (
+      <DatePicker
+        mode="month"
+        value={str}
+        disabled={ctx.readOnly}
+        onBlur={markTouched}
+        onChange={(iso) => {
+          markTouched();
+          p.onChange(iso === null ? null : iso);
+        }}
+      />
     );
   } else if (kind === "textarea") {
     control = (
-      <Textarea value={str} readOnly={ctx.readOnly} onChange={(e) => set(e.target.value)} />
+      <Textarea
+        value={str}
+        readOnly={ctx.readOnly}
+        onBlur={markTouched}
+        onChange={(e) => {
+          markTouched();
+          set(e.target.value);
+        }}
+      />
     );
   } else {
     control = (
       <Input
-        type={kind === "date" ? "date" : kind === "month" ? "month" : "text"}
+        type="text"
         inputMode={p.inputMode ?? (kind === "number" ? "decimal" : undefined)}
-        value={kind === "month" ? str.slice(0, 7) : str}
+        step={kind === "number" && p.k === "personal.heightCm" ? "0.1" : undefined}
+        value={numberDisplay}
         readOnly={ctx.readOnly}
         maxLength={p.maxLength}
-        onChange={(e) =>
-          set(kind === "month" && e.target.value ? `${e.target.value}-01` : e.target.value)
-        }
+        onBlur={markTouched}
+        onChange={(e) => set(e.target.value)}
       />
     );
   }
+  const gridAlign = kind !== "textarea";
+
   return (
     <Field
       id={id}
       label={label(p.k, p.labelKey)}
       required={required}
       hint={p.hint}
-      error={issue ? issueText(issue) : undefined}
-      className={p.className}
+      reserveHintSpace={gridAlign}
+      error={fieldError}
+      className={cn(gridAlign ? undefined : "grid-rows-[auto_auto_auto]", p.className)}
     >
       {control}
     </Field>
@@ -175,10 +269,12 @@ export function Group({
 }) {
   if (!show) return null;
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-1 text-lg font-semibold">{title}</legend>
-      {hint ? <p className="-mt-2 text-sm text-ink-muted">{hint}</p> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+    <fieldset className="flex flex-col gap-4 rounded-lg border border-line border-l-[5px] border-l-brand bg-gradient-to-br from-sunken/80 to-surface p-4 shadow-sm sm:p-5">
+      <legend className="px-1 text-base font-bold text-brand sm:text-lg">{title}</legend>
+      {hint ? <p className="-mt-1 text-sm text-ink-muted">{hint}</p> : null}
+      <div className="grid w-full gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0 [&>*]:w-full">
+        {children}
+      </div>
     </fieldset>
   );
 }
@@ -262,11 +358,11 @@ export function Rows<R extends Record<string, unknown>>({
       ) : (
         <div className="overflow-x-auto rounded-md border border-line">
           <table className="w-full min-w-max text-sm">
-            <thead className="bg-sunken text-left">
+            <thead className="border-b-2 border-brand/20 bg-brand/[0.07] text-left text-ink">
               <tr>
-                <th className="px-2 py-2 font-semibold">#</th>
+                <th className="px-2 py-2.5 text-xs font-bold uppercase tracking-wide">#</th>
                 {columns.map((c) => (
-                  <th key={c.name} scope="col" className="px-2 py-2 font-semibold">
+                  <th key={c.name} scope="col" className="px-2 py-2.5 text-xs font-bold uppercase tracking-wide">
                     {t(`intake.col.${c.name}` as "intake.title")}
                     {c.required ? <span className="ml-0.5 text-status-bad">*</span> : null}
                   </th>
@@ -279,10 +375,15 @@ export function Rows<R extends Record<string, unknown>>({
                 <tr key={i} className="border-t border-line align-top">
                   <td className="px-2 py-2 tabular text-ink-muted">{i + 1}</td>
                   {columns.map((c) => {
+                    const fieldKey = `${prefix}.${i}.${c.name}`;
                     const issue = ctx.issues.find(
-                      (x) => x.field === `${prefix}.${i}.${c.name}` && x.severity === "error",
+                      (x) => x.field === fieldKey && x.severity === "error",
                     );
                     const v = r[c.name];
+                    const colRequired = c.required ?? false;
+                    const hideIssue =
+                      issue && intakeFieldLocallyValid(fieldKey, v, colRequired);
+                    const activeIssue = hideIssue ? undefined : issue;
                     const label = `${t(`intake.col.${c.name}` as "intake.title")} ${i + 1}`;
                     return (
                       <td
@@ -295,11 +396,11 @@ export function Rows<R extends Record<string, unknown>>({
                           value={v}
                           label={label}
                           readOnly={ctx.readOnly}
-                          invalid={!!issue}
+                          invalid={!!activeIssue}
                           onChange={(nv) => update(i, c.name, nv)}
                         />
-                        {issue ? (
-                          <span className="block text-xs text-status-bad">{issueText(issue)}</span>
+                        {activeIssue ? (
+                          <span className="block text-xs text-status-bad">{issueText(activeIssue)}</span>
                         ) : null}
                       </td>
                     );
@@ -340,6 +441,8 @@ function Cell<R>({
   label: string;
   readOnly: boolean;
   invalid: boolean;
+  required?: boolean;
+  fieldKey?: string;
   onChange: (v: unknown) => void;
 }) {
   const t = useTranslations();
@@ -359,25 +462,51 @@ function Cell<R>({
     );
   }
   if (kind === "select") {
+    const options = (col.options ?? []).map((o) => ({
+      value: o,
+      label:
+        col.optionText?.[o] ??
+        (col.optionLabels && t.has(`${col.optionLabels}.${o}`)
+          ? t(`${col.optionLabels}.${o}`)
+          : o),
+    }));
     return (
-      <Select
+      <SelectMenu
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        className={cls}
+        size="sm"
+        value={str}
+        disabled={readOnly}
+        placeholder={t("wf.f.choose")}
+        options={options}
+        onChange={(v) => onChange(v === "" ? null : v)}
+      />
+    );
+  }
+  if (kind === "date") {
+    return (
+      <DatePicker
         aria-label={label}
         aria-invalid={invalid || undefined}
         className={cls}
         value={str}
         disabled={readOnly}
-        onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
-      >
-        <option value="">{t("wf.f.choose")}</option>
-        {(col.options ?? []).map((o) => (
-          <option key={o} value={o}>
-            {col.optionText?.[o] ??
-              (col.optionLabels && t.has(`${col.optionLabels}.${o}`)
-                ? t(`${col.optionLabels}.${o}`)
-                : o)}
-          </option>
-        ))}
-      </Select>
+        onChange={(iso) => onChange(iso)}
+      />
+    );
+  }
+  if (kind === "month") {
+    return (
+      <DatePicker
+        mode="month"
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        className={cls}
+        value={str}
+        disabled={readOnly}
+        onChange={(iso) => onChange(iso)}
+      />
     );
   }
   return (
@@ -385,15 +514,19 @@ function Cell<R>({
       aria-label={label}
       aria-invalid={invalid || undefined}
       className={cls}
-      type={kind === "date" ? "date" : kind === "month" ? "month" : "text"}
+      type="text"
       inputMode={kind === "number" ? "decimal" : undefined}
       readOnly={readOnly}
-      value={kind === "month" ? str.slice(0, 7) : str}
+      value={str}
       onChange={(e) => {
         const raw = e.target.value;
-        if (kind === "number") onChange(raw === "" ? null : Number(raw));
-        else if (kind === "month") onChange(raw ? `${raw}-01` : null);
-        else onChange(raw === "" ? null : raw);
+        if (kind === "number") {
+          if (raw === "") onChange(null);
+          else {
+            const n = Number(raw);
+            if (!Number.isNaN(n)) onChange(n);
+          }
+        } else onChange(raw === "" ? null : raw);
       }}
     />
   );

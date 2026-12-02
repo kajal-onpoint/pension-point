@@ -1,4 +1,17 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { config as loadDotenv } from "dotenv";
 import "reflect-metadata";
+
+let dir = process.cwd();
+for (let i = 0; i < 6; i++) {
+  const envPath = resolve(dir, ".env");
+  if (existsSync(envPath)) {
+    loadDotenv({ path: envPath });
+    break;
+  }
+  dir = resolve(dir, "..");
+}
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";

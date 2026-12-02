@@ -7,7 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev --filter=@pp/api --filter=@pp/web --filter=@pp/worker",
+    "dev": "dotenv -e .env -- turbo run dev --filter=@pp/api --filter=@pp/web --filter=@pp/worker",
+    "dev:stop": "powershell -NoProfile -Command \"Get-NetTCPConnection -LocalPort 3000,4000 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }\"",
     "build": "turbo run build",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
@@ -15,10 +16,17 @@
     "typecheck": "turbo run typecheck && tsc -p tsconfig.json",
     "test": "turbo run test",
     "test:e2e": "playwright test",
+    "db:setup": "tsx scripts/setup-local-db.ts",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
     "db:roles": "tsx scripts/db-roles.ts",
+    "start:db-migrate": "pnpm db:roles && pnpm db:migrate && pnpm db:seed && pnpm db:roles --check",
     "platform:user": "tsx scripts/platform-user.ts"
+  },
+  "pnpm": {
+    "overrides": {
+      "magic-string": "0.30.21"
+    }
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
@@ -27,6 +35,8 @@
     "@types/node": "22.20.7",
     "@types/pg": "8.23.1",
     "eslint": "9.39.5",
+    "dotenv": "16.6.1",
+    "dotenv-cli": "8.0.0",
     "globals": "16.5.0",
     "pg": "8.23.1",
     "prettier": "3.10.1",

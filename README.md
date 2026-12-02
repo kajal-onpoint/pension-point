@@ -43,18 +43,21 @@ This kit is everything Claude (a Claude Project or Claude Code) needs to underst
 
 ## Running the code (Phase 0.1 scaffold)
 
-Requires Node 22+, pnpm 10 (`corepack enable`) and Docker.
+Requires Node 22+, pnpm 10 (`corepack enable`) and Docker (or a local PostgreSQL 16+).
 
 ```bash
 pnpm install
 cp .env.example .env
+# Set SEED_DEV_PASSWORD (12+ chars, 3 character classes) and AUTH_MFA_DISABLED=true for local demos.
 docker compose up -d          # Postgres 16, Redis, MinIO (console :9001), Mailpit (UI :8025)
 pnpm db:migrate               # applies db/migrations/*.sql as app_owner
 pnpm db:seed                  # loads baseline, presets, TMC and KMC (--check: validate only)
-pnpm dev                      # api :4000/api/v1, web :3000, worker
+pnpm dev                      # api :4000/api/v1, web :3000, worker (use pnpm, not npm)
 pnpm lint && pnpm typecheck && pnpm test
 pnpm build && pnpm test:e2e   # Playwright smoke test against the built web app
 ```
+
+**Windows without Docker:** PostgreSQL 17 is often already on port 5432. In pgAdmin as user `postgres`, run `infra/postgres/windows-bootstrap.sql`, or set `POSTGRES_SUPERUSER_URL` in `.env` and run `pnpm db:setup`. Redis/MinIO/Mailpit are optional for first login; start Docker when you need them. If `pnpm dev` fails with port in use, run `pnpm dev:stop` then `pnpm dev` again.
 
 | Path | What |
 |---|---|

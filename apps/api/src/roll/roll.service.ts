@@ -82,6 +82,12 @@ export class RollService {
     const d = await this.wf.describe(
       rows.flatMap((r) => (r.workflow_instance_id ? [r.workflow_instance_id] : [])),
     );
+    const activePensioners = await this.repo.activePensionerCount();
+    const earliest = await this.repo.earliestActiveCommencement();
+    const suggestedOpenMonth = earliest ? earliest.slice(0, 7) : null;
+    const eligibleForSuggested = suggestedOpenMonth
+      ? await this.repo.eligiblePensionerCount(lastDay(suggestedOpenMonth))
+      : 0;
     return {
       items: rows.map((r) => {
         const w = r.workflow_instance_id ? d.get(r.workflow_instance_id) : undefined;
@@ -92,8 +98,25 @@ export class RollService {
           sla: w?.sla ?? "NONE",
         };
       }),
-      activePensioners: await this.repo.activePensionerCount(),
+      activePensioners,
+      suggestedOpenMonth,
+      eligibleForSuggestedMonth: eligibleForSuggested,
     };
+  }
+
+  /** Recompute PREPARE rolls that include this pensioner's commencement month (after case approval). */
+  async syncPensionerIntoPrepareRolls(commencement: string, by: string) {
+    for (const m of await this.repo.prepareMonths()) {
+      const label = monthLabel(m.month);
+      if (commencement > lastDay(label)) continue;
+      await this.generateLines(m.id, label);
+      await this.audit.record({
+        action: "roll.regenerated",
+        entityType: "roll_month",
+        entityId: m.id,
+        after: { reason: "pensioner_from_case", commencement, by },
+      });
+    }
   }
 
   async open(p: Principal, month: string) {
