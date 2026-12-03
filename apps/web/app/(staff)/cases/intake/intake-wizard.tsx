@@ -354,6 +354,10 @@ export function IntakeWizard({
   const [step, setStep] = useState<IntakeStep>(
     (steps as string[]).includes(initialStep ?? "") ? (initialStep as IntakeStep) : "employee",
   );
+  const goStep = (s: IntakeStep) => {
+    setStep(s);
+    if (caseId) router.replace(`/cases/${caseId}/intake?step=${s}`, { scroll: false });
+  };
   const family = core.category === "FAMILY";
 
   const pensionCommencementManual = useRef(Boolean(loaded?.details.header?.pensionCommencementDate));
@@ -474,7 +478,7 @@ export function IntakeWizard({
     }
     setErrors(missing);
     if (missing.length) {
-      setStep("employee");
+      goStep("employee");
       return;
     }
     setBusy(true);
@@ -505,7 +509,7 @@ export function IntakeWizard({
     const v = r.body as LoadedCase;
     setVersion(v.case.version);
     setIssues(v.intake.issues);
-    if (next) setStep(next);
+    if (next) goStep(next);
   };
 
   const idx = steps.indexOf(step);
@@ -526,27 +530,44 @@ export function IntakeWizard({
     ]),
   );
   const designationList = opts.data?.designations ?? [];
-  const designationOptions = designationList.map((x) => x.name_en);
+  const designationOptions = designationList.map((x) => x.code);
   const designationLabels = Object.fromEntries(
     designationList.map((x) => [
-      x.name_en,
+      x.code,
       locale === "mr" && x.name_mr ? x.name_mr : x.name_en,
     ]),
   );
+  const designationSelectValue =
+    designationList.find((x) => x.name_en === core.designationName)?.code ??
+    designationList.find((x) => x.code === core.designationName)?.code ??
+    "";
 
   return (
     <IntakeContext.Provider value={ctx}>
       <div className="flex flex-col gap-3 sm:gap-4">
-        <IntakeStepNav
-          steps={steps}
-          step={step}
-          onStep={setStep}
-          errorsByStep={errorsByStep}
-          caseId={caseId}
-        />
+        <div className="lg:hidden">
+          <IntakeStepNav
+            steps={steps}
+            step={step}
+            onStep={goStep}
+            errorsByStep={errorsByStep}
+            caseId={caseId}
+            layout="horizontal"
+          />
+        </div>
 
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-5">
-        <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)_16rem] xl:gap-5">
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-4 lg:self-start">
+            <IntakeStepNav
+              steps={steps}
+              step={step}
+              onStep={goStep}
+              errorsByStep={errorsByStep}
+              caseId={caseId}
+              layout="vertical"
+            />
+          </aside>
+          <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
           <IntakeFormToolbar caseId={caseId} dirty={dirty} savedAt={savedAt} busy={busy} caseNo={loaded?.case.caseNo} />
           {readOnly ? (
             <p className="rounded-md border border-line bg-sunken p-3">{t("readOnly")}</p>
@@ -668,8 +689,12 @@ export function IntakeWizard({
                       <F
                         k="case.designation"
                         kind="select"
-                        value={core.designationName}
-                        onChange={setC("designationName")}
+                        value={designationSelectValue}
+                        onChange={(code) => {
+                          const v = code === null ? null : String(code);
+                          const row = designationList.find((x) => x.code === v);
+                          setC("designationName")(row?.name_en ?? v);
+                        }}
                         options={designationOptions}
                         optionText={designationLabels}
                       />
@@ -961,6 +986,10 @@ export function IntakeWizard({
                     k="service.breaks"
                     title={t("group.breaks")}
                     hint={t("group.breaksHint")}
+                    tableCtx={{
+                      dateOfJoining: core.dateOfJoining,
+                      eventDate: core.eventDate,
+                    }}
                     rows={(d.service?.breaks ?? []) as (ServiceBreak & Record<string, unknown>)[]}
                     onChange={(rows) => service("breaks")(rows)}
                     blank={() =>
@@ -1396,11 +1425,11 @@ export function IntakeWizard({
                 />
               ) : null}
 
-              {step === "review" ? <Review issues={displayIssues} onGo={setStep} caseId={caseId} /> : null}
+              {step === "review" ? <Review issues={displayIssues} onGo={goStep} caseId={caseId} /> : null}
 
-              <div className="flex flex-wrap items-center gap-2 border-t-2 border-brand/15 bg-gradient-to-r from-sunken to-brand/[0.03] px-4 py-4 -mx-4 -mb-4 mt-2 sm:-mx-6 sm:-mb-6 sm:px-6">
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t-2 border-brand/15 bg-gradient-to-r from-sunken to-brand/[0.03] px-3 py-3 sm:px-4 sm:py-4">
                 {prevStep ? (
-                  <Button type="button" variant="outline" onClick={() => setStep(prevStep)}>
+                  <Button type="button" variant="outline" onClick={() => goStep(prevStep)}>
                     {t("back")}
                   </Button>
                 ) : null}

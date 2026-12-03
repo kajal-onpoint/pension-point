@@ -4,6 +4,7 @@ import type { LoginResponse, LoginStatus, MfaEnrolmentStart } from "@pp/shared";
 import { Button, Field, Input } from "@pp/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PasswordInput } from "../../../../components/password-input";
 import { platformApi } from "../../../../lib/platform-api";
 import { useApiMessage } from "../../../../lib/platform-messages";
 
@@ -98,7 +99,7 @@ export function PlatformLogin({ next }: { next: string }) {
           <Input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
         </Field>
         <Field label={t("password")} required>
-          <Input name="password" type="password" autoComplete="current-password" />
+          <PasswordInput name="password" autoComplete="current-password" required />
         </Field>
         <Button type="submit" loading={busy}>
           {t("submit")}

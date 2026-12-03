@@ -151,6 +151,8 @@
     "subtitle": "Staff sign-in for {tenant}",
     "username": "Username or email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "submit": "Sign in",
     "working": "Please wait…",
     "mfaTitle": "Enter your authenticator code",
@@ -1488,7 +1490,10 @@
       "number": "Enter a valid number.",
       "heightCm": "Enter height in centimetres (e.g. 168.5).",
       "dojAfterDob": "Date of joining must be after date of birth.",
-      "eventAfterDoj": "Event date must be on or after date of joining."
+      "eventAfterDoj": "Event date must be on or after date of joining.",
+      "breakDateOrder": "Break end date must be on or after the start date.",
+      "breakOutsideService": "Break dates must fall between date of joining and the retirement or death date.",
+      "condonationRequired": "Enter the condonation order when the break is marked condoned."
     },
     "saveDraft": "Save draft",
     "saveNext": "Save and continue",

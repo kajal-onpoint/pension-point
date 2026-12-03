@@ -15,6 +15,8 @@ import {
   intakeFieldLocallyValid,
   intakeValueEmpty,
   validateIntakeField,
+  validateIntakeTableField,
+  type ServiceTableContext,
 } from "./intake-field-validation";
 
 export interface IntakeCtx {
@@ -314,6 +316,7 @@ export function Rows<R extends Record<string, unknown>>({
   issuePrefix,
   footer,
   actions,
+  tableCtx,
 }: {
   /** intake field key that controls visibility, e.g. "service.periods" */
   k: string;
@@ -326,9 +329,11 @@ export function Rows<R extends Record<string, unknown>>({
   issuePrefix?: string;
   footer?: ReactNode;
   actions?: ReactNode;
+  tableCtx?: ServiceTableContext;
 }) {
   const ctx = useIntake();
   const t = useTranslations();
+  const ti = useTranslations("intake");
   const issueText = useIssueText();
   if (ctx.config && !isVisible(ctx.config, k)) return null;
   const required = ctx.config ? isRequired(ctx.config, k, ctx.category) : false;
@@ -388,8 +393,15 @@ export function Rows<R extends Record<string, unknown>>({
                     );
                     const v = r[c.name];
                     const colRequired = c.required ?? false;
+                    const tableFormatKey = validateIntakeTableField(
+                      fieldKey,
+                      r as Record<string, unknown>,
+                      colRequired,
+                      tableCtx,
+                    );
                     const hideIssue =
-                      issue && intakeFieldLocallyValid(fieldKey, v, colRequired);
+                      issue &&
+                      intakeFieldLocallyValid(fieldKey, v, colRequired, r as Record<string, unknown>, tableCtx);
                     const activeIssue = hideIssue ? undefined : issue;
                     const label = `${t(`intake.col.${c.name}` as "intake.title")} ${i + 1}`;
                     return (
@@ -403,11 +415,15 @@ export function Rows<R extends Record<string, unknown>>({
                           value={v}
                           label={label}
                           readOnly={ctx.readOnly}
-                          invalid={!!activeIssue}
+                          invalid={!!activeIssue || !!tableFormatKey}
                           onChange={(nv) => update(i, c.name, nv)}
                         />
                         {activeIssue ? (
                           <span className="block text-xs text-status-bad">{issueText(activeIssue)}</span>
+                        ) : tableFormatKey ? (
+                          <span className="block text-xs text-status-bad">
+                            {ti.has(tableFormatKey) ? ti(tableFormatKey) : tableFormatKey}
+                          </span>
                         ) : null}
                       </td>
                     );

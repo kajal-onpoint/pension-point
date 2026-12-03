@@ -5,6 +5,7 @@ import { Button, ErrorSummary, Field, Input } from "@pp/ui";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { PasswordInput } from "../../../components/password-input";
 import { api } from "../../../lib/api-client";
 
 type Step =
@@ -244,7 +245,7 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
             />
           </Field>
           <Field label={t("login.password")} required>
-            <Input name="password" type="password" autoComplete="current-password" required />
+            <PasswordInput name="password" autoComplete="current-password" required />
           </Field>
           <Button type="submit" disabled={busy}>
             {busy ? t("login.working") : t("login.submit")}
@@ -349,18 +350,13 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
         t("login.passwordIntro"),
         <form className="flex flex-col gap-4" onSubmit={onPassword} noValidate>
           <Field label={t("login.currentPassword")} required>
-            <Input
-              name="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
+            <PasswordInput name="currentPassword" autoComplete="current-password" required />
           </Field>
           <Field label={t("login.newPassword")} hint={t("login.passwordRules")} required>
-            <Input name="newPassword" type="password" autoComplete="new-password" required />
+            <PasswordInput name="newPassword" autoComplete="new-password" required />
           </Field>
           <Field label={t("login.confirmPassword")} required>
-            <Input name="confirmPassword" type="password" autoComplete="new-password" required />
+            <PasswordInput name="confirmPassword" autoComplete="new-password" required />
           </Field>
           <Button type="submit" disabled={busy}>
             {busy ? t("login.working") : t("login.passwordSubmit")}
@@ -374,10 +370,10 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
         t("login.inviteIntro"),
         <form className="flex flex-col gap-4" onSubmit={onInvite} noValidate>
           <Field label={t("login.newPassword")} hint={t("login.passwordRules")} required>
-            <Input name="newPassword" type="password" autoComplete="new-password" required />
+            <PasswordInput name="newPassword" autoComplete="new-password" required />
           </Field>
           <Field label={t("login.confirmPassword")} required>
-            <Input name="confirmPassword" type="password" autoComplete="new-password" required />
+            <PasswordInput name="confirmPassword" autoComplete="new-password" required />
           </Field>
           <Button type="submit" disabled={busy}>
             {busy ? t("login.working") : t("login.inviteSubmit")}

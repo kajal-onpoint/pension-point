@@ -23,7 +23,14 @@ export function intakeFieldLocallyValid(
   key: string,
   value: unknown,
   required: boolean,
+  row?: Record<string, unknown>,
+  tableCtx?: ServiceTableContext,
 ): boolean {
+  if (row && key.startsWith("service.breaks.")) {
+    const tableKey = validateIntakeTableField(key, row, required, tableCtx);
+    if (tableKey) return false;
+    return true;
+  }
   if (required && intakeValueEmpty(value)) return false;
   if (!intakeValueEmpty(value) && validateIntakeField(key, value)) return false;
   return true;
@@ -71,6 +78,41 @@ export interface DateChain {
   dateOfBirth: string;
   dateOfJoining: string;
   eventDate: string;
+}
+
+export interface ServiceTableContext {
+  dateOfJoining: string;
+  eventDate: string;
+}
+
+/** Row-level checks for service.breaks.* columns (mirrors caseReadiness structural rules). */
+export function validateIntakeTableField(
+  fieldKey: string,
+  row: Record<string, unknown>,
+  required: boolean,
+  ctx?: ServiceTableContext,
+): string | null {
+  const col = fieldKey.split(".").pop() ?? "";
+  const v = row[col];
+  if (required && intakeValueEmpty(v)) return "validate.required";
+
+  if (!fieldKey.startsWith("service.breaks.")) return null;
+
+  const from = str(row.fromDate);
+  const to = str(row.toDate);
+  if (col === "toDate" && from && to && to < from) return "validate.breakDateOrder";
+  if (col === "fromDate" && from && to && to < from) return "validate.breakDateOrder";
+
+  if (ctx?.dateOfJoining && ctx.eventDate && from && to) {
+    if (from < ctx.dateOfJoining || to > ctx.eventDate) return "validate.breakOutsideService";
+  }
+
+  if (col === "condonationOrderRef" && row.condoned === true && intakeValueEmpty(v))
+    return "validate.condonationRequired";
+
+  if (col === "breakType" && intakeValueEmpty(v)) return "validate.required";
+
+  return null;
 }
 
 export function validateDateChain(c: DateChain): { fieldId: string; key: string }[] {
