@@ -365,4 +365,39 @@ export class CasesRepository {
     );
     return r[0]!.id;
   }
+
+  async listDiscardable(): Promise<
+    {
+      id: string;
+      case_no: string;
+      employee_name: string;
+      category: string;
+      status: string;
+      department_name: string;
+      created_at: Date;
+    }[]
+  > {
+    return this.db.query(
+      `SELECT c.id, c.case_no, c.employee_name, c.category, c.status, d.name_en AS department_name, c.created_at
+         FROM cases c
+         JOIN departments d ON d.id = c.department_id AND d.tenant_id = c.tenant_id
+        WHERE c.tenant_id = $1
+          AND c.status NOT IN ('AUTHORIZED', 'PENSION_ACTIVE')
+          AND c.pensioner_id IS NULL
+          AND coalesce(c.orders ->> 'ppo_no', '') = ''
+          AND coalesce(c.orders ->> 'gpo_no', '') = ''
+          AND coalesce(c.orders ->> 'cpo_no', '') = ''
+          AND NOT EXISTS (
+            SELECT 1 FROM calc_runs cr
+             WHERE cr.tenant_id = c.tenant_id AND cr.case_id = c.id AND cr.is_approved
+          )
+        ORDER BY c.updated_at DESC
+        LIMIT 200`,
+      [this.t],
+    );
+  }
+
+  async discard(id: string, reason: string): Promise<void> {
+    await this.db.query(`SELECT pp_discard_case($1::uuid, $2::text)`, [id, reason]);
+  }
 }

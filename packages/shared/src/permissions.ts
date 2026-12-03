@@ -67,6 +67,7 @@ export const PERMISSION_CATALOGUE = [
   p("case.reject", "case", { ...STAGE, mfa: true }),
   p("case.reassign", "case", { scoped: true }),
   p("case.reopen", "case", { mfa: true, scoped: true }),
+  p("case.discard", "case", { mfa: true }),
   // Calculation
   p("calc.run", "calc", STAGE),
   p("calc.override", "calc", { ...STAGE, mfa: true }),
@@ -205,6 +206,7 @@ export const BUILTIN_ROLE_TEMPLATES: Readonly<Record<BuiltinRoleCode, readonly P
       "roles.manage",
       "delegation.manage",
       "case.reassign",
+      "case.discard",
       "import.run",
       "report.view",
     ],

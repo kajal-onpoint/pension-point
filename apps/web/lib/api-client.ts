@@ -35,7 +35,7 @@ async function csrfToken(tenantCode: string, fresh = false): Promise<string> {
 export async function api<T = unknown>(
   tenantCode: string,
   path: string,
-  init: { method?: "GET" | "POST" | "PUT"; body?: unknown; retryCsrf?: boolean } = {},
+  init: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; retryCsrf?: boolean } = {},
 ): Promise<ApiResult<T>> {
   const method = init.method ?? "GET";
   const headers: Record<string, string> = {

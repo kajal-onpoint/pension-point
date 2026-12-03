@@ -45,7 +45,7 @@ export function useAdmin() {
   const ctx = useContext(AdminContext);
   if (!ctx) throw new Error("useAdmin outside AdminProvider");
   const call = useCallback(
-    <T,>(path: string, init?: { method?: "GET" | "POST" | "PUT"; body?: unknown }) =>
+    <T,>(path: string, init?: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown }) =>
       api<T>(ctx.tenantCode, path, init),
     [ctx.tenantCode],
   );

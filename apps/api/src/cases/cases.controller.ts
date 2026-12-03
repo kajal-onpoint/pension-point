@@ -12,6 +12,7 @@ import {
   Req,
 } from "@nestjs/common";
 import {
+  caseDiscardSchema,
   caseInputSchema,
   caseUpdateSchema,
   intakeAdminSaveSchema,
@@ -33,6 +34,23 @@ export class CasesController {
   @Get()
   list(@Req() req: Request, @Query("view") view?: string) {
     return this.svc.list(principalOf(req), view === "all" ? "all" : "queue");
+  }
+
+  @RequirePermissions("case.discard")
+  @Get("discardable")
+  listDiscardable(@Req() req: Request) {
+    return this.svc.listDiscardable(principalOf(req));
+  }
+
+  @RequirePermissions("case.discard")
+  @Post(":id/discard")
+  @HttpCode(204)
+  async discard(
+    @Req() req: Request,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: unknown,
+  ) {
+    await this.svc.discard(principalOf(req), id, parse(caseDiscardSchema, body));
   }
 
   @RequireAnyPermission("case.create", "case.edit.own")

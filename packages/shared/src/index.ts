@@ -12,6 +12,7 @@ export * from "./number-series.js";
 export * from "./config-dto.js";
 export * from "./workflow.js";
 export * from "./case-details.js";
+export * from "./case-discard.js";
 export * from "./intake-config.js";
 export * from "./gr.js";
 export * from "./pay-commission.js";

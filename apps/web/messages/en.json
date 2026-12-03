@@ -295,6 +295,7 @@
         "notAllowed": "The calculation cannot be run at this stage.",
         "schemeNotCalculated": "NPS and RNPS cases are recorded only; the pension is not calculated."
       },
+      "discard_not_allowed": "This case cannot be discarded. It may be authorised, have issued orders, a pensioner record or an approved calculation.",
       "noWorkflow": "No workflow is published for new cases. Ask your administrator.",
       "notEditable": "This case can only be edited at the initiating stage.",
       "notReady": "The case papers are not complete yet. Open the case papers to see what is missing."
@@ -392,7 +393,8 @@
       "grs": "GR configuration",
       "workflows": "Workflows",
       "intake": "Case intake",
-      "payCommissions": "Pay commissions"
+      "payCommissions": "Pay commissions",
+      "cases": "Discard cases"
     },
     "overviewIntro": "Set up the corporation in this order. Every change is recorded in the audit trail with who made it and when.",
     "stats": {
@@ -410,6 +412,17 @@
       "designations": "Designations, including approving designations",
       "users": "Users and their postings",
       "numberSeries": "Number series for case, PPO, GPO, CPO and bill"
+    },
+    "cases": {
+      "title": "Discard pension cases",
+      "intro": "Remove test or duplicate cases that never received orders and have no pensioner record. Authorised cases cannot be deleted. Every discard is kept in the audit trail with your reason.",
+      "listTitle": "Cases that can be discarded",
+      "department": "Department",
+      "discard": "Discard",
+      "empty": "No cases can be discarded right now.",
+      "loading": "Loading…",
+      "confirmTitle": "Discard this case permanently?",
+      "confirmBody": "Case {caseNo} ({name}) and all intake data will be removed. This cannot be undone."
     },
     "done": "Done",
     "toDo": "To do",

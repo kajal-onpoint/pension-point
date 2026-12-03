@@ -10,6 +10,8 @@ import {
   PAY_COMMISSION_CODES,
   PENSION_CATEGORIES,
   type CaseDetails,
+  type CaseDiscardInput,
+  type DiscardableCaseView,
   scopeOf,
   type CaseInput,
   type CaseStatus,
@@ -560,6 +562,51 @@ export class CasesService {
         return {};
     }
   }
+
+  /** Cases a tenant admin may permanently remove (never authorized / no pensioner). */
+  async listDiscardable(p: Principal): Promise<{ items: DiscardableCaseView[] }> {
+    if (!p.access.permissions.includes("case.discard")) throw forbidden();
+    const rows = await this.repo.listDiscardable();
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        caseNo: r.case_no,
+        employeeName: r.employee_name,
+        category: r.category,
+        status: r.status,
+        departmentName: r.department_name,
+        createdAt: r.created_at.toISOString(),
+      })),
+    };
+  }
+
+  /** Hard-delete an unauthorized case and its intake/workflow rows (reason required; audited). */
+  async discard(p: Principal, id: string, body: CaseDiscardInput): Promise<void> {
+    if (!p.access.permissions.includes("case.discard")) throw forbidden();
+    const c = await this.repo.find(id);
+    if (!c) throw notFound();
+    const before = dto(c);
+    try {
+      await this.repo.discard(id, body.reason);
+    } catch (err) {
+      mapDiscardError(err);
+    }
+    await this.audit.record({
+      action: "case.discarded",
+      entityType: "case",
+      entityId: id,
+      before,
+      reason: body.reason,
+    });
+  }
+}
+
+function mapDiscardError(err: unknown): never {
+  const e = err as { code?: string; constraint?: string };
+  if (e.constraint === "case_discard_reason") throw badRequest("common.reasonRequired");
+  if (e.constraint?.startsWith("case_discard_")) throw badRequest("case.discard_not_allowed");
+  if (e.code === "P0002") throw notFound();
+  throw err;
 }
 
 /** Audit copies of case details: PAN and mobile masked (CLAUDE.md §2.8). */
