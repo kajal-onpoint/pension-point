@@ -16,7 +16,33 @@ type StepNavProps = {
   errorsByStep: Map<IntakeStep, number>;
   caseId: string | null;
   layout?: "horizontal" | "vertical";
+  /** When false, only the step list renders (progress is shown via `IntakeStepProgress`). */
+  showProgress?: boolean;
 };
+
+/** Full-width step progress (sits above the form grid, not inside the step sidebar). */
+export function IntakeStepProgress({
+  steps,
+  step,
+  className,
+}: {
+  steps: IntakeStep[];
+  step: IntakeStep;
+  className?: string;
+}) {
+  const idx = steps.indexOf(step);
+  const progress = Math.round(((idx + 1) / steps.length) * 100);
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border border-line/80 bg-surface shadow-sm",
+        className,
+      )}
+    >
+      <StepProgressHeader idx={idx} total={steps.length} step={step} progress={progress} />
+    </div>
+  );
+}
 
 function StepProgressHeader({
   idx,
@@ -31,7 +57,7 @@ function StepProgressHeader({
 }) {
   const t = useTranslations("intake");
   return (
-    <div className="border-b border-line/70 bg-gradient-to-b from-sunken/40 to-surface px-3 py-2.5 sm:px-4">
+    <div className="bg-gradient-to-b from-sunken/40 to-surface px-3 py-2.5 sm:px-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-xs font-medium text-ink sm:text-sm">
           {t("stepProgress", {
@@ -93,6 +119,7 @@ export function IntakeStepNav({
   errorsByStep,
   caseId,
   layout = "horizontal",
+  showProgress = true,
 }: StepNavProps) {
   const t = useTranslations("intake");
   const idx = steps.indexOf(step);
@@ -140,7 +167,11 @@ export function IntakeStepNav({
       aria-label={t("stepsLabel")}
       className="overflow-hidden rounded-xl border border-line/80 bg-surface shadow-sm"
     >
-      <StepProgressHeader idx={idx} total={steps.length} step={step} progress={progress} />
+      {showProgress ? (
+        <div className="border-b border-line/70">
+          <StepProgressHeader idx={idx} total={steps.length} step={step} progress={progress} />
+        </div>
+      ) : null}
 
       <TooltipProvider>
         {layout === "vertical" ? (
@@ -221,8 +252,13 @@ export function IntakeStepNav({
             })}
           </ol>
         ) : (
-          <div className="border-b border-line/50 bg-surface px-1 py-3 sm:px-2">
-            <ol className="relative flex min-w-0 flex-wrap items-start justify-center gap-2 gap-y-3 px-1 sm:gap-3">
+          <div className="bg-surface px-2 py-3 sm:px-3">
+            <ol
+              className={cn(
+                "flex min-w-0 items-start gap-0 overflow-x-auto pb-0.5",
+                "[scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong",
+              )}
+            >
               {steps.map((s, i) => {
                 const visual = getStepVisual(s, step, i, idx, errorsByStep, caseId);
                 const hintKey = stepHintKey(s);
@@ -238,7 +274,7 @@ export function IntakeStepNav({
                     aria-disabled={visual.locked || undefined}
                     title={visual.locked ? t("stepLockedHint") : undefined}
                     className={cn(
-                      "group/step relative flex min-w-[4.5rem] max-w-[7rem] flex-col items-center gap-1 rounded-lg px-1 py-1 transition-colors",
+                      "group/step relative flex w-full flex-col items-center gap-1.5 rounded-lg px-1.5 py-1 transition-colors",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                       visual.active && "bg-brand/[0.06]",
                       !visual.active && !visual.locked && "hover:bg-sunken/60",
@@ -248,7 +284,7 @@ export function IntakeStepNav({
                     {stepCircle(s, i, visual)}
                     <span
                       className={cn(
-                        "line-clamp-2 text-center text-[10px] leading-tight font-medium sm:text-[11px]",
+                        "line-clamp-2 max-w-[5.5rem] text-center text-[10px] leading-tight font-medium sm:max-w-[6.75rem] sm:text-[11px]",
                         visual.active && "font-semibold text-brand",
                         visual.doneComplete && "text-status-ok",
                         visual.hasErrors && !visual.active && "text-status-bad",
@@ -257,22 +293,45 @@ export function IntakeStepNav({
                     >
                       {t(`step.${s}`)}
                     </span>
+                    {visual.active ? (
+                      <span
+                        className="absolute -bottom-0.5 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-brand"
+                        aria-hidden
+                      />
+                    ) : null}
                   </button>
                 );
 
                 return (
-                  <li key={s} className="shrink-0">
-                    {tooltipContent && !visual.locked ? (
-                      <Tooltip
-                        content={
-                          <span className="block max-w-[16rem] text-left leading-snug">{tooltipContent}</span>
-                        }
+                  <li key={s} className="flex min-w-0 flex-[1_1_0] items-start">
+                    <div className="flex w-[4.25rem] shrink-0 flex-col sm:w-[5.25rem]">
+                      {tooltipContent && !visual.locked ? (
+                        <Tooltip
+                          content={
+                            <span className="block max-w-[16rem] text-left leading-snug">{tooltipContent}</span>
+                          }
+                        >
+                          {stepButton}
+                        </Tooltip>
+                      ) : (
+                        stepButton
+                      )}
+                    </div>
+                    {i < steps.length - 1 ? (
+                      <div
+                        className="mt-[1.375rem] flex h-0.5 min-w-2 flex-1 items-center self-start px-0.5 sm:mt-[1.5rem]"
+                        aria-hidden
                       >
-                        {stepButton}
-                      </Tooltip>
-                    ) : (
-                      stepButton
-                    )}
+                        <span className="relative block h-full w-full overflow-hidden rounded-full bg-line-strong/90">
+                          <span
+                            className={cn(
+                              "absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ease-out",
+                              visual.segmentFilled ? "w-full bg-brand/50" : "w-0 bg-brand",
+                            )}
+                          />
+                        </span>
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}

@@ -61,7 +61,7 @@ import { PayLevelFields } from "./pay-level-fields";
 import { sanitizePayMonthRow } from "./pay-level-options";
 import { suggestMarathiNameFromEnglish } from "./name-transliterate";
 import { IntakeFormToolbar } from "./intake-form-toolbar";
-import { IntakeStepHeader, IntakeStepNav } from "./intake-step-nav";
+import { IntakeStepHeader, IntakeStepNav, IntakeStepProgress } from "./intake-step-nav";
 import { F, Group, IntakeContext, Rows, fid, useIssueText, type Column } from "./kit";
 
 // ---------------------------------------------------------------- state
@@ -545,28 +545,19 @@ export function IntakeWizard({
   return (
     <IntakeContext.Provider value={ctx}>
       <div className="flex flex-col gap-3 sm:gap-4">
-        <div className="lg:hidden">
-          <IntakeStepNav
-            steps={steps}
-            step={step}
-            onStep={goStep}
-            errorsByStep={errorsByStep}
-            caseId={caseId}
-            layout="horizontal"
-          />
-        </div>
+        <IntakeStepProgress steps={steps} step={step} />
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)_16rem] xl:gap-5">
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-4 lg:self-start">
-            <IntakeStepNav
-              steps={steps}
-              step={step}
-              onStep={goStep}
-              errorsByStep={errorsByStep}
-              caseId={caseId}
-              layout="vertical"
-            />
-          </aside>
+        <IntakeStepNav
+          steps={steps}
+          step={step}
+          onStep={goStep}
+          errorsByStep={errorsByStep}
+          caseId={caseId}
+          layout="horizontal"
+          showProgress={false}
+        />
+
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-5">
           <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
           <IntakeFormToolbar caseId={caseId} dirty={dirty} savedAt={savedAt} busy={busy} caseNo={loaded?.case.caseNo} />
           {readOnly ? (
