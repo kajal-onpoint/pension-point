@@ -37,7 +37,7 @@ Railway project: `adaptable-tranquility`, environment `production`, region US Ea
 | `PORT` | @pp/api | `8080` (the public domain targets it) |
 | `AUTH_JWT_SECRET` | @pp/api | random 64 hex chars, set once; rotating it signs everyone out |
 | `AUTH_MFA_KEY` | @pp/api | base64 of 32 random bytes, set once; **never rotate without re-encrypting** `users.mfa_secret_enc`, or every enrolled user loses MFA |
-| `AUTH_MFA_DISABLED` | @pp/api | `true` on the build-phase environment (Praful, 2026-12-01: no authenticator app in this build). Unset or anything else = MFA as documented in docs/08 §2 |
+| `AUTH_MFA_DISABLED` | @pp/api | Omit or any value except `false`: password-only login (build-phase default). Set `false` on @pp/api to enforce TOTP for approvers/admins (docs/08 §2) |
 | `PLATFORM_IP_ALLOWLIST` | @pp/api | **required in production**: comma-separated IPs/CIDRs allowed to reach `/api/v1/platform`; `*` allows any address (trial only) |
 | `SEED_DEV_PASSWORD` | db-migrate (when seeding) | password for the synthetic `users_sample` accounts and the demo platform admin `onpoint.admin` (platform console at `/platform`) |
 | `API_ORIGIN` | Vercel | `https://ppapi-production-4891bdad.up.railway.app` |

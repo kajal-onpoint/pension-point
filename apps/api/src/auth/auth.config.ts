@@ -6,8 +6,9 @@
  *   AUTH_MFA_KEY      base64 of 32 random bytes, encrypts TOTP secrets at rest
  *   AUTH_COOKIE_SECURE "false" only for plain-http local dev
  *   AUTH_ACCESS_TTL_SECONDS  access JWT lifetime (default 3600); refresh still rotates on activity
- *   AUTH_MFA_DISABLED "true" turns TOTP off for every staff and platform user (build-phase demo
- *                     environment only, Praful 2026-12-01). Enrolment screens stay in the code.
+ *   AUTH_MFA_DISABLED "false" enforces TOTP for roles that need it. Any other value (including
+ *                     unset) keeps MFA off (build-phase default, Praful 2026-12-01). Set "false"
+ *                     before go-live.
  *   PLATFORM_IP_ALLOWLIST  comma-separated IPs/CIDRs allowed to reach /platform routes.
  *                     Required in production; "*" explicitly allows any address (avoid
  *                     outside a trial environment). Outside production, unset means any.
@@ -24,7 +25,7 @@ export interface AuthConfig {
   /** How long an invite link stays usable. */
   inviteTtlHours: number;
   cookieSecure: boolean;
-  /** TOTP switched off for everyone (AUTH_MFA_DISABLED=true). Default false: MFA as documented. */
+  /** TOTP off when AUTH_MFA_DISABLED is not exactly "false" (build-phase default). */
   mfaDisabled: boolean;
   /** null = any address; otherwise the parsed allowlist entries. */
   platformIpAllowlist: string[] | null;
@@ -52,7 +53,7 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
           .map((s) => s.trim())
           .filter(Boolean);
   return {
-    mfaDisabled: env.AUTH_MFA_DISABLED === "true",
+    mfaDisabled: env.AUTH_MFA_DISABLED !== "false",
     platformIpAllowlist,
     jwtKey: Buffer.from(jwt, "utf8"),
     mfaKey,

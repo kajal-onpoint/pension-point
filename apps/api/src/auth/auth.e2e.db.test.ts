@@ -100,6 +100,7 @@ describe.skipIf(!HAS_DB)("staff auth and access over HTTP", () => {
     process.env.APP_DATABASE_URL = APP_URL;
     process.env.TENANT_BASE_DOMAINS = "pensionpoint.in,localhost";
     process.env.AUTH_COOKIE_SECURE = "false";
+    process.env.AUTH_MFA_DISABLED = "false";
     const mod = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(CLOCK)
       .useValue(clock)
