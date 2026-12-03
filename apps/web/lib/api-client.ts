@@ -16,9 +16,11 @@ function readCookie(name: string): string | undefined {
     ?.slice(name.length + 1);
 }
 
-async function csrfToken(tenantCode: string): Promise<string> {
-  const existing = readCookie(AUTH_COOKIES.csrf);
-  if (existing) return existing;
+async function csrfToken(tenantCode: string, fresh = false): Promise<string> {
+  if (!fresh) {
+    const existing = readCookie(AUTH_COOKIES.csrf);
+    if (existing) return existing;
+  }
   const r = await fetch("/api/v1/auth/csrf", {
     credentials: "same-origin",
     headers: { "x-tenant-code": tenantCode },
@@ -33,23 +35,35 @@ async function csrfToken(tenantCode: string): Promise<string> {
 export async function api<T = unknown>(
   tenantCode: string,
   path: string,
-  init: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {},
+  init: { method?: "GET" | "POST" | "PUT"; body?: unknown; retryCsrf?: boolean } = {},
 ): Promise<ApiResult<T>> {
   const method = init.method ?? "GET";
   const headers: Record<string, string> = {
     "x-tenant-code": tenantCode,
     accept: "application/json",
   };
-  if (method !== "GET") {
-    headers[CSRF_HEADER] = await csrfToken(tenantCode);
-    headers["content-type"] = "application/json";
+  const send = async (freshCsrf: boolean) => {
+    if (method !== "GET") {
+      headers[CSRF_HEADER] = await csrfToken(tenantCode, freshCsrf);
+      headers["content-type"] = "application/json";
+    }
+    return fetch(`/api/v1${path}`, {
+      method,
+      credentials: "same-origin",
+      headers,
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
+  };
+  let res = await send(false);
+  if (
+    init.retryCsrf !== false &&
+    method !== "GET" &&
+    res.status === 403
+  ) {
+    const text = await res.clone().text();
+    const body = text ? (JSON.parse(text) as { code?: string }) : null;
+    if (body?.code === "auth.csrf") res = await send(true);
   }
-  const res = await fetch(`/api/v1${path}`, {
-    method,
-    credentials: "same-origin",
-    headers,
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  });
   const text = await res.text();
   return { ok: res.ok, status: res.status, body: (text ? JSON.parse(text) : null) as T };
 }

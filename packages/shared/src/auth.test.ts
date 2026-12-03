@@ -8,7 +8,7 @@ import {
 
 describe("auth policy", () => {
   it("defaults to the documented timeouts (docs/08 §2)", () => {
-    expect(DEFAULT_AUTH_POLICY.idleTimeoutMinutes).toBe(15);
+    expect(DEFAULT_AUTH_POLICY.idleTimeoutMinutes).toBe(480);
     expect(DEFAULT_AUTH_POLICY.absoluteTimeoutMinutes).toBe(480);
   });
 

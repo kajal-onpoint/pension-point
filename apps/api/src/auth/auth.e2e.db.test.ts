@@ -145,7 +145,7 @@ describe.skipIf(!HAS_DB)("staff auth and access over HTTP", () => {
     expect(r.body).toEqual({ status: "OK" });
     const cookies = String(r.headers["set-cookie"]);
     expect(cookies).toMatch(/pp_at=.*HttpOnly/);
-    expect(cookies).toMatch(/pp_rt=.*Path=\/api\/v1\/auth.*HttpOnly/);
+    expect(cookies).toMatch(/pp_rt=.*Path=\/.*HttpOnly/);
 
     const me = await c.get("/auth/me").expect(200);
     expect(me.body.user.username).toBe(users.clerk!.username);
@@ -289,14 +289,14 @@ describe.skipIf(!HAS_DB)("staff auth and access over HTTP", () => {
     await c.get("/auth/me").expect(401);
   });
 
-  it("expires a session after 15 idle minutes", async () => {
+  it("expires a session after the configured idle timeout (default 8 h)", async () => {
     const c = await client();
     await c
       .post("/auth/login", { username: users.clerk!.username, password: PASSWORD })
       .expect(200);
-    clock.advance(4 * 60_000);
+    clock.advance(30 * 60_000);
     await c.get("/auth/me").expect(200);
-    clock.advance(16 * 60_000);
+    clock.advance(8 * 60 * 60_000);
     await c.get("/auth/me").expect(401);
   });
 

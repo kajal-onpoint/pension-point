@@ -60,7 +60,8 @@ export function LoginFlow({ tenantCode, next, initial }: LoginFlowProps) {
     void api(tenantCode, "/auth/refresh", { method: "POST" })
       .then((r) => {
         if (cancelled) return;
-        if (r.status === 204) done();
+        const code = (r.body as { code?: string } | null)?.code;
+        if (r.ok || r.status === 204 || code === "auth.refreshRace") done();
         else setStep({ kind: "credentials" });
       })
       .catch(() => !cancelled && setStep({ kind: "credentials" }));

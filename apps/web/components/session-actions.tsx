@@ -5,13 +5,13 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api-client";
 
-/** Refresh a little before the 5-minute access token expires, while the page is open. */
-const REFRESH_EVERY_MS = 4 * 60_000;
+/** Refresh while the page is open (default access JWT is 1 h; poll well inside that). */
+const REFRESH_EVERY_MS = 25 * 60_000;
 
 /**
  * Sign-out button, plus a quiet keep-alive: the session is refreshed before the access token
  * expires, but only if the user typed, clicked or scrolled since the last refresh. An untouched
- * tab stops refreshing, so the 15-minute idle timeout (docs/08 §2) still applies; when the
+ * tab stops refreshing, so the 8-hour idle timeout (docs/08 §2) still applies; when the
  * session has ended the user is sent to sign in again.
  */
 export function SessionActions({ tenantCode }: { tenantCode: string }) {
@@ -34,9 +34,13 @@ export function SessionActions({ tenantCode }: { tenantCode: string }) {
       active = false;
       try {
         const r = await api(tenantCode, "/auth/refresh", { method: "POST" });
-        if (r.status === 401 && (r.body as { code?: string } | null)?.code !== "auth.refreshRace") {
-          toLogin();
+        const code = (r.body as { code?: string } | null)?.code;
+        if (r.ok || r.status === 204 || code === "auth.refreshRace") return;
+        if (r.status === 403 && (code === "auth.csrf" || (r.body as { message?: string })?.message === "errors.auth.csrf")) {
+          const retry = await api(tenantCode, "/auth/refresh", { method: "POST" });
+          if (retry.ok || retry.status === 204) return;
         }
+        if (r.status === 401) toLogin();
       } catch {
         /* offline: try again next tick */
       }

@@ -69,7 +69,7 @@ export function familyPensionStep(
   const cap = rules.param("fp_enhanced_cap_to_service_pension");
   if (typeof cap.value !== "boolean")
     return blocked("INVALID_RULE_VALUE:fp_enhanced_cap_to_service_pension");
-  if (cap.value) {
+  if (cap.value && input.service_pension_admissible !== undefined) {
     const sp = toAmount(input.service_pension_admissible, "service_pension_admissible");
     if (enhanced.gt(sp)) {
       enhanced = sp;

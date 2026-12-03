@@ -438,9 +438,9 @@ describe("family pension", () => {
     const o = ok(calculateFamilyPension({ ...base, service_pension_admissible: 10000 }, rs()));
     expect(o.ordinary_fp.toString()).toBe("7500"); // 6,000 floored
     expect(o.enhanced_fp.toString()).toBe("10000");
-    expect(blockedCode(calculateFamilyPension(base, rs()))).toBe(
-      "INVALID_INPUT:service_pension_admissible",
-    );
+    const uncapped = ok(calculateFamilyPension(base, rs()));
+    expect(uncapped.enhanced_fp.toString()).toBe("10000");
+    expect(uncapped.ordinary_fp.toString()).toBe("7500");
     expect(
       blockedCode(
         calculateFamilyPension(
@@ -804,20 +804,25 @@ describe("case orchestration", () => {
     // admissible 40,000 × 0.5 × 12/20 = 12,000 caps enhanced 20,000
     expect(r.family_pension?.enhanced_fp.toString()).toBe("12000");
     expect(r.gratuity?.gratuity.toString()).toBe("480000");
-    expect(
-      blockedCode(
-        calculateCase(
-          {
-            category: "FAMILY",
-            qualifying_service_years: 5,
-            half_year_units: 10,
-            pensionable_pay: 40000,
-            death,
+    const lowQsInService = ok(
+      calculateCase(
+        {
+          category: "FAMILY",
+          qualifying_service_years: 8.5,
+          half_year_units: 17,
+          pensionable_pay: 29600,
+          death: {
+            date_of_death: "2016-05-06",
+            employee_dob: "1978-06-10",
+            death_type: "IN_SERVICE",
           },
-          rs(),
-        ),
+        },
+        rs(),
       ),
-    ).toBe("INVALID_INPUT:service_pension_admissible");
+    );
+    expect(lowQsInService.family_pension?.enhanced_fp.toString()).toBe("14800");
+    expect(lowQsInService.family_pension?.ordinary_fp.toString()).toBe("8880");
+    expect(lowQsInService.gratuity?.gratuity.toString()).toBe("355200");
     const after = ok(
       calculateCase(
         {

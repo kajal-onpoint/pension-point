@@ -5,6 +5,7 @@
  *   AUTH_JWT_SECRET   >= 32 chars, signs access tokens and MFA tickets
  *   AUTH_MFA_KEY      base64 of 32 random bytes, encrypts TOTP secrets at rest
  *   AUTH_COOKIE_SECURE "false" only for plain-http local dev
+ *   AUTH_ACCESS_TTL_SECONDS  access JWT lifetime (default 3600); refresh still rotates on activity
  *   AUTH_MFA_DISABLED "true" turns TOTP off for every staff and platform user (build-phase demo
  *                     environment only, Praful 2026-12-01). Enrolment screens stay in the code.
  *   PLATFORM_IP_ALLOWLIST  comma-separated IPs/CIDRs allowed to reach /platform routes.
@@ -55,7 +56,15 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
     platformIpAllowlist,
     jwtKey: Buffer.from(jwt, "utf8"),
     mfaKey,
-    accessTtlSeconds: 300,
+    accessTtlSeconds: (() => {
+      const raw = env.AUTH_ACCESS_TTL_SECONDS;
+      if (raw === undefined || raw === "") return 3600;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 60 || n > 8 * 3600) {
+        throw new Error("AUTH_ACCESS_TTL_SECONDS must be between 60 and 28800");
+      }
+      return Math.floor(n);
+    })(),
     mfaTicketTtlSeconds: 300,
     inviteTtlHours: 72,
     cookieSecure: env.AUTH_COOKIE_SECURE !== "false",

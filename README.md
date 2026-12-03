@@ -57,7 +57,7 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm build && pnpm test:e2e   # Playwright smoke test against the built web app
 ```
 
-**Windows without Docker:** PostgreSQL 17 is often already on port 5432. In pgAdmin as user `postgres`, run `infra/postgres/windows-bootstrap.sql`, or set `POSTGRES_SUPERUSER_URL` in `.env` and run `pnpm db:setup`. Redis/MinIO/Mailpit are optional for first login; start Docker when you need them. If `pnpm dev` fails with port in use, run `pnpm dev:stop` then `pnpm dev` again.
+**Windows without Docker:** PostgreSQL 17 is often already on port 5432. In pgAdmin as user `postgres`, run `infra/postgres/windows-bootstrap.sql`, or set `POSTGRES_SUPERUSER_URL` in `.env` and run `pnpm db:setup`. Redis/MinIO/Mailpit are optional for first login; start Docker when you need them. If `pnpm dev` fails with port in use, run `pnpm dev:stop` then `pnpm dev` again. If you see exit code `3221226505` with no Turbo output, run `pnpm install`, delete the `.turbo` folder, use `pnpm dev` (not `pnpm start dev`), and avoid a second terminal already running dev. Use `pnpm dev:tui` only if you want Turbo’s stream UI and it starts cleanly on your machine.
 
 | Path | What |
 |---|---|

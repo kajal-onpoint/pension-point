@@ -1,7 +1,8 @@
 /**
  * Session cookies for the web app (CLAUDE.md §3): httpOnly, Secure, SameSite=Lax. The browser
  * calls the API same-origin through the Next.js rewrite, so these stay first-party.
- * The refresh cookie is only sent to /api/v1/auth.
+ * Refresh uses path `/` so the browser sends it on every same-origin API call (needed for the
+ * Next.js `/api/v1` rewrite and for reliable rotation from the web keep-alive).
  */
 import { AUTH_COOKIES } from "@pp/shared";
 import type { CookieOptions, Request, Response } from "express";
@@ -16,6 +17,7 @@ function base(config: AuthConfig): CookieOptions {
 }
 
 export function setSessionCookies(res: Response, s: IssuedSession, config: AuthConfig, now: Date) {
+  issueCsrf(res, config);
   res.cookie(AUTH_COOKIES.access, s.accessToken, {
     ...base(config),
     path: "/",
@@ -23,7 +25,7 @@ export function setSessionCookies(res: Response, s: IssuedSession, config: AuthC
   });
   res.cookie(AUTH_COOKIES.refresh, s.refreshToken, {
     ...base(config),
-    path: AUTH_PATH,
+    path: "/",
     maxAge: Math.max(0, s.absoluteExpiresAt.getTime() - now.getTime()),
   });
   res.clearCookie(AUTH_COOKIES.mfaTicket, { ...base(config), path: AUTH_PATH });
@@ -39,6 +41,7 @@ export function setMfaTicket(res: Response, ticket: string, config: AuthConfig) 
 
 export function clearAuthCookies(res: Response, config: AuthConfig) {
   res.clearCookie(AUTH_COOKIES.access, { ...base(config), path: "/" });
+  res.clearCookie(AUTH_COOKIES.refresh, { ...base(config), path: "/" });
   res.clearCookie(AUTH_COOKIES.refresh, { ...base(config), path: AUTH_PATH });
   res.clearCookie(AUTH_COOKIES.mfaTicket, { ...base(config), path: AUTH_PATH });
 }

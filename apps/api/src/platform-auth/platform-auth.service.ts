@@ -56,7 +56,7 @@ export interface PlatformSession {
   permissions: string[];
 }
 
-/** Platform sessions follow the documented staff defaults (idle 15 min, absolute 8 h). */
+/** Platform sessions follow the documented staff defaults (idle and absolute 8 h). */
 const POLICY = DEFAULT_AUTH_POLICY;
 
 @Injectable()

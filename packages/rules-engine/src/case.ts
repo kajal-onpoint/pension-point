@@ -126,8 +126,17 @@ function caseCore(
         rules,
         trace,
       );
-      if (!sp.eligible) return blocked("INVALID_INPUT:service_pension_admissible");
-      admissible = sp.basic_pension;
+      if (!sp.eligible) {
+        // Death in service: family pension can still be payable when QS is below pension minimum (gratuity-only service).
+        // Capping enhanced FP to a notional service pension of zero would wipe the rate; skip the cap (docs/02 §5, Q-07).
+        if (d.death_type === "IN_SERVICE") {
+          trace.flag("SERVICE_PENSION_NOT_ADMISSIBLE_FP_UNCAPPED");
+        } else {
+          return blocked("INVALID_INPUT:service_pension_admissible");
+        }
+      } else {
+        admissible = sp.basic_pension;
+      }
     }
     const fpInput = {
       last_pay: d.last_pay ?? pay,

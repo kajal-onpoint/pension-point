@@ -7,7 +7,7 @@ import { SCOPE_TYPES } from "./access.js";
 
 /**
  * Tenant-configurable authentication policy (docs/08 §2). A tenant row overrides these
- * defaults field by field; the defaults are the documented ones (idle 15 min, absolute 8 h).
+ * defaults field by field; the defaults are the documented ones (idle and absolute 8 h).
  */
 export const authPolicySchema = z.object({
   maxFailedAttempts: z.number().int().min(3).max(20).default(5),
@@ -21,7 +21,7 @@ export const authPolicySchema = z.object({
   /** How many of: lower case, upper case, digit, symbol. */
   passwordMinClasses: z.number().int().min(1).max(4).default(3),
   passwordMaxAgeDays: z.number().int().min(0).max(3650).default(0),
-  idleTimeoutMinutes: z.number().int().min(5).max(120).default(15),
+  idleTimeoutMinutes: z.number().int().min(5).max(1440).default(480),
   absoluteTimeoutMinutes: z
     .number()
     .int()
